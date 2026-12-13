@@ -1,36 +1,73 @@
-# Victoria Butcheries Limited — Firestore Security Specification
+# Victoria Butcheries Firebase backend
 
-## 1. Data Invariants
-1. **Default Deny**: All unmatched paths are denied (`allow read, write: if false;`).
-2. **Approved Non-Anonymous Admin RBAC**:
-   - Anonymous sessions (`request.auth.token.firebase.sign_in_provider == 'anonymous'`) are strictly forbidden from every admin operation.
-   - Bootstrap owner admin requires `request.auth.token.email_verified == true && request.auth.token.firebase.sign_in_provider != 'anonymous' && request.auth.token.email == 'warrynpaul88@gmail.com'`.
-   - Additional approved staff accounts require a non-anonymous Firebase Auth account with a matching `/admins/{request.auth.uid}` document whose `active == true` and `role == 'admin'`.
-3. **Catalog Integrity & Visibility (`/products/{productId}`)**:
-   - Public shoppers may `get` and `list` ONLY products where `isVisible == true` (and `category in ['Beef', 'Goat', 'Chicken', 'Pork']`).
-   - Hidden products (`isVisible == false`) are readable strictly by approved admins.
-   - Only approved admins may `create`, `update`, or `delete` products. All string lengths, enums, boolean flags, and `updatedAt == request.time` are enforced.
-4. **Order PII Isolation (`/orders/{orderId}`)**:
-   - Public shoppers may `create` an order strictly with `status == 'New'`, no `deliveredAt` field, bounded `items` (`size() <= 25`), valid `clientType` (`Household`, `Hotel`, `Supermarket`), valid normalized Kenyan phone, and `serverCreatedAt == request.time && updatedAt == request.time`.
-   - Only approved admins may `get`, `list`, `update` (status, editable items/quantities, editable delivery location/instructions, orderNotes, deliveredAt), or `delete`.
-5. **Private Internal Notes Isolation (`/orders/{orderId}/internal/{noteDocId}`)**:
-   - Physically separated into a subcollection beneath each order and strictly locked to `isAdmin()` for `get`, `list`, `create`, `update`, and `delete`, with parent order existence verified via `exists(/databases/$(database)/documents/orders/$(orderId))`.
-   - Public and anonymous users receive `PERMISSION_DENIED` on every operation; internal notes can never leak to the public.
-6. **Customer Directory Isolation (`/customers/{customerId}`)**:
-   - Strictly locked to `isAdmin()` for `get`, `list`, `create`, `update`, and `delete`.
-7. **Customer Live Chat Ownership & Isolation (`/chats/{chatId}` & `/chats/{chatId}/messages/{messageId}`)**:
-   - Customers using Anonymous Auth can read/write only their own `/chats/{uid}` and `/chats/{uid}/messages`, with 600-char limit, 3-second server-side cooldown, atomic batch sync (`getAfter`), and message immutability.
+Firebase project: `victoria-butcheries-ltd`. The app uses Firebase Authentication and Firestore only; it does not require Cloud Functions or a paid Firebase plan.
 
-## 2. Adversarial "Dirty Dozen" Payloads (All Must Return PERMISSION_DENIED)
-1. **Public Read of Order Internal Notes**: Anonymous or unauthenticated client attempts `get(/orders/ord-1/internal/notes)` -> Rejected by `isAdmin()`.
-2. **Public Write/Injection of Internal Notes**: Shopper attempts to create `/orders/ord-1` with shadow key `internalNotes: "hack"` or create `/orders/ord-1/internal/notes` -> Rejected by `data.keys().hasOnly(...)` and `isAdmin()`.
-3. **Public Read of Customers Collection**: Unauthenticated or anonymous user attempts `get(/customers/254719888245)` or `list(/customers)` -> Rejected by `isAdmin()`.
-4. **Public Read of Hidden Product**: Shopper attempts `get(/products/hidden-cut)` where `isVisible == false` -> Rejected by `resource.data.isVisible == true || isAdmin()`.
-5. **Public Product Tampering**: Unauthenticated or anonymous user attempts `create/update/delete` on `/products/{id}` -> Rejected by `isAdmin()`.
-6. **Order Status Spoofing on Create**: Shopper submits new order with `status: "Delivered"` or `status: "Confirmed"` -> Rejected by `incoming().status == 'New'`.
-7. **Email Spoofing Attack**: Auth token claims `warrynpaul88@gmail.com` with `email_verified: false` and no `/admins/{uid}` doc -> Rejected by `email_verified == true`.
-8. **Anonymous Admin Escalation**: Anonymous auth user attempts `list(/orders)`, `list(/chats)`, `list(/customers)`, or `create(/admins/anonUid)` -> Rejected by `sign_in_provider != 'anonymous'` and `isAdmin()`.
-9. **Revoked Admin Access**: Staff user whose `/admins/{uid}.active` is `false` attempts `list(/orders)` -> Rejected by `get(...).data.active == true`.
-10. **Cross-Customer Chat Read**: Anonymous user A attempts `get(/chats/uid-b)` -> Rejected by `isChatOwner(chatId)`.
-11. **Chat Message Rate-Limit Bypass & Oversized Payload**: Customer sends message > 600 chars or within < 3 seconds -> Rejected by `text.size() <= 600` and `duration.value(3, 's')`.
-12. **Client Timestamp Forgery & ID Poisoning**: Forged `updatedAt` / `serverCreatedAt` or 200-char doc ID -> Rejected by `== request.time` and `isValidId()`.
+## Firestore data structure
+
+- `admins/{uid}`: manually managed approval record: `{ email, name, role: "admin" }`. The ID must be the Firebase Authentication UID. App clients cannot create, update, delete, or list admin records.
+- `orders/{autoId}`: order ID, `orderNumber`, `sequence`, `orderYear`, source/client type, customer and delivery details, `items` (`meat`, `cut`, positive `kg`, `prepNotes`), `notes`, status, optional `internalNotes`, updater metadata, and Firestore `createdAt`/`updatedAt` timestamps. The only public write is a valid new order with status `New`; reads and updates are admin-only.
+- `counters/orders-{year}`: `{ orderYear, lastSequence, lastOrderId, lastOrderNumber, updatedAt }`. Order creation is a Firestore transaction that increments this shared counter. This serializes concurrent submissions and prevents duplicate yearly numbers. The public can read only the current-year counter value because checkout must read it in its transaction; it contains no customer information.
+- `customers/{normalizedPhone}`: phone-keyed customer roll-up with name, phone, client type, order count, most recent order timestamp, and order ID. Reads are admin-only. To work without Cloud Functions, the one exception is a narrowly validated create/update written atomically with a valid order and matching counter; no standalone customer write or public read is allowed. Admins may edit customer profile fields.
+- `products/{categoryId}`: category/assortment name, category, description, cuts, image URL, visibility, sort order, and update timestamp. There are no prices or stock quantities. Public users can read visible products; approved admins can manage products.
+- `chats/{anonymousUid}`: one customer-owned chat with contact details, open/resolved state, latest message metadata, unread counters, timestamps, and latest message ID. `chats/{anonymousUid}/messages/{messageId}` stores immutable messages. Anonymous customers can read/write only their own chat; approved admins can read and manage conversations.
+
+Order numbers use `VBL-{UTC year}-{sequence}` (for example `VBL-2026-7`). The sequence is not padded. A public order, matching customer roll-up, and yearly counter update are required to commit together.
+
+## Publish Firestore rules
+
+The complete, paste-ready policy is in [`firestore.rules`](./firestore.rules). Rules are not published automatically by the app.
+
+1. Open [Firebase Console](https://console.firebase.google.com/) and select `victoria-butcheries-ltd`.
+2. Go to **Build → Firestore Database → Rules**.
+3. Replace the editor contents with the full contents of this project's `firestore.rules`.
+4. Click **Publish** and verify the project name before confirming.
+5. Test customer order creation and admin access after publishing. Do not leave permissive test-mode rules in production.
+
+## Create the first admin
+
+1. In Firebase Console, go to **Build → Authentication → Sign-in method** and enable **Email/Password**.
+2. In **Authentication → Users**, create or locate `warrynpaul88@gmail.com`. Verify the email address, then copy its **UID**.
+3. Go to **Build → Firestore Database → Data** and create a collection named `admins`.
+4. Create a document whose document ID is exactly that UID. Add:
+   - `email` (string): `warrynpaul88@gmail.com`
+   - `name` (string): the administrator's display name
+   - `role` (string): `admin`
+5. Sign in at `/admin`. The app checks both the verified Auth email and the matching UID document. If no valid document exists, it shows the not-approved message.
+
+Never add an admin-creation button or client-side bypass. Admin documents must be provisioned by a trusted operator in the Firebase Console.
+
+## App Check and basic spam controls
+
+The app initializes Firebase App Check with reCAPTCHA v3 when `VITE_RECAPTCHA_SITE_KEY` (or `recaptchaSiteKey` in the local Firebase config) is set.
+
+1. In Firebase Console, open **App Check**, register the web app with **reCAPTCHA v3**, and add the real storefront host to the allowed domains in the reCAPTCHA configuration.
+2. Set `VITE_RECAPTCHA_SITE_KEY` in local/deployment environment variables. The site key is public; do not put a reCAPTCHA secret key in frontend code.
+3. Deploy the app, then check App Check request metrics for Firestore and allow legitimate traffic to establish.
+4. Only after valid requests are showing, enable Firestore enforcement in App Check. Enforcing before the app is configured can block legitimate customers.
+
+The order forms also have honeypot fields; Firestore rules bound fields, item counts, quantities, status, timestamps, and the customer/counter transaction. Chat messages have a three-second server-side cooldown. These reduce common spam but are not a per-IP rate limiter. Without a trusted server/Cloud Function, a determined client can bypass browser-only honeypots; monitor App Check metrics and use Firebase's built-in abuse protections.
+
+## Indexes
+
+No composite indexes are required by the current queries:
+
+- Public products filter on `visible`; results are sorted in the browser.
+- Orders are sorted in the browser after the admin listener.
+- Customers order by `updatedAt`.
+- Chats order by `lastMessageAt`.
+- Messages order by `createdAt`.
+
+Firestore's default single-field indexes cover these queries. If a future query combines multiple filter/order fields, Firestore will provide a link to create the needed composite index; review the requested fields before creating it.
+
+## Migration and sample data
+
+The app no longer loads seeded/sample products or demo orders; empty Firestore collections render empty states. This code change does not erase existing Firestore documents. Before switching an existing database to the new schema, export/inspect it, then migrate valid records or delete only records positively identified as demos in the Firebase Console. The new rules intentionally prevent app-side order deletion.
+
+## Smoke-test checklist
+
+1. With App Check configured and rules published, place a customer order. Confirm a slip appears only after save succeeds and the form stays filled if Firestore rejects the write.
+2. Sign in as an approved admin at `/admin`; confirm the new order appears without refreshing and appears in live search/summary views.
+3. Change its status and add an internal note; verify both persist after a reload.
+4. Sign out and attempt to read/list `orders` and `customers`; both must be denied. Public products should return only `visible: true` documents.
+5. Try creating an order with status `Delivered`, missing required fields, a zero/negative kg quantity, oversized text, or an order without its matching counter/customer transaction; every attempt must be denied.
+6. Sign in anonymously as customer A and try to read customer B's chat/messages; the request must be denied.

@@ -149,6 +149,9 @@ export function OrderDetailSlideOut({
       } else {
         onNotify(`Order status updated to ${nextStatus}.`);
       }
+    } catch (error) {
+      console.error(`Could not save order ${order.orderNumber} status.`, error);
+      onNotify('Could not save the order status. Please try again.');
     } finally {
       setUpdatingStatus(false);
     }
@@ -165,6 +168,9 @@ export function OrderDetailSlideOut({
       });
       setIsEditingAddress(false);
       onNotify('Delivery details updated.');
+    } catch (error) {
+      console.error(`Could not save delivery details for ${order.orderNumber}.`, error);
+      onNotify('Could not save delivery details. Please try again.');
     } finally {
       setSavingAddress(false);
     }
@@ -182,6 +188,9 @@ export function OrderDetailSlideOut({
       });
       setIsEditingWeights(false);
       onNotify('Order item weights updated.');
+    } catch (error) {
+      console.error(`Could not save item weights for ${order.orderNumber}.`, error);
+      onNotify('Could not save order item weights. Please try again.');
     } finally {
       setSavingWeights(false);
     }
@@ -194,6 +203,9 @@ export function OrderDetailSlideOut({
       await onSaveInternalNotes(order.id, internalNotesText.trim());
       setNotesDirty(false);
       onNotify('Internal staff notes saved.');
+    } catch (error) {
+      console.error(`Could not save internal notes for ${order.orderNumber}.`, error);
+      onNotify('Could not save internal notes. Please try again.');
     } finally {
       setSavingNotes(false);
     }
@@ -381,9 +393,10 @@ export function OrderDetailSlideOut({
               {!isEditingAddress ? (
                 <div className="rounded-lg bg-[#F8F4EC] p-3 text-xs space-y-1 text-[#463F39]">
                   <p className="font-semibold text-[#171412]">
+                    {order.county ? `${order.county} County · ` : ''}
                     {order.deliveryZone}
                   </p>
-                  <p>{order.deliveryAddress}</p>
+                  <p>{order.area}</p>
                   {order.deliveryInstructions && (
                     <p className="text-[#6B6157] pt-1 border-t border-[#E5DCCD]">
                       Note: {order.deliveryInstructions}

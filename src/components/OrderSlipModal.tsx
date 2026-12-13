@@ -103,7 +103,8 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
                 {order.deliveryDate} · {order.deliverySlot}
               </p>
               <p className="text-xs text-[#463F39] mt-0.5">
-                {order.deliveryZone} — {order.deliveryAddress}
+                {order.county ? `${order.county} County · ` : ''}
+                {order.deliveryZone} — {order.area}
               </p>
               {order.deliveryInstructions && (
                 <p className="text-xs text-[#756A5F] mt-0.5">

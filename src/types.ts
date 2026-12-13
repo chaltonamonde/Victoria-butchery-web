@@ -24,24 +24,15 @@ export type DeliveryTimeSlot =
   | 'Afternoon (12:00 PM – 4:00 PM)'
   | 'Evening (4:00 PM – 7:00 PM)';
 
-export type StockStatus = 'In Stock' | 'Low Stock' | 'Out of Stock';
-
-export type ImageKey = 'beef' | 'goat' | 'chicken' | 'pork';
-
 export interface Product {
   id: string;
   name: string;
   category: MeatCategory;
-  cutType: string;
   description: string;
-  pricePerKg: number;
-  stockKg: number;
-  lowStockThresholdKg: number;
-  isOutOfStock: boolean;
-  isVisible: boolean;
+  cuts: string[];
+  imageUrl: string;
+  visible: boolean;
   sortOrder?: number;
-  imageKey: ImageKey;
-  popular?: boolean;
 }
 
 export interface CartItem {
@@ -49,7 +40,6 @@ export interface CartItem {
   productId: string;
   productName: string;
   category: MeatCategory;
-  pricePerKg: number;
   weightKg: number;
   prepNotes: string;
 }
@@ -58,22 +48,25 @@ export interface OrderItem {
   productId: string;
   productName: string;
   category: MeatCategory;
-  pricePerKg: number;
   weightKg: number;
-  subtotalKes: number;
   prepNotes: string;
 }
 
 export interface Order {
   id: string;
   orderNumber: string;
+  sequence: number;
+  orderYear: number;
   source: OrderSource;
   clientType: ClientType;
   createdAt: string; // ISO string
+  updatedAt: string;
   deliveredAt?: string | null;
   customerName: string;
   customerPhone: string;
   customerPhoneNormalized: string;
+  county: string;
+  area: string;
   deliveryZone: string;
   deliveryAddress: string;
   deliveryInstructions: string;
@@ -82,11 +75,10 @@ export interface Order {
   channel: DispatchChannel;
   items: OrderItem[];
   orderNotes: string;
-  subtotalKes: number;
-  deliveryFeeKes: number;
-  totalKes: number;
+  internalNotes: string;
+  updatedByUid: string;
+  updatedByName: string;
   status: OrderStatus;
-  stockDeducted: boolean;
 }
 
 export interface OrderInternalNotes {
@@ -100,9 +92,11 @@ export interface CheckoutFormInput {
   clientType: ClientType;
   customerName: string;
   customerPhone: string;
+  county: string;
   deliveryZone: string;
   deliveryAddress: string;
   deliveryInstructions: string;
+  orderNotes: string;
   deliveryDate: string;
   deliverySlot: DeliveryTimeSlot;
   channel: DispatchChannel;
@@ -111,17 +105,28 @@ export interface CheckoutFormInput {
 export interface ValidationErrors {
   customerName?: string;
   customerPhone?: string;
+  county?: string;
   deliveryZone?: string;
   deliveryAddress?: string;
+  orderNotes?: string;
   deliveryDate?: string;
 }
 
 export interface DailySalesSummary {
   totalOrdersToday: number;
   activeOrdersToday: number;
-  totalRevenueKes: number;
   totalKgSold: number;
   kgByCategory: Record<MeatCategory, number>;
+}
+
+export interface CustomerRecord {
+  phoneNormalized: string;
+  customerName: string;
+  customerPhone: string;
+  clientType: ClientType;
+  orderCount: number;
+  lastOrderAt: string;
+  updatedAt: string;
 }
 
 export type ClientType = 'Household' | 'Hotel' | 'Supermarket';
@@ -130,6 +135,7 @@ export interface ClientOrderInquiryInput {
   clientType: ClientType;
   contactName: string;
   phone: string;
+  county: string;
   deliveryZone: string;
   locationDetails: string;
   categories: MeatCategory[];
@@ -140,8 +146,10 @@ export interface ClientOrderInquiryInput {
 export interface ClientOrderValidationErrors {
   contactName?: string;
   phone?: string;
+  county?: string;
   deliveryZone?: string;
   locationDetails?: string;
+  categories?: string;
   orderNotes?: string;
 }
 

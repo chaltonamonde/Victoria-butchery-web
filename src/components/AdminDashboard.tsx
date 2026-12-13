@@ -1,14 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
   AlertCircle,
-  Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
   Eye,
-  Filter,
   Loader2,
-  MapPin,
   MessageCircle,
   MessageSquareText,
   Package,
@@ -16,11 +13,12 @@ import {
   PhoneCall,
   Search,
   ShoppingBag,
-  Users,
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { useAdminChats } from '../hooks/useAdminChats';
+import { AdminCustomersPanel } from './AdminCustomersPanel';
+import { AdminProductsPanel } from './AdminProductsPanel';
 import {
   buildWhatsAppOrderUrl,
   calculateOrderTotalWeightKg,
@@ -31,12 +29,14 @@ import { signOutStaff } from '../lib/firebase';
 import type {
   AdminSection,
   ClientType,
+  CustomerRecord,
   Order,
   OrderItem,
   OrderInternalNotes,
   OrderStatus,
   Product,
 } from '../types';
+import type { ApprovedAdminProfile } from '../lib/firebase';
 import { AdminLayout } from './AdminLayout';
 import { AdminLoginScreen } from './AdminLoginScreen';
 import { AdminMessagesPanel } from './AdminMessagesPanel';
@@ -45,7 +45,9 @@ import { OrderDetailSlideOut } from './OrderDetailSlideOut';
 interface AdminDashboardProps {
   products: Product[];
   orders: Order[];
+  customers: CustomerRecord[];
   firebaseUser: User | null;
+  adminProfile: ApprovedAdminProfile | null;
   authReady: boolean;
   isFirebaseAdmin: boolean;
   adminCheckLoading: boolean;
@@ -53,6 +55,8 @@ interface AdminDashboardProps {
   ordersError: string | null;
   productsLoading: boolean;
   productsError: string | null;
+  customersLoading: boolean;
+  customersError: string | null;
   onUpdateOrderStatus: (
     orderId: string,
     nextStatus: OrderStatus
@@ -70,47 +74,55 @@ interface AdminDashboardProps {
   onLoadInternalNotes?: (orderId: string) => Promise<OrderInternalNotes | null>;
   onSaveInternalNotes?: (orderId: string, text: string) => Promise<void>;
   onViewOrderSlip: (order: Order) => void;
-  onSyncCatalogToCloud: () => Promise<void>;
+  onSaveProduct: (product: Product) => Promise<void>;
+  onDeleteProduct: (productId: string) => Promise<void>;
   onBackToStore: () => void;
   onNotify: (message: string) => void;
 }
 
-const UPCOMING_STAGE_COPY: Record<
-  Exclude<AdminSection, 'dashboard' | 'messages'>,
-  {
-    eyebrow: string;
-    title: string;
-    description: string;
-    icon: typeof ShoppingBag;
-  }
-> = {
-  orders: {
-    eyebrow: 'Upcoming · Stages 3 & 4',
-    title: 'Orders Workspace',
-    description:
-      'Searchable, filterable orders with batch actions and full order management will be polished in Stage 3.',
-    icon: ShoppingBag,
-  },
-  customers: {
-    eyebrow: 'Upcoming · Stage 6',
-    title: 'Customers Directory',
-    description:
-      'Customers grouped automatically by phone number with total order count, client type, and expandable order history will be built in Stage 6.',
-    icon: Users,
-  },
-  products: {
-    eyebrow: 'Upcoming · Stage 7',
-    title: 'Products & Cuts Management',
-    description:
-      'Add, edit, hide, and show beef, goat, chicken, and pork cuts with zero prices—synced live to the public storefront—will be built in Stage 7.',
-    icon: Package,
-  },
+const ORDER_STATUS_BAR_CLASS: Record<OrderStatus, string> = {
+  New: 'border-l-[#2563EB]',
+  Called: 'border-l-[#D97706]',
+  Confirmed: 'border-l-[#7C3AED]',
+  Delivered: 'border-l-[#16A34A]',
+  Cancelled: 'border-l-[#6B7280]',
 };
+
+const ORDER_STATUS_INDICATOR_CLASS: Record<OrderStatus, string> = {
+  New: 'bg-[#2563EB]',
+  Called: 'bg-[#D97706]',
+  Confirmed: 'bg-[#7C3AED]',
+  Delivered: 'bg-[#16A34A]',
+  Cancelled: 'bg-[#6B7280]',
+};
+
+function formatRelativeTime(value: string): string {
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return 'Time unavailable';
+
+  const elapsedMs = Math.max(0, Date.now() - timestamp);
+  const minutes = Math.floor(elapsedMs / 60_000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+
+  return new Date(timestamp).toLocaleDateString('en-KE', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 export function AdminDashboard({
   products,
   orders,
+  customers,
   firebaseUser,
+  adminProfile,
   authReady,
   isFirebaseAdmin,
   adminCheckLoading,
@@ -118,12 +130,15 @@ export function AdminDashboard({
   ordersError,
   productsLoading,
   productsError,
+  customersLoading,
+  customersError,
   onUpdateOrderStatus,
   onUpdateOrderDetails,
   onLoadInternalNotes,
   onSaveInternalNotes,
   onViewOrderSlip,
-  onSyncCatalogToCloud,
+  onSaveProduct,
+  onDeleteProduct,
   onBackToStore,
   onNotify,
 }: AdminDashboardProps) {
@@ -131,6 +146,7 @@ export function AdminDashboard({
   const [dashboardStatusFilter, setDashboardStatusFilter] = useState<OrderStatus | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [markingCalledOrderId, setMarkingCalledOrderId] = useState<string | null>(null);
 
   const adminChats = useAdminChats({
     isFirebaseAdmin,
@@ -161,6 +177,14 @@ export function AdminDashboard({
     [orders]
   );
 
+  const attentionOrders = useMemo(
+    () =>
+      orders
+        .filter((order) => order.status === 'New' || order.status === 'Called')
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    [orders]
+  );
+
   const confirmedCount = useMemo(
     () => orders.filter((o) => o.status === 'Confirmed').length,
     [orders]
@@ -186,6 +210,8 @@ export function AdminDashboard({
         order.orderNumber.toLowerCase().includes(q) ||
         order.customerName.toLowerCase().includes(q) ||
         order.customerPhone.includes(q) ||
+        order.county.toLowerCase().includes(q) ||
+        order.area.toLowerCase().includes(q) ||
         order.deliveryAddress.toLowerCase().includes(q) ||
         order.deliveryZone.toLowerCase().includes(q)
       );
@@ -195,6 +221,19 @@ export function AdminDashboard({
   const handleSignOut = async () => {
     await signOutStaff();
     onNotify('Signed out of Victoria Butcheries Admin.');
+  };
+
+  const handleMarkAsCalled = async (order: Order) => {
+    setMarkingCalledOrderId(order.id);
+    try {
+      await onUpdateOrderStatus(order.id, 'Called');
+      onNotify(`Order ${order.orderNumber} marked as called.`);
+    } catch (error) {
+      console.error(`Unable to mark order ${order.orderNumber} as called.`, error);
+      onNotify(`Could not update order ${order.orderNumber}. Please try again.`);
+    } finally {
+      setMarkingCalledOrderId(null);
+    }
   };
 
   const handleKpiCardClick = (target: 'new' | 'to_call' | 'confirmed' | 'delivered' | 'messages') => {
@@ -250,7 +289,13 @@ export function AdminDashboard({
   return (
     <AdminLayout
       activeSection={activeSection}
-      adminEmail={firebaseUser?.email ?? null}
+      adminEmail={adminProfile?.email ?? firebaseUser?.email ?? null}
+      adminName={
+        adminProfile?.name ||
+        firebaseUser?.displayName?.trim() ||
+        firebaseUser?.email?.split('@')[0]?.replace(/[._-]+/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) ||
+        'Administrator'
+      }
       newOrdersCount={newOrdersCount}
       unreadMessagesCount={adminChats.totalUnreadCount}
       onSelectSection={setActiveSection}
@@ -287,9 +332,24 @@ export function AdminDashboard({
             onNotify={onNotify}
           />
         </div>
-      ) : activeSection === 'dashboard' ? (
+      ) : activeSection === 'customers' ? (
+        <AdminCustomersPanel
+          customers={customers}
+          loading={customersLoading}
+          error={customersError}
+        />
+      ) : activeSection === 'products' ? (
+        <AdminProductsPanel
+          products={products}
+          loading={productsLoading}
+          error={productsError}
+          onSave={onSaveProduct}
+          onDelete={onDeleteProduct}
+          onNotify={onNotify}
+        />
+      ) : (
         /* SECTION 1: DASHBOARD */
-        <div className="space-y-6" data-testid="admin-section-dashboard">
+        <div className="space-y-6" data-testid={`admin-section-${activeSection}`}>
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
@@ -300,14 +360,8 @@ export function AdminDashboard({
                 </p>
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#171412] mt-0.5">
-                Dashboard Overview
+                {activeSection === 'orders' ? 'Orders' : 'Dashboard'}
               </h1>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[#6B6157]">
-                Today: <strong className="text-[#171412]">{new Date().toLocaleDateString('en-KE', { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
-              </span>
             </div>
           </div>
 
@@ -322,6 +376,100 @@ export function AdminDashboard({
             </div>
           )}
 
+          <section
+            aria-labelledby="needs-attention-title"
+            className="overflow-hidden rounded-xl border border-[#E5DCCD] bg-white shadow-sm"
+            data-testid="needs-attention"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#EFE8DC] bg-[#FBF8F1] px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#6E0F1F]/10 text-[#6E0F1F]">
+                  <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="needs-attention-title" className="text-sm font-bold text-[#171412]">
+                    Needs attention
+                  </h2>
+                  <p className="text-xs text-[#6B6157]">
+                    New and called orders awaiting follow-up
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#B8935A]/20 px-2.5 py-1 text-xs font-bold tabular-nums text-[#171412]">
+                {ordersLoading ? '—' : attentionOrders.length}
+              </span>
+            </div>
+
+            {ordersLoading ? (
+              <div className="flex min-h-20 items-center justify-center gap-2 px-4 text-sm text-[#6B6157]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#6E0F1F]" aria-hidden="true" />
+                Loading orders that need attention…
+              </div>
+            ) : ordersError ? (
+              <p className="px-4 py-5 text-sm text-[#6B6157] sm:px-5">
+                Orders needing attention could not be loaded.
+              </p>
+            ) : attentionOrders.length === 0 ? (
+              <p className="px-4 py-5 text-sm text-[#6B6157] sm:px-5">
+                You’re all caught up. No new or called orders need follow-up.
+              </p>
+            ) : (
+              <div className="grid gap-2 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+                {attentionOrders.map((order) => {
+                  const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
+                  const statusMeta = ORDER_STATUS_META[order.status];
+                  return (
+                    <article
+                      key={order.id}
+                      className={`flex min-w-0 items-center justify-between gap-3 rounded-lg border border-[#E5DCCD] border-l-4 bg-white p-3 ${
+                        order.status === 'New' ? 'border-l-[#2563EB]' : 'border-l-[#D97706]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate font-mono text-xs font-bold text-[#171412]">
+                            {order.orderNumber}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                          >
+                            {order.status}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate text-sm font-semibold text-[#171412]">
+                          {order.customerName}
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6B6157]">
+                          <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <time dateTime={order.createdAt}>{formatRelativeTime(order.createdAt)}</time>
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col gap-1.5">
+                        <a
+                          href={cleanTel}
+                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-[#6E0F1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#540B17]"
+                        >
+                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                          Call now
+                        </a>
+                        {order.status === 'New' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleMarkAsCalled(order)}
+                            disabled={markingCalledOrderId === order.id}
+                            className="inline-flex min-h-10 items-center justify-center rounded-md border border-[#D8CEBE] bg-white px-2 text-[11px] font-semibold text-[#575049] transition-colors hover:border-[#B8935A] disabled:cursor-wait disabled:opacity-60"
+                          >
+                            {markingCalledOrderId === order.id ? 'Updating…' : 'Mark as called'}
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           {/* 5 Clickable KPI Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {/* 1. New Orders */}
@@ -329,7 +477,7 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('new')}
               data-testid="kpi-card-new"
-              className="p-4 rounded-xl bg-white border border-[#BFDBFE] hover:border-[#1D4ED8] hover:shadow-md transition-all text-left group cursor-pointer"
+              className="min-h-[132px] p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-[3px] border-t-[#2563EB] shadow-sm hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] transition-all duration-200 text-left group cursor-pointer"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8]">
@@ -352,7 +500,7 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('to_call')}
               data-testid="kpi-card-to-call"
-              className="p-4 rounded-xl bg-white border border-[#FDE68A] hover:border-[#B45309] hover:shadow-md transition-all text-left group cursor-pointer"
+              className="min-h-[132px] p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-[3px] border-t-[#D97706] shadow-sm hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] transition-all duration-200 text-left group cursor-pointer"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309]">
@@ -375,7 +523,7 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('confirmed')}
               data-testid="kpi-card-confirmed"
-              className="p-4 rounded-xl bg-white border border-[#DDD6FE] hover:border-[#6D28D9] hover:shadow-md transition-all text-left group cursor-pointer"
+              className="min-h-[132px] p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-[3px] border-t-[#7C3AED] shadow-sm hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] transition-all duration-200 text-left group cursor-pointer"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6D28D9]">
@@ -398,7 +546,7 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('delivered')}
               data-testid="kpi-card-delivered"
-              className="p-4 rounded-xl bg-white border border-[#BBF7D0] hover:border-[#15803D] hover:shadow-md transition-all text-left group cursor-pointer"
+              className="min-h-[132px] p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-[3px] border-t-[#15803D] shadow-sm hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D] transition-all duration-200 text-left group cursor-pointer"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
@@ -421,7 +569,7 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('messages')}
               data-testid="kpi-card-unread-messages"
-              className="col-span-2 sm:col-span-1 p-4 rounded-xl bg-white border border-[#F8D2D9] hover:border-[#6E0F1F] hover:shadow-md transition-all text-left group cursor-pointer"
+              className="col-span-2 sm:col-span-1 min-h-[132px] p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-[3px] border-t-[#6E0F1F] shadow-sm hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E0F1F] transition-all duration-200 text-left group cursor-pointer"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E0F1F]">
@@ -577,22 +725,25 @@ export function AdminDashboard({
                           <tr
                             key={order.id}
                             onClick={() => setSelectedOrderId(order.id)}
-                            className="hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer group"
+                            className={`hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer group ${ORDER_STATUS_BAR_CLASS[order.status]}`}
                             data-testid={`order-row-${order.orderNumber}`}
                           >
                             {/* Order Number & Date */}
-                            <td className="py-3.5 px-4">
+                            <td className="relative py-3.5 pl-5 pr-4">
+                              <span
+                                aria-hidden="true"
+                                className={`absolute inset-y-0 left-0 w-1 ${ORDER_STATUS_INDICATOR_CLASS[order.status]}`}
+                              />
                               <span className="font-mono font-bold text-[#171412] group-hover:text-[#6E0F1F] transition-colors">
                                 {order.orderNumber}
                               </span>
-                              <p className="text-[11px] text-[#756A5F] mt-0.5">
-                                {new Date(order.createdAt).toLocaleDateString('en-KE', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </p>
+                              <time
+                                dateTime={order.createdAt}
+                                title={new Date(order.createdAt).toLocaleString('en-KE')}
+                                className="mt-0.5 block text-[11px] text-[#756A5F]"
+                              >
+                                {formatRelativeTime(order.createdAt)}
+                              </time>
                             </td>
 
                             {/* Customer & Phone */}
@@ -623,10 +774,11 @@ export function AdminDashboard({
                             {/* Delivery Location */}
                             <td className="py-3.5 px-4 max-w-[180px]">
                               <p className="font-medium text-[#171412] truncate">
+                                {order.county ? `${order.county} County · ` : ''}
                                 {order.deliveryZone}
                               </p>
                               <p className="text-[11px] text-[#756A5F] truncate">
-                                {order.deliveryAddress}
+                                {order.area}
                               </p>
                             </td>
 
@@ -658,23 +810,35 @@ export function AdminDashboard({
                                 <a
                                   href={cleanTel}
                                   title="Call customer"
-                                  className="w-7 h-7 rounded-md bg-[#F8F4EC] hover:bg-[#EFE8DC] text-[#171412] inline-flex items-center justify-center transition-colors"
+                                  aria-label={`Call ${order.customerName}`}
+                                  className="h-10 w-10 rounded-md bg-[#F8F4EC] hover:bg-[#EFE8DC] text-[#171412] inline-flex items-center justify-center transition-colors"
                                 >
-                                  <Phone className="w-3.5 h-3.5 text-[#6E0F1F]" />
+                                  <Phone className="w-4 h-4 text-[#6E0F1F]" />
                                 </a>
                                 <a
                                   href={whatsappLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   title="WhatsApp customer"
-                                  className="w-7 h-7 rounded-md bg-[#6E0F1F]/10 hover:bg-[#6E0F1F]/20 text-[#6E0F1F] inline-flex items-center justify-center transition-colors"
+                                  aria-label={`WhatsApp ${order.customerName}`}
+                                  className="h-10 w-10 rounded-md bg-[#6E0F1F]/10 hover:bg-[#6E0F1F]/20 text-[#6E0F1F] inline-flex items-center justify-center transition-colors"
                                 >
-                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  <MessageCircle className="w-4 h-4" />
                                 </a>
+                                {order.status === 'New' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleMarkAsCalled(order)}
+                                    disabled={markingCalledOrderId === order.id}
+                                    className="h-10 rounded-md border border-[#D8CEBE] bg-white px-2.5 text-[11px] font-semibold text-[#575049] transition-colors hover:border-[#B8935A] disabled:cursor-wait disabled:opacity-60"
+                                  >
+                                    {markingCalledOrderId === order.id ? 'Updating…' : 'Mark as called'}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => setSelectedOrderId(order.id)}
-                                  className="h-7 px-2.5 rounded-md bg-[#171412] hover:bg-[#2F2A26] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                  className="h-10 px-3 rounded-md bg-[#6E0F1F] hover:bg-[#540B17] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                                 >
                                   <span>Details</span>
                                   <ChevronRight className="w-3 h-3 text-[#D8C19A]" />
@@ -700,7 +864,7 @@ export function AdminDashboard({
                       <div
                         key={order.id}
                         onClick={() => setSelectedOrderId(order.id)}
-                        className="p-4 hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer space-y-2.5"
+                        className={`border-l-4 p-4 hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer space-y-2.5 ${ORDER_STATUS_BAR_CLASS[order.status]}`}
                         data-testid={`order-mobile-card-${order.orderNumber}`}
                       >
                         {/* Top row: Order Number, Client Type, Status */}
@@ -721,19 +885,31 @@ export function AdminDashboard({
                               {order.clientType}
                             </span>
                           </div>
-
-                          <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
-                          >
-                            {order.status}
-                          </span>
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                            >
+                              {order.status}
+                            </span>
+                            <time
+                              dateTime={order.createdAt}
+                              title={new Date(order.createdAt).toLocaleString('en-KE')}
+                              className="text-[10px] text-[#756A5F]"
+                            >
+                              {formatRelativeTime(order.createdAt)}
+                            </time>
+                          </div>
                         </div>
 
                         {/* Customer & Location */}
                         <div className="text-xs">
                           <p className="font-semibold text-[#171412]">{order.customerName}</p>
                           <p className="text-[11px] text-[#6B6157] font-mono mt-0.5">
-                            {order.customerPhone} · {order.deliveryZone}
+                            {order.customerPhone}
+                            {order.county ? ` · ${order.county} County` : ''}
+                          </p>
+                          <p className="text-[11px] text-[#6B6157] mt-0.5">
+                            {order.area}
                           </p>
                         </div>
 
@@ -749,13 +925,13 @@ export function AdminDashboard({
 
                         {/* Bottom Actions Row */}
                         <div
-                          className="pt-1.5 flex items-center justify-between gap-2"
+                          className="pt-1.5 flex flex-wrap items-center justify-between gap-2"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center gap-2">
                             <a
                               href={cleanTel}
-                              className="h-8 px-3 rounded-md bg-[#171412] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                              className="h-10 px-3 rounded-md bg-[#171412] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                             >
                               <Phone className="w-3.5 h-3.5 text-[#D8C19A]" />
                               <span>Call</span>
@@ -764,21 +940,33 @@ export function AdminDashboard({
                               href={whatsappLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-8 px-3 rounded-md bg-[#6E0F1F] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                              className="h-10 px-3 rounded-md bg-[#6E0F1F] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
                               <span>WhatsApp</span>
                             </a>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOrderId(order.id)}
-                            className="h-8 px-3 rounded-md bg-[#F8F4EC] border border-[#D8CEBE] hover:border-[#B8935A] text-xs font-semibold text-[#171412] inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <span>Details</span>
-                            <ChevronRight className="w-3.5 h-3.5 text-[#B8935A]" />
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {order.status === 'New' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleMarkAsCalled(order)}
+                                disabled={markingCalledOrderId === order.id}
+                                className="h-10 px-2.5 rounded-md border border-[#D8CEBE] bg-white text-[11px] font-semibold text-[#575049] hover:border-[#B8935A] disabled:cursor-wait disabled:opacity-60"
+                              >
+                                {markingCalledOrderId === order.id ? 'Updating…' : 'Mark as called'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setSelectedOrderId(order.id)}
+                              className="h-10 px-3 rounded-md bg-[#F8F4EC] border border-[#D8CEBE] hover:border-[#B8935A] text-xs font-semibold text-[#171412] inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>Details</span>
+                              <ChevronRight className="w-3.5 h-3.5 text-[#B8935A]" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -801,72 +989,6 @@ export function AdminDashboard({
             onNotify={onNotify}
           />
         </div>
-      ) : (
-        /* Upcoming Stages Placeholder */
-        (() => {
-          const meta = UPCOMING_STAGE_COPY[activeSection as Exclude<AdminSection, 'dashboard' | 'messages'>];
-          const Icon = meta?.icon ?? ShoppingBag;
-          return (
-            <div className="space-y-6" data-testid={`admin-stage1-section-${activeSection}`}>
-              <div className="hidden lg:block">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E0F1F]">
-                  {meta?.eyebrow}
-                </p>
-                <h1 className="font-display text-3xl font-bold text-[#171412] mt-1">
-                  {meta?.title}
-                </h1>
-              </div>
-
-              {(ordersError || productsError) && (
-                <div
-                  role="alert"
-                  className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 flex items-start gap-2.5 text-xs text-[#991B1B]"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                  <p>{ordersError || productsError}</p>
-                </div>
-              )}
-
-              <div className="bg-white border border-[#E5DCCD] rounded-xl p-6 sm:p-8 shadow-sm">
-                <div className="flex items-start gap-4">
-                  <div className="w-11 h-11 rounded-lg bg-[#F8F4EC] border border-[#E5DCCD] text-[#6E0F1F] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#6E0F1F] lg:hidden">
-                      {meta?.eyebrow}
-                    </p>
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-[#171412] mt-0.5 lg:mt-0">
-                      {meta?.title}
-                    </h2>
-                    <p className="mt-2 text-sm text-[#575049] leading-relaxed max-w-2xl">
-                      {meta?.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-6 pt-6 border-t border-[#EFE8DC] flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('dashboard')}
-                    className="min-h-[42px] px-4 py-2 rounded-md bg-[#171412] text-white text-xs sm:text-sm font-semibold hover:bg-[#2F2A26] inline-flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <span>&larr; Back to Dashboard</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('messages')}
-                    className="min-h-[42px] px-4 py-2 rounded-md bg-[#6E0F1F] text-white text-xs sm:text-sm font-semibold hover:bg-[#540B17] inline-flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <MessageSquareText className="w-4 h-4" aria-hidden="true" />
-                    <span>Open Live Chat Inbox</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })()
       )}
     </AdminLayout>
   );

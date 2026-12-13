@@ -81,6 +81,7 @@ export function ClientOrderPanel({
   const [selectedType, setSelectedType] = useState<ClientType>('Household');
   const [contactName, setContactName] = useState('');
   const [phone, setPhone] = useState('');
+  const [county, setCounty] = useState('');
   const [deliveryZone, setDeliveryZone] = useState<string>(DELIVERY_ZONES[0]);
   const [locationDetails, setLocationDetails] = useState('');
   const [categories, setCategories] = useState<MeatCategory[]>(['Beef']);
@@ -88,9 +89,11 @@ export function ClientOrderPanel({
   const [channel, setChannel] = useState<DispatchChannel>('whatsapp');
   const [errors, setErrors] = useState<ClientOrderValidationErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submittedOrderNumber, setSubmittedOrderNumber] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] =
     useState<ClientOrderInquiryInput | null>(null);
+  const [website, setWebsite] = useState('');
 
   useEffect(() => {
     if (!clientType) return;
@@ -98,6 +101,7 @@ export function ClientOrderPanel({
     setSubmittedRequest(null);
     setSubmittedOrderNumber(null);
     setErrors({});
+    setSubmissionError(null);
   }, [clientType]);
 
   useEffect(() => {
@@ -121,10 +125,15 @@ export function ClientOrderPanel({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (website.trim()) {
+      setSubmissionError('We couldn’t submit the request. Please try again.');
+      return;
+    }
     const payload: ClientOrderInquiryInput = {
       clientType: selectedType,
       contactName,
       phone,
+      county,
       deliveryZone,
       locationDetails,
       categories,
@@ -136,12 +145,18 @@ export function ClientOrderPanel({
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
+    setSubmissionError(null);
     try {
       const createdOrder = await onSubmitInquiryOrder(payload);
       setSubmittedOrderNumber(createdOrder.orderNumber);
       setSubmittedRequest(payload);
       onNotify(
         `${selectedType} order ${createdOrder.orderNumber} received. You can also send it via WhatsApp or Email.`
+      );
+    } catch (error) {
+      console.error('Could not save client inquiry to Firestore.', error);
+      setSubmissionError(
+        'We couldn’t save your request. Please try again; your form details are still here.'
       );
     } finally {
       setSubmitting(false);
@@ -266,7 +281,7 @@ export function ClientOrderPanel({
                   <div className="flex justify-between gap-4">
                     <dt className="text-[#756A5F]">Location</dt>
                     <dd className="text-right text-[#171412]">
-                      {submittedRequest.deliveryZone} — {submittedRequest.locationDetails}
+                      {submittedRequest.county}, {submittedRequest.deliveryZone} — {submittedRequest.locationDetails}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
@@ -328,9 +343,31 @@ export function ClientOrderPanel({
               noValidate
               className="space-y-4"
             >
+              <div className="absolute -left-[10000px]" aria-hidden="true">
+                <label htmlFor="client-website">Leave this field empty</label>
+                <input
+                  id="client-website"
+                  name="website"
+                  type="text"
+                  value={website}
+                  onChange={(event) => setWebsite(event.target.value)}
+                  autoComplete="off"
+                  tabIndex={-1}
+                />
+              </div>
               <p className="text-sm text-[#575049] leading-relaxed">
                 {copy.subtitle}
               </p>
+
+              {submissionError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-3 text-xs leading-relaxed text-[#991B1B]"
+                  data-testid="client-order-submit-error"
+                >
+                  {submissionError}
+                </p>
+              )}
 
               {/* Client Type Selector */}
               <fieldset>
@@ -414,6 +451,30 @@ export function ClientOrderPanel({
 
               <div>
                 <label
+                  htmlFor="client-county"
+                  className="block text-xs font-semibold text-[#171412] mb-1"
+                >
+                  County
+                </label>
+                <input
+                  id="client-county"
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={county}
+                  onChange={(e) => setCounty(e.target.value)}
+                  placeholder="e.g. Nakuru"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                />
+                {errors.county && (
+                  <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                    {errors.county}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
                   htmlFor="client-region"
                   className="block text-xs font-semibold text-[#171412] mb-1"
                 >
@@ -443,7 +504,7 @@ export function ClientOrderPanel({
                   htmlFor="client-location"
                   className="block text-xs font-semibold text-[#171412] mb-1"
                 >
-                  Town, Estate, or Business Address
+                  Area, Town, Estate, or Business Address
                 </label>
                 <input
                   id="client-location"
@@ -490,6 +551,11 @@ export function ClientOrderPanel({
                     );
                   })}
                 </div>
+                {errors.categories && (
+                  <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                    {errors.categories}
+                  </p>
+                )}
               </fieldset>
 
               <div>
@@ -503,7 +569,7 @@ export function ClientOrderPanel({
                   id="client-order-notes"
                   rows={3}
                   required
-                  maxLength={400}
+                  maxLength={500}
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
                   placeholder={copy.notesPlaceholder}

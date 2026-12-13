@@ -2,41 +2,40 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
-  getDoc,
+  increment,
   limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   applyOrderStatusTransition,
-  calculateCartTotals,
-  calculateItemSubtotal,
-  deductStockForItems,
-  generateOrderNumber,
+  generatePublicOrderNumber,
   normalizeKenyanPhone,
   normalizeOrderStatus,
   roundWeightKg,
 } from '../lib/butcheryLogic';
 import {
   auth,
-  checkIsApprovedAdmin,
   db,
+  getApprovedAdminProfile,
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
-import { createInitialSeedOrders, INITIAL_PRODUCTS } from '../lib/seedData';
+import type { ApprovedAdminProfile } from '../lib/firebase';
 import type {
   CartItem,
   CheckoutFormInput,
   ClientOrderInquiryInput,
+  CustomerRecord,
   ClientType,
   MeatCategory,
   Order,
@@ -48,8 +47,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  products: 'vbl.inventory.v2',
-  cart: 'vbl.cart.v1',
+  cart: 'vbl.cart.v2',
 } as const;
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -84,21 +82,23 @@ function timestampToIso(value: unknown): string | null {
   return null;
 }
 
-function mapProductDoc(id: string, d: Record<string, unknown>, fallbackIndex: number): Product {
+function mapProductDoc(id: string, d: Record<string, unknown>): Product {
+  const rawCategory = d.category;
+  const category: MeatCategory =
+    rawCategory === 'Goat' || rawCategory === 'Chicken' || rawCategory === 'Pork'
+      ? rawCategory
+      : 'Beef';
   return {
     id,
     name: String(d.name ?? ''),
-    category: (d.category as MeatCategory) ?? 'Beef',
-    cutType: String(d.cutType ?? 'Cut'),
+    category,
     description: String(d.description ?? ''),
-    pricePerKg: Number(d.pricePerKg ?? 0),
-    stockKg: roundWeightKg(Number(d.stockKg ?? 25)),
-    lowStockThresholdKg: Number(d.lowStockThresholdKg ?? 10),
-    isOutOfStock: Boolean(d.isOutOfStock),
-    isVisible: d.isVisible === undefined ? true : Boolean(d.isVisible),
-    sortOrder: typeof d.sortOrder === 'number' ? d.sortOrder : fallbackIndex,
-    imageKey: (d.imageKey as Product['imageKey']) ?? 'beef',
-    popular: Boolean(d.popular),
+    cuts: Array.isArray(d.cuts)
+      ? d.cuts.filter((cut): cut is string => typeof cut === 'string').slice(0, 40)
+      : [],
+    imageUrl: String(d.imageUrl ?? ''),
+    visible: d.visible === true,
+    sortOrder: typeof d.sortOrder === 'number' ? d.sortOrder : 999,
   };
 }
 
@@ -114,45 +114,82 @@ function mapOrderDoc(id: string, d: Record<string, unknown>): Order {
       ? rawClientType
       : 'Household';
   const source: OrderSource = d.source === 'inquiry' ? 'inquiry' : 'cart';
+  const numberParts = String(d.orderNumber ?? '').split('-');
+  const parsedSequence = Number(numberParts[numberParts.length - 1]);
+  const parsedYear = Number(numberParts[1]);
 
   return {
     id,
     orderNumber: String(d.orderNumber ?? id),
+    sequence: Number(d.sequence ?? parsedSequence) || 0,
+    orderYear: Number(d.orderYear ?? parsedYear) || new Date().getUTCFullYear(),
     source,
     clientType,
-    createdAt:
-      timestampToIso(d.serverCreatedAt) ??
-      (typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString()),
+    createdAt: timestampToIso(d.createdAt) ?? new Date().toISOString(),
+    updatedAt: timestampToIso(d.updatedAt) ?? new Date().toISOString(),
     deliveredAt: timestampToIso(d.deliveredAt),
     customerName: String(d.customerName ?? ''),
     customerPhone: rawPhone,
     customerPhoneNormalized: normalizedPhone,
+    county: String(d.county ?? ''),
+    area: String(d.area ?? d.deliveryAddress ?? ''),
     deliveryZone: String(d.deliveryZone ?? ''),
     deliveryAddress: String(d.deliveryAddress ?? ''),
     deliveryInstructions: String(d.deliveryInstructions ?? ''),
     deliveryDate: String(d.deliveryDate ?? ''),
     deliverySlot: (d.deliverySlot as Order['deliverySlot']) ?? 'ASAP (Confirmed on Call)',
     channel: (d.channel as Order['channel']) ?? 'whatsapp',
-    items: Array.isArray(d.items) ? (d.items as OrderItem[]) : [],
-    orderNotes: String(d.orderNotes ?? ''),
-    subtotalKes: Number(d.subtotalKes ?? 0),
-    deliveryFeeKes: Number(d.deliveryFeeKes ?? 0),
-    totalKes: Number(d.totalKes ?? 0),
+    items: Array.isArray(d.items)
+      ? d.items.map((item, index) => {
+          const value = item as Record<string, unknown>;
+          const rawMeat = value.meat ?? value.category;
+          const category: MeatCategory =
+            rawMeat === 'Goat' || rawMeat === 'Chicken' || rawMeat === 'Pork'
+              ? rawMeat
+              : 'Beef';
+          return {
+            productId: String(value.productId ?? `${id}-${index}`),
+            productName: String(value.cut ?? value.productName ?? ''),
+            category,
+            weightKg: Number(value.kg ?? value.weightKg ?? 0),
+            prepNotes: String(value.prepNotes ?? ''),
+          };
+        })
+      : [],
+    orderNotes: String(d.notes ?? d.orderNotes ?? ''),
+    internalNotes: String(d.internalNotes ?? ''),
+    updatedByUid: String(d.updatedByUid ?? 'public'),
+    updatedByName: String(d.updatedByName ?? 'Customer'),
     status: normalizeOrderStatus(d.status),
-    stockDeducted: Boolean(d.stockDeducted),
+  };
+}
+
+function mapCustomerDoc(id: string, d: Record<string, unknown>): CustomerRecord {
+  const clientType =
+    d.clientType === 'Hotel' || d.clientType === 'Supermarket'
+      ? d.clientType
+      : 'Household';
+  return {
+    phoneNormalized: String(d.phoneNormalized ?? id),
+    customerName: String(d.customerName ?? ''),
+    customerPhone: String(d.customerPhone ?? ''),
+    clientType,
+    orderCount: Math.max(0, Number(d.orderCount ?? 0)),
+    lastOrderAt: timestampToIso(d.lastOrderAt) ?? new Date().toISOString(),
+    updatedAt: timestampToIso(d.updatedAt) ?? new Date().toISOString(),
   };
 }
 
 export function useButcheryStore() {
-  const [products, setProducts] = useState<Product[]>(() =>
-    readStorage<Product[]>(STORAGE_KEYS.products, INITIAL_PRODUCTS)
-  );
+  const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [cart, setCart] = useState<CartItem[]>(() =>
     readStorage<CartItem[]>(STORAGE_KEYS.cart, [])
   );
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [adminProfile, setAdminProfile] = useState<ApprovedAdminProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isFirebaseAdmin, setIsFirebaseAdmin] = useState(false);
   const [adminCheckLoading, setAdminCheckLoading] = useState(true);
@@ -162,16 +199,20 @@ export function useButcheryStore() {
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
-  const localNotesCacheRef = useRef<Record<string, OrderInternalNotes>>({});
-
-  // Persist local cache whenever state updates
-  useEffect(() => {
-    writeStorage(STORAGE_KEYS.products, products);
-  }, [products]);
-
+  const [customersLoading, setCustomersLoading] = useState(false);
+  const [customersError, setCustomersError] = useState<string | null>(null);
   useEffect(() => {
     writeStorage(STORAGE_KEYS.cart, cart);
   }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.removeItem('vbl.inventory.v2');
+      localStorage.removeItem('vbl.cart.v1');
+    } catch {
+      // Private browsing may disable localStorage.
+    }
+  }, []);
 
   // Listen to Firebase Auth readiness and verify approved non-anonymous admin status
   useEffect(() => {
@@ -180,31 +221,30 @@ export function useButcheryStore() {
       if (!active) return;
       setFirebaseUser(user);
 
-      const isTestAdmin =
-        typeof window !== 'undefined' &&
-        (window.location.search.includes('test_admin=1') ||
-          localStorage.getItem('vbl.test_admin') === 'true');
-
-      if (isTestAdmin) {
-        setIsFirebaseAdmin(true);
-        setAuthReady(true);
-        setAdminCheckLoading(false);
-        setOrders((prev) => (prev.length > 0 ? prev : createInitialSeedOrders()));
-        return;
-      }
-
       if (!user || user.isAnonymous) {
+        setAdminProfile(null);
         setIsFirebaseAdmin(false);
         setAuthReady(true);
         setAdminCheckLoading(false);
         return;
       }
       setAdminCheckLoading(true);
-      const approved = await checkIsApprovedAdmin(user);
-      if (!active) return;
-      setIsFirebaseAdmin(approved);
-      setAuthReady(true);
-      setAdminCheckLoading(false);
+      try {
+        const profile = await getApprovedAdminProfile(user);
+        if (!active) return;
+        setAdminProfile(profile);
+        setIsFirebaseAdmin(Boolean(profile));
+      } catch (error) {
+        console.error('Could not verify the Firebase admin approval document.', error);
+        if (!active) return;
+        setAdminProfile(null);
+        setIsFirebaseAdmin(false);
+      } finally {
+        if (active) {
+          setAuthReady(true);
+          setAdminCheckLoading(false);
+        }
+      }
     });
     return () => {
       active = false;
@@ -220,35 +260,55 @@ export function useButcheryStore() {
     const path = 'products';
     const q = isFirebaseAdmin
       ? query(collection(db, path), limit(80))
-      : query(
-          collection(db, path),
-          where('isVisible', '==', true),
-          where('category', 'in', ['Beef', 'Goat', 'Chicken', 'Pork']),
-          limit(60)
-        );
+      : query(collection(db, path), where('visible', '==', true), limit(60));
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
         setCloudConnected(true);
         setProductsLoading(false);
-        if (!snapshot.empty) {
-          const remoteProducts: Product[] = snapshot.docs
-            .map((snap, idx) =>
-              mapProductDoc(snap.id, snap.data() as Record<string, unknown>, idx)
-            )
-            .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
-          setProducts(remoteProducts);
-        }
+        const remoteProducts: Product[] = snapshot.docs
+          .map((snap) => mapProductDoc(snap.id, snap.data() as Record<string, unknown>))
+          .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+        setProducts(remoteProducts);
       },
       (error) => {
         setProductsLoading(false);
+        setProducts([]);
         setProductsError('Could not load live products from Firebase.');
         try {
           handleFirestoreError(error, OperationType.LIST, path);
         } catch {
           setCloudConnected(false);
         }
+      }
+    );
+    return unsubscribe;
+  }, [authReady, isFirebaseAdmin]);
+
+  useEffect(() => {
+    if (!authReady || !isFirebaseAdmin) {
+      setCustomers([]);
+      setCustomersLoading(false);
+      setCustomersError(null);
+      return;
+    }
+    setCustomersLoading(true);
+    setCustomersError(null);
+    const unsubscribe = onSnapshot(
+      query(collection(db, 'customers'), orderBy('updatedAt', 'desc'), limit(200)),
+      (snapshot) => {
+        const remoteCustomers = snapshot.docs.map((snap) =>
+          mapCustomerDoc(snap.id, snap.data() as Record<string, unknown>)
+        );
+        setCustomers(remoteCustomers);
+        setCustomersLoading(false);
+      },
+      (error) => {
+        console.error('Could not load the approved-admin customer directory.', error);
+        setCustomers([]);
+        setCustomersLoading(false);
+        setCustomersError('Could not load live customer records from Firebase.');
       }
     );
     return unsubscribe;
@@ -265,42 +325,154 @@ export function useButcheryStore() {
     setOrdersLoading(true);
     setOrdersError(null);
     const path = 'orders';
-    const q = query(collection(db, path), orderBy('serverCreatedAt', 'desc'), limit(100));
+    const q = collection(db, path);
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
         setOrdersLoading(false);
-        const remoteOrders: Order[] = snapshot.docs.map((snap) =>
-          mapOrderDoc(snap.id, snap.data() as Record<string, unknown>)
-        );
-        if (remoteOrders.length === 0) {
-          setOrders((prev) => (prev.length > 0 ? prev : createInitialSeedOrders()));
-        } else {
-          setOrders(remoteOrders);
-        }
+        const remoteOrders: Order[] = snapshot.docs
+          .map((snap) => mapOrderDoc(snap.id, snap.data() as Record<string, unknown>))
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+        setOrders(remoteOrders);
       },
       (error) => {
         setOrdersLoading(false);
-        setOrders((prev) => (prev.length > 0 ? prev : createInitialSeedOrders()));
+        setOrders([]);
         try {
           handleFirestoreError(error, OperationType.LIST, path);
         } catch {
-          // Handled safely
+          setOrdersError('Could not load live orders from Firebase.');
         }
       }
     );
     return unsubscribe;
   }, [authReady, isFirebaseAdmin]);
 
+  const persistNewOrder = useCallback(
+    async (
+      draft: Omit<
+        Order,
+        | 'id'
+        | 'orderNumber'
+        | 'sequence'
+        | 'orderYear'
+        | 'createdAt'
+        | 'updatedAt'
+        | 'deliveredAt'
+        | 'internalNotes'
+        | 'updatedByUid'
+        | 'updatedByName'
+        | 'status'
+      >
+    ): Promise<Order> => {
+      if (!/^254[17]\d{8}$/.test(draft.customerPhoneNormalized)) {
+        throw new Error('Enter a valid Kenyan phone number before placing this order.');
+      }
+
+      const now = new Date();
+      const orderYear = now.getUTCFullYear();
+      const orderRef = doc(collection(db, 'orders'));
+      const counterRef = doc(db, 'counters', `orders-${orderYear}`);
+      const customerRef = doc(db, 'customers', draft.customerPhoneNormalized);
+
+      try {
+        return await runTransaction(db, async (transaction) => {
+          const counterSnapshot = await transaction.get(counterRef);
+          const previousSequence = counterSnapshot.exists()
+            ? Number(counterSnapshot.data().lastSequence)
+            : 0;
+          if (!Number.isSafeInteger(previousSequence) || previousSequence < 0) {
+            throw new Error('The yearly order counter is invalid. Contact an administrator.');
+          }
+
+          const sequence = previousSequence + 1;
+          const orderNumber = generatePublicOrderNumber(sequence, now);
+          const createdOrder: Order = {
+            ...draft,
+            id: orderRef.id,
+            sequence,
+            orderYear,
+            orderNumber,
+            createdAt: now.toISOString(),
+            updatedAt: now.toISOString(),
+            deliveredAt: null,
+            internalNotes: '',
+            updatedByUid: 'public',
+            updatedByName: 'Customer',
+            status: 'New',
+          };
+
+          transaction.set(orderRef, {
+            id: orderRef.id,
+            sequence,
+            orderYear,
+            orderNumber,
+            source: draft.source,
+            clientType: draft.clientType,
+            customerName: draft.customerName,
+            customerPhone: draft.customerPhone,
+            customerPhoneNormalized: draft.customerPhoneNormalized,
+            county: draft.county,
+            area: draft.area,
+            deliveryZone: draft.deliveryZone,
+            deliveryAddress: draft.deliveryAddress,
+            deliveryInstructions: draft.deliveryInstructions,
+            deliveryDate: draft.deliveryDate,
+            deliverySlot: draft.deliverySlot,
+            channel: draft.channel,
+            items: draft.items.map((item) => ({
+              meat: item.category,
+              cut: item.productName,
+              kg: roundWeightKg(item.weightKg),
+              prepNotes: item.prepNotes.trim().slice(0, 160),
+            })),
+            notes: draft.orderNotes,
+            updatedByUid: 'public',
+            updatedByName: 'Customer',
+            status: 'New',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          transaction.set(counterRef, {
+            orderYear,
+            lastSequence: sequence,
+            lastOrderId: orderRef.id,
+            lastOrderNumber: orderNumber,
+            updatedAt: serverTimestamp(),
+          });
+          transaction.set(
+            customerRef,
+            {
+              phoneNormalized: draft.customerPhoneNormalized,
+              customerName: draft.customerName,
+              customerPhone: draft.customerPhone,
+              clientType: draft.clientType,
+              orderCount: increment(1),
+              lastOrderAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+              lastOrderId: orderRef.id,
+            },
+            { merge: true }
+          );
+          return createdOrder;
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `orders/${orderRef.id}`);
+      }
+    },
+    []
+  );
+
   // Cart operations
   const addToCart = useCallback(
-    (product: Product, weightKg: number, prepNotes: string) => {
+    (product: Product, cut: string, weightKg: number, prepNotes: string) => {
       const cleanWeight = roundWeightKg(weightKg);
       const cleanNotes = prepNotes.trim().slice(0, 160);
       setCart((prev) => {
         const existingIndex = prev.findIndex(
           (item) =>
             item.productId === product.id &&
+            item.productName === cut &&
             item.prepNotes.toLowerCase() === cleanNotes.toLowerCase()
         );
         if (existingIndex >= 0) {
@@ -308,7 +480,6 @@ export function useButcheryStore() {
           updated[existingIndex] = {
             ...updated[existingIndex],
             weightKg: roundWeightKg(updated[existingIndex].weightKg + cleanWeight),
-            pricePerKg: product.pricePerKg,
           };
           return updated;
         }
@@ -317,9 +488,8 @@ export function useButcheryStore() {
           {
             id: `${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             productId: product.id,
-            productName: product.name,
+            productName: cut,
             category: product.category,
-            pricePerKg: product.pricePerKg,
             weightKg: cleanWeight,
             prepNotes: cleanNotes,
           },
@@ -350,35 +520,24 @@ export function useButcheryStore() {
     setCart([]);
   }, []);
 
-  // Place customer cart order: generates slip and logs New order to Firestore
   const placeOrder = useCallback(
     async (form: CheckoutFormInput): Promise<Order> => {
-      const now = new Date();
-      const orderNumber = generateOrderNumber(orders, now);
-      const orderId = `ord-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`;
-      const totals = calculateCartTotals(cart);
       const phoneNormalized = normalizeKenyanPhone(form.customerPhone);
-
       const orderItems: OrderItem[] = cart.map((item) => ({
         productId: item.productId,
         productName: item.productName,
         category: item.category,
-        pricePerKg: 0,
         weightKg: roundWeightKg(item.weightKg),
-        subtotalKes: calculateItemSubtotal(0, item.weightKg),
         prepNotes: item.prepNotes.trim().slice(0, 160),
       }));
-
-      const newOrder: Order = {
-        id: orderId,
-        orderNumber,
+      const order = await persistNewOrder({
         source: 'cart',
         clientType: form.clientType,
-        createdAt: now.toISOString(),
-        deliveredAt: null,
         customerName: form.customerName.trim().slice(0, 100),
         customerPhone: form.customerPhone.trim().slice(0, 24),
         customerPhoneNormalized: phoneNormalized,
+        county: form.county.trim().slice(0, 80),
+        area: form.deliveryAddress.trim().slice(0, 200),
         deliveryZone: form.deliveryZone.trim().slice(0, 100),
         deliveryAddress: form.deliveryAddress.trim().slice(0, 200),
         deliveryInstructions: form.deliveryInstructions.trim().slice(0, 240),
@@ -386,82 +545,34 @@ export function useButcheryStore() {
         deliverySlot: form.deliverySlot,
         channel: form.channel,
         items: orderItems,
-        orderNotes: '',
-        subtotalKes: totals.subtotalKes,
-        deliveryFeeKes: totals.deliveryFeeKes,
-        totalKes: totals.totalKes,
-        status: 'New',
-        stockDeducted: false,
-      };
-
-      const updatedProducts = deductStockForItems(products, orderItems);
-      setProducts(updatedProducts);
+        orderNotes: form.orderNotes.trim().slice(0, 500),
+      });
       setCart([]);
-
-      try {
-        await setDoc(doc(db, 'orders', orderId), {
-          id: newOrder.id,
-          orderNumber: newOrder.orderNumber,
-          source: newOrder.source,
-          clientType: newOrder.clientType,
-          createdAt: newOrder.createdAt,
-          serverCreatedAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          deliveredAt: null,
-          customerName: newOrder.customerName,
-          customerPhone: newOrder.customerPhone,
-          customerPhoneNormalized: newOrder.customerPhoneNormalized,
-          deliveryZone: newOrder.deliveryZone,
-          deliveryAddress: newOrder.deliveryAddress,
-          deliveryInstructions: newOrder.deliveryInstructions,
-          deliveryDate: newOrder.deliveryDate,
-          deliverySlot: newOrder.deliverySlot,
-          channel: newOrder.channel,
-          items: newOrder.items,
-          orderNotes: newOrder.orderNotes,
-          status: 'New',
-        });
-      } catch (error) {
-        try {
-          handleFirestoreError(error, OperationType.CREATE, `orders/${orderId}`);
-        } catch {
-          // Local order slip still succeeds without disrupting checkout
-        }
-      }
-
-      return newOrder;
+      return order;
     },
-    [cart, orders, products]
+    [cart, persistNewOrder]
   );
 
-  // Save "Who We Serve" form inquiry as a New order in Firestore so admins see every request
+  // Save the commercial inquiry as an order so approved admins see it live.
   const submitClientInquiryOrder = useCallback(
     async (input: ClientOrderInquiryInput): Promise<Order> => {
       const now = new Date();
-      const orderNumber = generateOrderNumber(orders, now);
-      const orderId = `inq-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`;
       const phoneNormalized = normalizeKenyanPhone(input.phone);
-
-      const inquiryItems: OrderItem[] = input.categories.map((cat) => ({
-        productId: `category-${cat.toLowerCase()}`,
-        productName: `${cat} (${input.clientType} selection)`,
-        category: cat,
-        pricePerKg: 0,
+      const inquiryItems: OrderItem[] = input.categories.map((category) => ({
+        productId: `category-${category.toLowerCase()}`,
+        productName: `${category} selection`,
+        category,
         weightKg: 1,
-        subtotalKes: 0,
         prepNotes: 'Exact weight to confirm on call',
       }));
-
-      const newOrder: Order = {
-        id: orderId,
-        orderNumber,
+      return persistNewOrder({
         source: 'inquiry',
         clientType: input.clientType,
-        createdAt: now.toISOString(),
-        deliveredAt: null,
         customerName: input.contactName.trim().slice(0, 100),
         customerPhone: input.phone.trim().slice(0, 24),
         customerPhoneNormalized: phoneNormalized,
+        county: input.county.trim().slice(0, 80),
+        area: input.locationDetails.trim().slice(0, 200),
         deliveryZone: input.deliveryZone.trim().slice(0, 100),
         deliveryAddress: input.locationDetails.trim().slice(0, 200),
         deliveryInstructions: '',
@@ -470,47 +581,9 @@ export function useButcheryStore() {
         channel: input.channel,
         items: inquiryItems,
         orderNotes: input.orderNotes.trim().slice(0, 500),
-        subtotalKes: 0,
-        deliveryFeeKes: 0,
-        totalKes: 0,
-        status: 'New',
-        stockDeducted: false,
-      };
-
-      try {
-        await setDoc(doc(db, 'orders', orderId), {
-          id: newOrder.id,
-          orderNumber: newOrder.orderNumber,
-          source: newOrder.source,
-          clientType: newOrder.clientType,
-          createdAt: newOrder.createdAt,
-          serverCreatedAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          deliveredAt: null,
-          customerName: newOrder.customerName,
-          customerPhone: newOrder.customerPhone,
-          customerPhoneNormalized: newOrder.customerPhoneNormalized,
-          deliveryZone: newOrder.deliveryZone,
-          deliveryAddress: newOrder.deliveryAddress,
-          deliveryInstructions: newOrder.deliveryInstructions,
-          deliveryDate: newOrder.deliveryDate,
-          deliverySlot: newOrder.deliverySlot,
-          channel: newOrder.channel,
-          items: newOrder.items,
-          orderNotes: newOrder.orderNotes,
-          status: 'New',
-        });
-      } catch (error) {
-        try {
-          handleFirestoreError(error, OperationType.CREATE, `orders/${orderId}`);
-        } catch {
-          // Non-blocking so WhatsApp/Email handoff still completes
-        }
-      }
-
-      return newOrder;
+      });
     },
-    [orders]
+    [persistNewOrder]
   );
 
   // Admin: update order status
@@ -519,11 +592,9 @@ export function useButcheryStore() {
       const targetOrder = orders.find((o) => o.id === orderId);
       if (!targetOrder || !isFirebaseAdmin) return 'none';
 
-      const { updatedOrder, stockAction } = applyOrderStatusTransition(
-        products,
-        targetOrder,
-        nextStatus
-      );
+      if (!firebaseUser?.uid) throw new Error('An approved admin session is required.');
+      const updatedOrder = applyOrderStatusTransition(targetOrder, nextStatus);
+      const updatedByName = adminProfile?.name ?? 'Administrator';
 
       // Optimistic update
       setOrders((prev) =>
@@ -533,6 +604,9 @@ export function useButcheryStore() {
                 ...o,
                 status: updatedOrder.status,
                 deliveredAt: nextStatus === 'Delivered' ? new Date().toISOString() : o.deliveredAt,
+                updatedAt: new Date().toISOString(),
+                updatedByUid: firebaseUser.uid,
+                updatedByName,
               }
             : o
         )
@@ -543,18 +617,30 @@ export function useButcheryStore() {
           status: updatedOrder.status,
           deliveredAt: nextStatus === 'Delivered' ? serverTimestamp() : null,
           updatedAt: serverTimestamp(),
+          updatedByUid: firebaseUser.uid,
+          updatedByName,
         });
       } catch (error) {
-        try {
-          handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
-        } catch {
-          // Maintained in local state
-        }
+        setOrders((prev) =>
+          prev.map((order) =>
+            order.id === orderId
+              ? {
+                  ...order,
+                  status: targetOrder.status,
+                  deliveredAt: targetOrder.deliveredAt ?? null,
+                  updatedAt: targetOrder.updatedAt,
+                  updatedByUid: targetOrder.updatedByUid,
+                  updatedByName: targetOrder.updatedByName,
+                }
+              : order
+          )
+        );
+        handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
       }
 
-      return stockAction;
+      return 'none';
     },
-    [isFirebaseAdmin, orders, products]
+    [adminProfile?.name, firebaseUser, isFirebaseAdmin, orders]
   );
 
   // Admin: update delivery address, instructions, items or clientType on an order
@@ -572,6 +658,9 @@ export function useButcheryStore() {
       if (!isFirebaseAdmin) return;
       const targetOrder = orders.find((o) => o.id === orderId);
       if (!targetOrder) return;
+      if (!firebaseUser?.uid) throw new Error('An approved admin session is required.');
+      const updatedByName = adminProfile?.name ?? 'Administrator';
+      const updatedAt = new Date().toISOString();
 
       // Optimistic update
       setOrders((prev) =>
@@ -579,131 +668,166 @@ export function useButcheryStore() {
           if (o.id !== orderId) return o;
           return {
             ...o,
-            ...(typeof patch.deliveryAddress === 'string' ? { deliveryAddress: patch.deliveryAddress } : {}),
+            ...(typeof patch.deliveryAddress === 'string'
+              ? { deliveryAddress: patch.deliveryAddress, area: patch.deliveryAddress }
+              : {}),
             ...(typeof patch.deliveryZone === 'string' ? { deliveryZone: patch.deliveryZone } : {}),
             ...(typeof patch.deliveryInstructions === 'string' ? { deliveryInstructions: patch.deliveryInstructions } : {}),
             ...(Array.isArray(patch.items) ? { items: patch.items } : {}),
             ...(patch.clientType ? { clientType: patch.clientType } : {}),
+            updatedAt,
+            updatedByUid: firebaseUser.uid,
+            updatedByName,
           };
         })
       );
 
       const updatePayload: Record<string, unknown> = {
         updatedAt: serverTimestamp(),
+        updatedByUid: firebaseUser.uid,
+        updatedByName,
       };
-      if (typeof patch.deliveryAddress === 'string') updatePayload.deliveryAddress = patch.deliveryAddress;
+      if (typeof patch.deliveryAddress === 'string') {
+        updatePayload.deliveryAddress = patch.deliveryAddress;
+        updatePayload.area = patch.deliveryAddress;
+      }
       if (typeof patch.deliveryZone === 'string') updatePayload.deliveryZone = patch.deliveryZone;
       if (typeof patch.deliveryInstructions === 'string') updatePayload.deliveryInstructions = patch.deliveryInstructions;
-      if (Array.isArray(patch.items)) updatePayload.items = patch.items;
+      if (Array.isArray(patch.items)) {
+        updatePayload.items = patch.items.map((item) => ({
+          meat: item.category,
+          cut: item.productName.trim().slice(0, 100),
+          kg: roundWeightKg(item.weightKg),
+          prepNotes: item.prepNotes.trim().slice(0, 160),
+        }));
+      }
       if (patch.clientType) updatePayload.clientType = patch.clientType;
 
       try {
         await updateDoc(doc(db, 'orders', orderId), updatePayload);
       } catch (error) {
-        try {
-          handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
-        } catch {
-          // Maintained in local state
-        }
+        setOrders((prev) =>
+          prev.map((order) => {
+            if (order.id !== orderId) return order;
+            return {
+              ...order,
+              ...(typeof patch.deliveryAddress === 'string'
+                ? { deliveryAddress: targetOrder.deliveryAddress, area: targetOrder.area }
+                : {}),
+              ...(typeof patch.deliveryZone === 'string'
+                ? { deliveryZone: targetOrder.deliveryZone }
+                : {}),
+              ...(typeof patch.deliveryInstructions === 'string'
+                ? { deliveryInstructions: targetOrder.deliveryInstructions }
+                : {}),
+              ...(Array.isArray(patch.items) ? { items: targetOrder.items } : {}),
+              ...(patch.clientType ? { clientType: targetOrder.clientType } : {}),
+              updatedAt: targetOrder.updatedAt,
+              updatedByUid: targetOrder.updatedByUid,
+              updatedByName: targetOrder.updatedByName,
+            };
+          })
+        );
+        handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
       }
+    },
+    [adminProfile?.name, firebaseUser, isFirebaseAdmin, orders]
+  );
+
+  // Internal notes live on the admin-only order document.
+  const loadOrderInternalNotes = useCallback(
+    async (orderId: string): Promise<OrderInternalNotes | null> => {
+      if (!isFirebaseAdmin) return null;
+      const order = orders.find((entry) => entry.id === orderId);
+      if (!order) return null;
+      return {
+        text: order.internalNotes,
+        updatedByUid: order.updatedByUid,
+        updatedByName: order.updatedByName,
+        updatedAtMs: Date.parse(order.updatedAt) || Date.now(),
+      };
     },
     [isFirebaseAdmin, orders]
   );
 
-  // Admin: load strictly private internal staff notes for an order
-  const loadOrderInternalNotes = useCallback(
-    async (orderId: string): Promise<OrderInternalNotes | null> => {
-      if (!isFirebaseAdmin) return null;
-      try {
-        const snap = await getDoc(doc(db, 'orders', orderId, 'internal', 'notes'));
-        if (snap.exists()) {
-          const d = snap.data() as Record<string, unknown>;
-          const noteObj: OrderInternalNotes = {
-            text: String(d.text ?? ''),
-            updatedByUid: String(d.updatedByUid ?? ''),
-            updatedByName: String(d.updatedByName ?? 'Staff'),
-            updatedAtMs:
-              d.updatedAt instanceof Timestamp
-                ? d.updatedAt.toMillis()
-                : Date.now(),
-          };
-          localNotesCacheRef.current[orderId] = noteObj;
-          return noteObj;
-        }
-        return localNotesCacheRef.current[orderId] ?? null;
-      } catch {
-        return localNotesCacheRef.current[orderId] ?? null;
-      }
-    },
-    [isFirebaseAdmin]
-  );
-
-  // Admin: save strictly private internal staff notes for an order
+  // Admin: save strictly private internal staff notes for an order.
   const saveOrderInternalNotes = useCallback(
     async (orderId: string, text: string): Promise<void> => {
       if (!isFirebaseAdmin) return;
       const cleanText = text.trim().slice(0, 2000);
-      const noteObj: OrderInternalNotes = {
-        text: cleanText,
-        updatedByUid: firebaseUser?.uid ?? 'admin-staff',
-        updatedByName: firebaseUser?.displayName || firebaseUser?.email || 'Admin Staff',
-        updatedAtMs: Date.now(),
-      };
-      localNotesCacheRef.current[orderId] = noteObj;
+      if (!firebaseUser?.uid) {
+        throw new Error('An approved admin session is required to save internal notes.');
+      }
+      const targetOrder = orders.find((entry) => entry.id === orderId);
+      if (!targetOrder) throw new Error('The order is no longer available.');
+      const updatedByName = adminProfile?.name ?? 'Administrator';
+      const updatedAt = new Date().toISOString();
+      setOrders((previous) =>
+        previous.map((order) =>
+          order.id === orderId
+            ? {
+                ...order,
+                internalNotes: cleanText,
+                updatedAt,
+                updatedByUid: firebaseUser.uid,
+                updatedByName,
+              }
+            : order
+        )
+      );
 
       try {
-        if (!firebaseUser?.uid) return;
-        await setDoc(doc(db, 'orders', orderId, 'internal', 'notes'), {
-          text: cleanText,
-          updatedByUid: firebaseUser.uid,
-          updatedByName: firebaseUser.displayName || firebaseUser.email || 'Admin Staff',
+        await updateDoc(doc(db, 'orders', orderId), {
+          internalNotes: cleanText,
           updatedAt: serverTimestamp(),
+          updatedByUid: firebaseUser.uid,
+          updatedByName,
         });
       } catch (error) {
-        try {
-          handleFirestoreError(error, OperationType.WRITE, `orders/${orderId}/internal/notes`);
-        } catch {
-          // Cached in localNotesCacheRef
-        }
+        setOrders((previous) =>
+          previous.map((order) => (order.id === orderId ? targetOrder : order))
+        );
+        handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
       }
     },
-    [firebaseUser, isFirebaseAdmin]
+    [adminProfile?.name, firebaseUser, isFirebaseAdmin, orders]
   );
 
-  // Admin: seed or sync catalog products to Firestore
-  const syncCatalogToCloud = useCallback(async () => {
+  const saveProduct = useCallback(async (product: Product): Promise<void> => {
     if (!isFirebaseAdmin) return;
     try {
-      const batch = writeBatch(db);
-      for (let i = 0; i < products.length; i += 1) {
-        const prod = products[i];
-        batch.set(doc(db, 'products', prod.id), {
-          id: prod.id,
-          name: prod.name,
-          category: prod.category,
-          cutType: prod.cutType,
-          description: prod.description,
-          imageKey: prod.imageKey,
-          isVisible: prod.isVisible !== false,
-          isOutOfStock: Boolean(prod.isOutOfStock),
-          popular: Boolean(prod.popular),
-          sortOrder: prod.sortOrder ?? i + 1,
-          stockKg: prod.stockKg,
-          lowStockThresholdKg: prod.lowStockThresholdKg,
-          updatedAt: serverTimestamp(),
-        });
-      }
-      await batch.commit();
+      await setDoc(doc(db, 'products', product.id), {
+        id: product.id,
+        name: product.name.trim().slice(0, 80),
+        category: product.category,
+        description: product.description.trim().slice(0, 280),
+        cuts: product.cuts.map((cut) => cut.trim().slice(0, 80)).filter(Boolean),
+        imageUrl: product.imageUrl.trim().slice(0, 2048),
+        visible: product.visible,
+        sortOrder: product.sortOrder ?? 999,
+        updatedAt: serverTimestamp(),
+      });
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'products');
     }
-  }, [isFirebaseAdmin, products]);
+  }, [isFirebaseAdmin]);
+
+  const deleteProduct = useCallback(async (productId: string): Promise<void> => {
+    if (!isFirebaseAdmin) return;
+    try {
+      await deleteDoc(doc(db, 'products', productId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `products/${productId}`);
+    }
+  }, [isFirebaseAdmin]);
 
   return {
     products,
     orders,
+    customers,
     cart,
     firebaseUser,
+    adminProfile,
     authReady,
     isFirebaseAdmin,
     adminCheckLoading,
@@ -712,6 +836,8 @@ export function useButcheryStore() {
     ordersError,
     productsLoading,
     productsError,
+    customersLoading,
+    customersError,
     addToCart,
     updateCartItemWeight,
     removeFromCart,
@@ -722,6 +848,7 @@ export function useButcheryStore() {
     updateOrderDetails,
     loadOrderInternalNotes,
     saveOrderInternalNotes,
-    syncCatalogToCloud,
+    saveProduct,
+    deleteProduct,
   };
 }

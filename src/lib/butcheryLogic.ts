@@ -10,7 +10,6 @@ import type {
   OrderItem,
   OrderStatus,
   Product,
-  StockStatus,
   ValidationErrors,
 } from '../types';
 
@@ -25,10 +24,6 @@ export const BUSINESS_INFO = {
   secondaryPhoneRaw: '0115593115',
   primaryWhatsApp: '254719888245',
   secondaryWhatsApp: '254115593115',
-  currency: 'KES',
-  freeDeliveryThresholdKes: 3500,
-  standardDeliveryFeeKes: 250,
-  defaultLowStockThresholdKg: 10,
 } as const;
 
 export const MEAT_CATEGORIES: MeatCategory[] = ['Beef', 'Goat', 'Chicken', 'Pork'];
@@ -156,18 +151,6 @@ export function roundWeightKg(weight: number): number {
   return Math.round(weight * 100) / 100;
 }
 
-export function calculateItemSubtotal(pricePerKg: number, weightKg: number): number {
-  if (!Number.isFinite(pricePerKg) || !Number.isFinite(weightKg) || pricePerKg < 0 || weightKg <= 0) {
-    return 0;
-  }
-  return Math.round(pricePerKg * weightKg);
-}
-
-export function formatKes(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return `KES ${safe.toLocaleString('en-KE')}`;
-}
-
 export function formatKg(weightKg: number): string {
   const safe = roundWeightKg(weightKg);
   return `${safe % 1 === 0 ? safe.toFixed(1) : safe.toFixed(2).replace(/0$/, '')} kg`;
@@ -175,121 +158,41 @@ export function formatKg(weightKg: number): string {
 
 export function getVisibleProducts(products: Product[]): Product[] {
   return [...products]
-    .filter((product) => product.isVisible !== false)
+    .filter((product) => product.visible)
     .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 }
 
-export function getProductStockStatus(product: Pick<Product, 'stockKg' | 'lowStockThresholdKg' | 'isOutOfStock'>): StockStatus {
-  if (product.isOutOfStock || product.stockKg <= 0) {
-    return 'Out of Stock';
-  }
-  const threshold = product.lowStockThresholdKg > 0 ? product.lowStockThresholdKg : BUSINESS_INFO.defaultLowStockThresholdKg;
-  if (product.stockKg < threshold) {
-    return 'Low Stock';
-  }
-  return 'In Stock';
-}
-
-export function getCategoryStockTotals(products: Product[]): Record<MeatCategory, number> {
-  const totals: Record<MeatCategory, number> = {
-    Beef: 0,
-    Goat: 0,
-    Chicken: 0,
-    Pork: 0,
-  };
-  for (const product of products) {
-    if (product.isVisible !== false && !product.isOutOfStock && product.stockKg > 0) {
-      totals[product.category] = roundWeightKg(totals[product.category] + product.stockKg);
-    }
-  }
-  return totals;
-}
-
-export function getLowStockCategories(
-  products: Product[],
-  thresholdKg: number = BUSINESS_INFO.defaultLowStockThresholdKg
-): { category: MeatCategory; totalKg: number }[] {
-  const totals = getCategoryStockTotals(products);
-  return MEAT_CATEGORIES
-    .map((category) => ({ category, totalKg: totals[category] }))
-    .filter((entry) => entry.totalKg < thresholdKg);
-}
-
-export function canOrderWeight(
-  product: Pick<Product, 'stockKg' | 'isOutOfStock'>,
-  requestedWeightKg: number,
-  alreadyInCartKg: number = 0
-): { allowed: boolean; reason?: string } {
-  if (product.isOutOfStock || product.stockKg <= 0) {
-    return { allowed: false, reason: 'Currently out of stock.' };
-  }
+export function canOrderWeight(requestedWeightKg: number): { allowed: boolean; reason?: string } {
   if (!Number.isFinite(requestedWeightKg) || requestedWeightKg <= 0) {
     return { allowed: false, reason: 'Enter a valid weight above 0 kg.' };
   }
   if (requestedWeightKg < 0.25) {
     return { allowed: false, reason: 'Minimum order weight is 0.25 kg.' };
   }
-  const totalRequested = roundWeightKg(requestedWeightKg + alreadyInCartKg);
-  if (totalRequested > roundWeightKg(product.stockKg)) {
-    const remaining = roundWeightKg(Math.max(0, product.stockKg - alreadyInCartKg));
-    return {
-      allowed: false,
-      reason:
-        remaining > 0
-          ? `Only ${formatKg(remaining)} more available in stock.`
-          : `All available stock (${formatKg(product.stockKg)}) is already in your cart.`,
-    };
+  if (requestedWeightKg > 10000) {
+    return { allowed: false, reason: 'Maximum order weight is 10,000 kg per cut.' };
   }
   return { allowed: true };
 }
 
-export function calculateDeliveryFee(subtotalKes: number): number {
-  if (subtotalKes <= 0) return 0;
-  return subtotalKes >= BUSINESS_INFO.freeDeliveryThresholdKes
-    ? 0
-    : BUSINESS_INFO.standardDeliveryFeeKes;
-}
-
 export function calculateCartTotals(items: CartItem[]): {
-  subtotalKes: number;
-  deliveryFeeKes: number;
-  totalKes: number;
   totalWeightKg: number;
 } {
-  const subtotalKes = items.reduce(
-    (sum, item) => sum + calculateItemSubtotal(item.pricePerKg, item.weightKg),
-    0
-  );
   const totalWeightKg = roundWeightKg(
     items.reduce((sum, item) => sum + item.weightKg, 0)
   );
-  const deliveryFeeKes = calculateDeliveryFee(subtotalKes);
-  return {
-    subtotalKes,
-    deliveryFeeKes,
-    totalKes: subtotalKes + deliveryFeeKes,
-    totalWeightKg,
-  };
+  return { totalWeightKg };
 }
 
 export function calculateOrderTotalWeightKg(items: Pick<OrderItem, 'weightKg'>[]): number {
   return roundWeightKg(items.reduce((sum, item) => sum + item.weightKg, 0));
 }
 
-export function generateOrderNumber(existingOrders: Pick<Order, 'orderNumber'>[], now: Date = new Date()): string {
-  const year = now.getFullYear();
-  const prefix = `VBL-${year}-`;
-  let maxSeq = 0;
-  for (const order of existingOrders) {
-    if (order.orderNumber.startsWith(prefix)) {
-      const num = parseInt(order.orderNumber.slice(prefix.length), 10);
-      if (Number.isFinite(num) && num > maxSeq) {
-        maxSeq = num;
-      }
-    }
+export function generatePublicOrderNumber(sequence: number, now: Date = new Date()): string {
+  if (!Number.isSafeInteger(sequence) || sequence < 1) {
+    throw new Error('Order sequence must be a positive safe integer.');
   }
-  const nextSeq = String(maxSeq + 1).padStart(3, '0');
-  return `${prefix}${nextSeq}`;
+  return `VBL-${now.getUTCFullYear()}-${sequence}`;
 }
 
 export function validateCheckoutForm(form: CheckoutFormInput): ValidationErrors {
@@ -301,6 +204,9 @@ export function validateCheckoutForm(form: CheckoutFormInput): ValidationErrors 
   if (!/^(?:\+?254|0)[17]\d{8}$/.test(cleanedPhone)) {
     errors.customerPhone = 'Enter a valid Kenyan phone number (e.g. 0712 345 678 or 0115 593 115).';
   }
+  if (form.county.trim().length < 2 || form.county.trim().length > 80) {
+    errors.county = 'Enter your county (2–80 characters).';
+  }
   if (!form.deliveryZone.trim()) {
     errors.deliveryZone = 'Select a delivery region.';
   }
@@ -310,56 +216,15 @@ export function validateCheckoutForm(form: CheckoutFormInput): ValidationErrors 
   if (!form.deliveryDate.trim()) {
     errors.deliveryDate = 'Choose a delivery date.';
   }
+  if (form.orderNotes.trim().length > 500) {
+    errors.orderNotes = 'Order notes must be 500 characters or fewer.';
+  }
   return errors;
 }
 
-export function deductStockForItems(products: Product[], items: Pick<OrderItem, 'productId' | 'weightKg'>[]): Product[] {
-  const weightsByProduct = new Map<string, number>();
-  for (const item of items) {
-    weightsByProduct.set(
-      item.productId,
-      roundWeightKg((weightsByProduct.get(item.productId) ?? 0) + item.weightKg)
-    );
-  }
-  return products.map((product) => {
-    const deductKg = weightsByProduct.get(product.id);
-    if (!deductKg) return product;
-    const nextStock = roundWeightKg(Math.max(0, product.stockKg - deductKg));
-    return {
-      ...product,
-      stockKg: nextStock,
-      isOutOfStock: nextStock <= 0 ? true : product.isOutOfStock,
-    };
-  });
-}
-
-export function restoreStockForItems(products: Product[], items: Pick<OrderItem, 'productId' | 'weightKg'>[]): Product[] {
-  const weightsByProduct = new Map<string, number>();
-  for (const item of items) {
-    weightsByProduct.set(
-      item.productId,
-      roundWeightKg((weightsByProduct.get(item.productId) ?? 0) + item.weightKg)
-    );
-  }
-  return products.map((product) => {
-    const restoreKg = weightsByProduct.get(product.id);
-    if (!restoreKg) return product;
-    const nextStock = roundWeightKg(product.stockKg + restoreKg);
-    return {
-      ...product,
-      stockKg: nextStock,
-      isOutOfStock: nextStock > 0 ? false : product.isOutOfStock,
-    };
-  });
-}
-
-export function applyOrderStatusTransition(
-  products: Product[],
-  order: Order,
-  nextStatus: OrderStatus
-): { updatedOrder: Order; updatedProducts: Product[]; stockAction: 'deducted' | 'restored' | 'none' } {
+export function applyOrderStatusTransition(order: Order, nextStatus: OrderStatus): Order {
   if (order.status === nextStatus) {
-    return { updatedOrder: order, updatedProducts: products, stockAction: 'none' };
+    return order;
   }
 
   const deliveredAt =
@@ -367,27 +232,7 @@ export function applyOrderStatusTransition(
       ? order.deliveredAt ?? new Date().toISOString()
       : null;
 
-  if (nextStatus === 'Cancelled' && order.stockDeducted) {
-    return {
-      updatedOrder: { ...order, status: nextStatus, deliveredAt, stockDeducted: false },
-      updatedProducts: restoreStockForItems(products, order.items),
-      stockAction: 'restored',
-    };
-  }
-
-  if (nextStatus !== 'Cancelled' && !order.stockDeducted) {
-    return {
-      updatedOrder: { ...order, status: nextStatus, deliveredAt, stockDeducted: true },
-      updatedProducts: deductStockForItems(products, order.items),
-      stockAction: 'deducted',
-    };
-  }
-
-  return {
-    updatedOrder: { ...order, status: nextStatus, deliveredAt },
-    updatedProducts: products,
-    stockAction: 'none',
-  };
+  return { ...order, status: nextStatus, deliveredAt };
 }
 
 export function calculateDailySalesSummary(orders: Order[], referenceDate: Date = new Date()): DailySalesSummary {
@@ -401,7 +246,6 @@ export function calculateDailySalesSummary(orders: Order[], referenceDate: Date 
 
   let totalOrdersToday = 0;
   let activeOrdersToday = 0;
-  let totalRevenueKes = 0;
   let totalKgSold = 0;
 
   for (const order of orders) {
@@ -410,7 +254,6 @@ export function calculateDailySalesSummary(orders: Order[], referenceDate: Date 
     totalOrdersToday += 1;
     if (order.status === 'Cancelled') continue;
     activeOrdersToday += 1;
-    totalRevenueKes += order.totalKes;
     for (const item of order.items) {
       totalKgSold = roundWeightKg(totalKgSold + item.weightKg);
       kgByCategory[item.category] = roundWeightKg(kgByCategory[item.category] + item.weightKg);
@@ -420,7 +263,6 @@ export function calculateDailySalesSummary(orders: Order[], referenceDate: Date 
   return {
     totalOrdersToday,
     activeOrdersToday,
-    totalRevenueKes,
     totalKgSold,
     kgByCategory,
   };
@@ -443,7 +285,8 @@ export function formatOrderSlipText(order: Order): string {
     `*CUSTOMER DETAILS*`,
     `Name: ${order.customerName}`,
     `Phone: ${order.customerPhone}`,
-    `Location: ${order.deliveryZone} — ${order.deliveryAddress}`,
+    `County: ${order.county}`,
+    `Location: ${order.deliveryZone} — ${order.area}`,
   ];
 
   if (order.deliveryInstructions.trim()) {
@@ -516,7 +359,7 @@ export function getProductsForCategory(
   return products
     .filter(
       (product) =>
-        product.category === category && (includeHidden || product.isVisible !== false)
+        product.category === category && (includeHidden || product.visible)
     )
     .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 }
@@ -526,11 +369,7 @@ export function getDefaultCutForCategory(
   category: MeatCategory
 ): Product | null {
   const categoryProducts = getProductsForCategory(products, category);
-  if (categoryProducts.length === 0) return null;
-  const firstInStock = categoryProducts.find(
-    (product) => !product.isOutOfStock && product.stockKg > 0
-  );
-  return firstInStock ?? categoryProducts[0];
+  return categoryProducts.find((product) => product.cuts.length > 0) ?? null;
 }
 
 export const CLIENT_TYPES: ClientType[] = ['Household', 'Hotel', 'Supermarket'];
@@ -546,14 +385,24 @@ export function validateClientOrderInquiry(
   if (!/^(?:\+?254|0)[17]\d{8}$/.test(cleanedPhone)) {
     errors.phone = 'Enter a valid Kenyan phone number (e.g. 0712 345 678 or 0115 593 115).';
   }
+  if (input.county.trim().length < 2 || input.county.trim().length > 80) {
+    errors.county = 'Enter your county (2–80 characters).';
+  }
   if (!input.deliveryZone.trim()) {
     errors.deliveryZone = 'Select a region in Kenya.';
   }
   if (!input.locationDetails.trim() || input.locationDetails.trim().length < 3) {
     errors.locationDetails = 'Enter your town, estate, or business location.';
   }
-  if (!input.orderNotes.trim() || input.orderNotes.trim().length < 5) {
-    errors.orderNotes = 'Please share the cuts, quantities, or supply details you need.';
+  if (
+    !input.orderNotes.trim() ||
+    input.orderNotes.trim().length < 5 ||
+    input.orderNotes.trim().length > 500
+  ) {
+    errors.orderNotes = 'Please share the cuts, quantities, or supply details you need (5-500 characters).';
+  }
+  if (!input.categories.length) {
+    errors.categories = 'Select at least one meat category.';
   }
   return errors;
 }
@@ -567,6 +416,7 @@ export function formatClientOrderInquiryText(input: ClientOrderInquiryInput): st
     `--------------------------------`,
     `Name / Business: ${input.contactName.trim()}`,
     `Phone: ${input.phone.trim()}`,
+    `County: ${input.county.trim()}`,
     `Region: ${input.deliveryZone}`,
     `Location: ${input.locationDetails.trim()}`,
     `Meat Selection: ${categoriesLabel}`,

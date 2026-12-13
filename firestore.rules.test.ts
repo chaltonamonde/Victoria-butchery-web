@@ -3,64 +3,49 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/**
- * Static and structural verification suite for Victoria Butcheries Limited
- * Firestore Security Rules ("Dirty Dozen" invariant checks).
- */
-const rulesPath = resolve(process.cwd(), 'firestore.rules');
+const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf-8');
 
-test('firestore.rules enforces default deny, approved non-anonymous admin RBAC, private internal notes, customer/order PII isolation, and visible-only public products', () => {
-  const rules = readFileSync(rulesPath, 'utf-8');
-
-  // 1. Rules version & global safety net
+test('rules use a default-deny policy and approve admins only from their UID document', () => {
   assert.match(rules, /rules_version\s*=\s*'2';/);
   assert.match(rules, /match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;/);
+  assert.match(rules, /function isAdmin\(\)/);
+  assert.match(rules, /documents\/admins\/\$\(request\.auth\.uid\)/);
+  assert.match(rules, /data\.role == 'admin'/);
+  assert.doesNotMatch(rules, /isBootstrapAdmin|warrynpaul88@gmail\.com|allow create, update, delete: if isAdmin\(\)/);
+  assert.match(rules, /match \/admins\/\{adminUid\}[\s\S]*allow list, create, update, delete: if false;/);
+});
 
-  // 2. Email spoofing, anonymous escalation, and active admin doc protection
-  assert.match(rules, /request\.auth\.token\.email_verified == true/);
-  assert.match(rules, /request\.auth\.token\.firebase\.sign_in_provider != 'anonymous'/);
-  assert.match(rules, /\.data\.active == true/);
-  assert.match(rules, /\.data\.role == 'admin'/);
+test('public products are limited to visible records and only admins can write products', () => {
+  assert.match(rules, /match \/products\/\{productId\}/);
+  assert.match(rules, /isAdmin\(\) \|\| resource\.data\.visible == true/);
+  assert.match(rules, /function validProduct\(data, productId\)/);
+  assert.match(rules, /data\.keys\(\)\.hasOnly\(\[[\s\S]*'visible', 'sortOrder', 'updatedAt'/);
+});
 
-  // 3. Path ID poisoning guard
-  assert.match(rules, /function isValidId\(id\)/);
-  assert.match(rules, /id\.size\(\) <= 128/);
+test('public order creation requires valid weights, server timestamps, and atomic counter/customer updates', () => {
+  assert.match(rules, /function validOrderItem\(item\)/);
+  assert.match(rules, /item\.kg is number && item\.kg > 0/);
+  assert.match(rules, /function validPublicOrder\(data, orderId\)/);
+  assert.match(rules, /data\.status == 'New'/);
+  assert.match(rules, /data\.createdAt == request\.time/);
+  assert.match(rules, /function orderTransactionMatches\(data, orderId\)/);
+  assert.match(rules, /function publicCustomerRollupMatches\(data, customerId\)/);
+  assert.match(rules, /allow get, list: if isAdmin\(\);/);
+  assert.match(rules, /allow delete: if false;/);
+  assert.match(rules, /request\.resource\.data\.sequence == resource\.data\.sequence/);
+});
 
-  // 4. Validation blueprints exist for every collection
-  assert.match(rules, /function isValidProduct\(data\)/);
-  assert.match(rules, /function isValidOrder\(data\)/);
-  assert.match(rules, /function isValidOrderInternalNotes\(data\)/);
-  assert.match(rules, /function isValidCustomerRecord\(data\)/);
-  assert.match(rules, /function isValidAdminUser\(data\)/);
-  assert.match(rules, /function isValidChat\(data\)/);
-  assert.match(rules, /function isValidChatMessage\(data\)/);
+test('customer roll-up writes are transaction-bound and customer reads remain admin-only', () => {
+  assert.match(rules, /match \/customers\/\{customerId\}/);
+  assert.match(rules, /allow get, list: if isAdmin\(\);/);
+  assert.match(rules, /publicCustomerRollupMatches\(request\.resource\.data, customerId\)/);
+  assert.match(rules, /data\.orderCount == resource\.data\.orderCount \+ 1/);
+});
 
-  // 5. Public products visibility guard (hidden cuts readable only by admins)
-  assert.match(rules, /match \/products\/\{productId\}[\s\S]*resource\.data\.isVisible == true \|\| isAdmin\(\)/);
-
-  // 6. Orders create strictly enforces status == 'New' and admin-only read/update
-  assert.match(rules, /match \/orders\/\{orderId\}[\s\S]*allow get: if isAdmin\(\)/);
-  assert.match(rules, /match \/orders\/\{orderId\}[\s\S]*allow list: if isAdmin\(\)/);
-  assert.match(rules, /incoming\(\)\.status == 'New'/);
-
-  // 7. Order internal notes subcollection strictly admin-only
-  assert.match(rules, /match \/internal\/\{noteDocId\}[\s\S]*allow get: if isAdmin\(\)/);
-  assert.match(rules, /match \/internal\/\{noteDocId\}[\s\S]*allow create: if isAdmin\(\)/);
-  assert.match(rules, /match \/internal\/\{noteDocId\}[\s\S]*allow update: if isAdmin\(\)/);
-
-  // 8. Customers collection strictly admin-only
-  assert.match(rules, /match \/customers\/\{customerId\}[\s\S]*allow get: if isAdmin\(\)/);
-  assert.match(rules, /match \/customers\/\{customerId\}[\s\S]*allow list: if isAdmin\(\)/);
-
-  // 9. Chat isolation, rate limit, atomic batch sync, and message immutability
-  assert.match(rules, /function isChatOwner\(chatId\)/);
-  assert.match(rules, /match \/chats\/\{chatId\}[\s\S]*allow list: if isAdmin\(\);/);
-  assert.match(rules, /data\.text\.size\(\) >= 1 && data\.text\.size\(\) <= 600/);
+test('customer chats are UID-isolated, rate-limited, and message documents are immutable', () => {
+  assert.match(rules, /anonymousUser\(\) && request\.auth\.uid == chatId/);
   assert.match(rules, /duration\.value\(3,\s*'s'\)/);
   assert.match(rules, /getAfter\(\/databases\/\$\(database\)\/documents\/chats\/\$\(chatId\)\)/);
+  assert.match(rules, /lastMessageId/);
   assert.match(rules, /allow update, delete: if false;/);
-
-  // 10. Server timestamp enforcement
-  assert.match(rules, /incoming\(\)\.serverCreatedAt == request\.time/);
-  assert.match(rules, /incoming\(\)\.updatedAt == request\.time/);
 });

@@ -1,66 +1,40 @@
-import { useState } from 'react';
-import { ArrowRight, MessageCircle, Phone } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Loader2, MessageCircle, Phone } from 'lucide-react';
 import {
   buildBulkOrderWhatsAppUrl,
   BUSINESS_INFO,
-  getCategoryStockTotals,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
-import { SITE_IMAGES } from '../lib/images';
 import { ScrollReveal } from './ScrollReveal';
-import type { ImageKey, MeatCategory, Product } from '../types';
+import type { MeatCategory, Product } from '../types';
 
 interface ProductsSectionProps {
   products: Product[];
-  onOpenOrderPanel: (category: MeatCategory) => void;
+  loading: boolean;
+  error: string | null;
+  onOpenOrderPanel: (product: Product) => void;
 }
-
-const CATEGORY_CARDS: Record<
-  MeatCategory,
-  {
-    description: string;
-    popularCuts: string;
-    imageKey: ImageKey;
-  }
-> = {
-  Beef: {
-    description:
-      'Freshly trimmed beef prepared for grilling, slow braising, stews, and fine mince.',
-    popularCuts: 'T-Bone · Sirloin · Minced · Short Ribs · Stew Cubes',
-    imageKey: 'beef',
-  },
-  Goat: {
-    description:
-      'Tender goat cuts hand-trimmed for nyama choma, wet fry, karanga, and rich stews.',
-    popularCuts: 'Choma Ribs · Bone-In Stew · Boneless Leg',
-    imageKey: 'goat',
-  },
-  Chicken: {
-    description:
-      'Cleanly dressed farm and kienyeji chicken available whole, portioned, or filleted.',
-    popularCuts: 'Whole Broiler · Breast Fillet · Drumsticks · Kienyeji',
-    imageKey: 'chicken',
-  },
-  Pork: {
-    description:
-      'Well-trimmed pork cuts portioned evenly for pan-searing, roasting, and charcoal choma.',
-    popularCuts: 'Pork Chops · Spare Ribs · Pork Belly',
-    imageKey: 'pork',
-  },
-};
 
 export function ProductsSection({
   products,
+  loading,
+  error,
   onOpenOrderPanel,
 }: ProductsSectionProps) {
   const [activeFilter, setActiveFilter] = useState<MeatCategory | 'All'>('All');
-  const categoryTotals = getCategoryStockTotals(products);
   const bulkWhatsAppUrl = buildBulkOrderWhatsAppUrl();
 
-  const visibleCategories =
-    activeFilter === 'All'
-      ? MEAT_CATEGORIES
-      : MEAT_CATEGORIES.filter((cat) => cat === activeFilter);
+  const availableCategories = useMemo(
+    () => MEAT_CATEGORIES.filter((category) => products.some((product) => product.category === category)),
+    [products]
+  );
+  const visibleProducts = useMemo(
+    () =>
+      products.filter(
+        (product) => activeFilter === 'All' || product.category === activeFilter
+      ),
+    [activeFilter, products]
+  );
 
   return (
     <section
@@ -275,7 +249,7 @@ export function ProductsSection({
               role="tablist"
               aria-label="Filter meat products by category"
             >
-              {(['All', ...MEAT_CATEGORIES] as const).map((tab) => {
+              {(['All', ...availableCategories] as const).map((tab) => {
                 const isActive = activeFilter === tab;
                 return (
                   <button
@@ -303,28 +277,42 @@ export function ProductsSection({
           className="mt-10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 lg:gap-6 w-full"
           data-testid="products-grid"
         >
-          {visibleCategories.map((category, idx) => {
-            const meta = CATEGORY_CARDS[category];
-            const totalKg = categoryTotals[category];
-            const isOutOfStock = totalKg <= 0;
+          {loading ? (
+            <div className="sm:col-span-2 xl:col-span-4 rounded-lg border border-[#B8935A]/35 bg-[#211C19]/85 p-8 text-center">
+              <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#D8C19A]" aria-hidden="true" />
+              <p className="mt-3 text-sm text-[#F8F4EC]/85">Loading the live meat selection...</p>
+            </div>
+          ) : error ? (
+            <div role="alert" className="sm:col-span-2 xl:col-span-4 rounded-lg border border-red-300/40 bg-red-950/30 p-5 text-sm text-red-100">
+              {error}
+            </div>
+          ) : visibleProducts.length === 0 ? (
+            <div className="sm:col-span-2 xl:col-span-4 rounded-lg border border-[#B8935A]/35 bg-[#211C19]/85 p-8 text-center">
+              <p className="font-display text-xl font-bold text-white">Our live selection is being prepared</p>
+              <p className="mt-2 text-sm text-[#F8F4EC]/75">Please call or WhatsApp us for today’s available cuts.</p>
+            </div>
+          ) : visibleProducts.map((product, idx) => {
+            const category = product.category;
+            const visibleCuts = product.cuts.slice(0, 5);
+            const canOrder = product.cuts.length > 0;
 
             return (
-              <ScrollReveal key={category} delayMs={idx * 55} className="min-w-0">
+              <ScrollReveal key={product.id} delayMs={idx * 55} className="min-w-0">
                 <article
                   data-testid={`product-category-card-${category.toLowerCase()}`}
                   className="product-card-shell group relative h-[430px] sm:h-[460px] w-full min-w-0 rounded-lg overflow-hidden border border-[#B8935A]/45 hover:border-[#B8935A] bg-[#171412] shadow-[0_18px_36px_-18px_rgba(0,0,0,0.85)] transition-colors duration-300"
                 >
                   {/* Full-Bleed Tall Background Image */}
-                  <img
-                    src={SITE_IMAGES.categories[meta.imageKey]}
-                    alt={`Fresh ${category} cuts from Victoria Butcheries Limited`}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className={`absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none motion-reduce:transition-none ${
-                      isOutOfStock ? 'grayscale opacity-60' : ''
-                    }`}
-                  />
+                  {product.imageUrl && (
+                    <img
+                      src={product.imageUrl}
+                      alt={`Fresh ${category} cuts from Victoria Butcheries Limited`}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none motion-reduce:transition-none"
+                    />
+                  )}
 
                   {/* Measured Dark Bottom Fade Scrim */}
                   <div
@@ -343,11 +331,6 @@ export function ProductsSection({
                       <h3 className="font-display text-2xl sm:text-[26px] font-bold text-white leading-tight tracking-tight">
                         {category}
                       </h3>
-                      {isOutOfStock && (
-                        <span className="text-xs font-semibold text-[#F5B7B1]">
-                          Out of stock
-                        </span>
-                      )}
                     </div>
 
                     {/* Description & Popular Cuts: Hover/Focus Reveal on Desktop, Always Visible on Phones */}
@@ -357,14 +340,14 @@ export function ProductsSection({
                     >
                       <div className="product-card-details-inner">
                         <p className="mt-2.5 text-sm text-[#F8F4EC]/90 leading-relaxed">
-                          {meta.description}
+                          {product.description}
                         </p>
                         <div className="mt-3 pt-2.5 border-t border-[#B8935A]/30">
                           <p className="text-[11px] font-semibold tracking-wider text-[#D8C19A]">
                             Popular cuts
                           </p>
                           <p className="mt-1 text-xs text-[#F8F4EC]/80 leading-relaxed">
-                            {meta.popularCuts}
+                            {visibleCuts.join(' · ') || 'Cuts to be confirmed'}
                           </p>
                         </div>
                       </div>
@@ -374,13 +357,13 @@ export function ProductsSection({
                     <div className="mt-4">
                       <button
                         type="button"
-                        disabled={isOutOfStock}
-                        onClick={() => onOpenOrderPanel(category)}
+                        disabled={!canOrder}
+                        onClick={() => onOpenOrderPanel(product)}
                         aria-label={`Add ${category} to order`}
                         className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-md border border-[#B8935A] bg-[#171412]/50 text-[#F8F4EC] text-sm font-semibold hover:bg-[#B8935A] hover:text-[#171412] hover:border-[#B8935A] focus-visible:bg-[#B8935A] focus-visible:text-[#171412] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] transition-colors duration-200 whitespace-nowrap disabled:opacity-45 disabled:hover:bg-[#171412]/50 disabled:hover:text-[#F8F4EC] disabled:cursor-not-allowed cursor-pointer"
                       >
-                        <span>{isOutOfStock ? 'Out of stock' : 'Add to order'}</span>
-                        {!isOutOfStock && (
+                        <span>{canOrder ? 'Add to order' : 'Cuts coming soon'}</span>
+                        {canOrder && (
                           <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                         )}
                       </button>

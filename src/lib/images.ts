@@ -6,7 +6,8 @@ import porkCuts from '../assets/images/category_pork_cuts_1796986092534.jpg';
 import serveHouseholds from '../assets/images/serve_households_family_1796989645744.jpg';
 import serveHotels from '../assets/images/serve_hotels_chef_1796989647065.jpg';
 import serveSupermarkets from '../assets/images/serve_supermarkets_counter_1796989646485.jpg';
-import type { ImageKey } from '../types';
+
+type ImageKey = 'beef' | 'goat' | 'chicken' | 'pork';
 
 export const SITE_IMAGES = {
   hero: heroButchery,

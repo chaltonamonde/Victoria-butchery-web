@@ -14,7 +14,7 @@ import { Toast } from './components/Toast';
 import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
 import { formatKg, getVisibleProducts } from './lib/butcheryLogic';
 import { useButcheryStore } from './store/useButcheryStore';
-import type { CheckoutFormInput, ClientType, MeatCategory, Order, Product } from './types';
+import type { CheckoutFormInput, ClientType, Order, Product } from './types';
 
 function getRouteFromPath(): 'store' | 'admin' {
   return window.location.pathname.startsWith('/admin') ? 'admin' : 'store';
@@ -24,8 +24,10 @@ export function App() {
   const {
     products,
     orders,
+    customers,
     cart,
     firebaseUser,
+    adminProfile,
     authReady,
     isFirebaseAdmin,
     adminCheckLoading,
@@ -33,6 +35,8 @@ export function App() {
     ordersError,
     productsLoading,
     productsError,
+    customersLoading,
+    customersError,
     addToCart,
     updateCartItemWeight,
     removeFromCart,
@@ -42,11 +46,12 @@ export function App() {
     updateOrderDetails,
     loadOrderInternalNotes,
     saveOrderInternalNotes,
-    syncCatalogToCloud,
+    saveProduct,
+    deleteProduct,
   } = useButcheryStore();
 
   const [route, setRoute] = useState<'store' | 'admin'>(getRouteFromPath);
-  const [orderPanelCategory, setOrderPanelCategory] = useState<MeatCategory | null>(null);
+  const [orderPanelProduct, setOrderPanelProduct] = useState<Product | null>(null);
   const [clientOrderType, setClientOrderType] = useState<ClientType | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [activeSlipOrder, setActiveSlipOrder] = useState<Order | null>(null);
@@ -101,9 +106,9 @@ export function App() {
   }, []);
 
   const handleAddToCart = useCallback(
-    (product: Product, weightKg: number, prepNotes: string) => {
-      addToCart(product, weightKg, prepNotes);
-      showToast(`Added ${formatKg(weightKg)} of ${product.name} to your cart.`);
+    (product: Product, cut: string, weightKg: number, prepNotes: string) => {
+      addToCart(product, cut, weightKg, prepNotes);
+      showToast(`Added ${formatKg(weightKg)} of ${cut} to your cart.`);
     },
     [addToCart, showToast]
   );
@@ -125,7 +130,9 @@ export function App() {
           <AdminDashboard
             products={products}
             orders={orders}
+            customers={customers}
             firebaseUser={firebaseUser}
+            adminProfile={adminProfile}
             authReady={authReady}
             isFirebaseAdmin={isFirebaseAdmin}
             adminCheckLoading={adminCheckLoading}
@@ -133,12 +140,15 @@ export function App() {
             ordersError={ordersError}
             productsLoading={productsLoading}
             productsError={productsError}
+            customersLoading={customersLoading}
+            customersError={customersError}
             onUpdateOrderStatus={updateOrderStatus}
             onUpdateOrderDetails={updateOrderDetails}
             onLoadInternalNotes={loadOrderInternalNotes}
             onSaveInternalNotes={saveOrderInternalNotes}
             onViewOrderSlip={(order) => setActiveSlipOrder(order)}
-            onSyncCatalogToCloud={syncCatalogToCloud}
+            onSaveProduct={saveProduct}
+            onDeleteProduct={deleteProduct}
             onBackToStore={() => navigate('store', 'top')}
             onNotify={showToast}
           />
@@ -168,7 +178,9 @@ export function App() {
           <HeroSection onOrderNow={() => navigate('store', 'products')} />
           <ProductsSection
             products={visibleProducts}
-            onOpenOrderPanel={(category) => setOrderPanelCategory(category)}
+            loading={productsLoading}
+            error={productsError}
+            onOpenOrderPanel={(product) => setOrderPanelProduct(product)}
           />
           <WhoWeServeAndProcess
             onOrderNow={() => navigate('store', 'products')}
@@ -181,10 +193,9 @@ export function App() {
         <LiveChatWidget />
 
         <OrderCategoryPanel
-          category={orderPanelCategory}
-          products={visibleProducts}
+          product={orderPanelProduct}
           cart={cart}
-          onClose={() => setOrderPanelCategory(null)}
+          onClose={() => setOrderPanelProduct(null)}
           onAddToCart={handleAddToCart}
         />
 
@@ -200,7 +211,6 @@ export function App() {
         <CartCheckoutDrawer
           isOpen={cartOpen}
           cart={cart}
-          products={visibleProducts}
           onClose={() => setCartOpen(false)}
           onUpdateWeight={updateCartItemWeight}
           onRemoveItem={removeFromCart}

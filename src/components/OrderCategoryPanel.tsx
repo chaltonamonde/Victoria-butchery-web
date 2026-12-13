@@ -3,71 +3,48 @@ import { Plus, X } from 'lucide-react';
 import {
   canOrderWeight,
   formatKg,
-  getDefaultCutForCategory,
-  getProductsForCategory,
-  getProductStockStatus,
   PRESET_WEIGHTS_KG,
 } from '../lib/butcheryLogic';
-import { SITE_IMAGES } from '../lib/images';
-import type { CartItem, ImageKey, MeatCategory, Product } from '../types';
+import type { CartItem, Product } from '../types';
 
 interface OrderCategoryPanelProps {
-  category: MeatCategory | null;
-  products: Product[];
+  product: Product | null;
   cart: CartItem[];
   onClose: () => void;
-  onAddToCart: (product: Product, weightKg: number, prepNotes: string) => void;
+  onAddToCart: (product: Product, cut: string, weightKg: number, prepNotes: string) => void;
 }
 
-const CATEGORY_IMAGE_KEY: Record<MeatCategory, ImageKey> = {
-  Beef: 'beef',
-  Goat: 'goat',
-  Chicken: 'chicken',
-  Pork: 'pork',
-};
-
 export function OrderCategoryPanel({
-  category,
-  products,
+  product,
   cart,
   onClose,
   onAddToCart,
 }: OrderCategoryPanelProps) {
-  const [selectedCutId, setSelectedCutId] = useState<string>('');
+  const [selectedCut, setSelectedCut] = useState<string>('');
   const [weightInput, setWeightInput] = useState<string>('1');
   const [prepNotes, setPrepNotes] = useState<string>('');
 
-  const categoryProducts = category
-    ? getProductsForCategory(products, category)
-    : [];
-
   useEffect(() => {
-    if (!category) return;
-    const defaultCut = getDefaultCutForCategory(products, category);
-    setSelectedCutId(defaultCut?.id ?? '');
+    if (!product) return;
+    setSelectedCut(product.cuts[0] ?? '');
     setWeightInput('1');
     setPrepNotes('');
-  }, [category, products]);
+  }, [product]);
 
   useEffect(() => {
-    if (!category) return;
+    if (!product) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [category, onClose]);
+  }, [product, onClose]);
 
-  if (!category) return null;
+  if (!product) return null;
 
-  const selectedProduct =
-    categoryProducts.find((p) => p.id === selectedCutId) ??
-    categoryProducts[0] ??
-    null;
-
-  const inCartKg = selectedProduct
+  const inCartKg = selectedCut
     ? cart
-        .filter((item) => item.productId === selectedProduct.id)
+        .filter((item) => item.productId === product.id && item.productName === selectedCut)
         .reduce((sum, item) => sum + item.weightKg, 0)
     : 0;
 
@@ -75,14 +52,14 @@ export function OrderCategoryPanel({
   const validWeight =
     Number.isFinite(parsedWeight) && parsedWeight > 0 ? parsedWeight : 0;
 
-  const orderCheck = selectedProduct
-    ? canOrderWeight(selectedProduct, validWeight, inCartKg)
-    : { allowed: false, reason: 'Please select an available cut.' };
+  const orderCheck = selectedCut
+    ? canOrderWeight(validWeight)
+    : { allowed: false, reason: 'Please select a listed cut.' };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedProduct || !orderCheck.allowed) return;
-    onAddToCart(selectedProduct, validWeight, prepNotes.trim());
+    if (!selectedCut || !orderCheck.allowed) return;
+    onAddToCart(product, selectedCut, validWeight, prepNotes.trim());
     onClose();
   };
 
@@ -108,7 +85,7 @@ export function OrderCategoryPanel({
         <div className="px-6 py-4 border-b border-[#E5DCCD] bg-[#F8F4EC] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <img
-              src={SITE_IMAGES.categories[CATEGORY_IMAGE_KEY[category]]}
+              src={product.imageUrl}
               alt=""
               referrerPolicy="no-referrer"
               className="w-12 h-12 rounded-md object-cover border border-[#E5DCCD] shrink-0"
@@ -121,7 +98,7 @@ export function OrderCategoryPanel({
                 id="order-panel-title"
                 className="font-display text-xl font-bold text-[#171412] truncate"
               >
-                {category}
+                {product.category}
               </h2>
             </div>
           </div>
@@ -145,21 +122,16 @@ export function OrderCategoryPanel({
           {/* Step 1: Select Cut */}
           <fieldset>
             <legend className="text-xs font-semibold tracking-wide text-[#171412] mb-2.5">
-              1. Choose your {category.toLowerCase()} cut
+              1. Choose your {product.category.toLowerCase()} cut
             </legend>
             <div className="space-y-2">
-              {categoryProducts.map((cut) => {
-                const status = getProductStockStatus(cut);
-                const disabled = status === 'Out of Stock';
-                const isSelected = selectedProduct?.id === cut.id;
-
+              {product.cuts.map((cut) => {
+                const isSelected = selectedCut === cut;
                 return (
                   <label
-                    key={cut.id}
+                    key={cut}
                     className={`block rounded-md border p-3.5 transition-colors ${
-                      disabled
-                        ? 'bg-[#F8F4EC]/70 border-[#EFE8DC] opacity-65 cursor-not-allowed'
-                        : isSelected
+                      isSelected
                         ? 'bg-[#F8F4EC] border-[#6E0F1F] ring-1 ring-[#6E0F1F] cursor-pointer'
                         : 'bg-white border-[#E5DCCD] hover:border-[#B8935A] cursor-pointer'
                     }`}
@@ -168,31 +140,19 @@ export function OrderCategoryPanel({
                       <input
                         type="radio"
                         name="selected-cut"
-                        value={cut.id}
+                        value={cut}
                         checked={isSelected}
-                        disabled={disabled}
-                        onChange={() => setSelectedCutId(cut.id)}
+                        onChange={() => setSelectedCut(cut)}
                         className="mt-0.5 h-4 w-4 accent-[#6E0F1F] shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="text-sm font-semibold text-[#171412]">
-                            {cut.name}
-                          </span>
-                          <span
-                            className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${
-                              status === 'Out of Stock'
-                                ? 'text-[#991B1B]'
-                                : status === 'Low Stock'
-                                ? 'text-[#9A5B13]'
-                                : 'text-[#1E6B3A]'
-                            }`}
-                          >
-                            {status}
+                            {cut}
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-[#575049] leading-relaxed">
-                          {cut.description}
+                          {product.description}
                         </p>
                       </div>
                     </div>
@@ -211,14 +171,13 @@ export function OrderCategoryPanel({
             <div
               className="grid grid-cols-4 gap-2"
               role="group"
-              aria-label={`Preset kilogram weights for ${category}`}
+              aria-label={`Preset kilogram weights for ${product.category}`}
             >
               {PRESET_WEIGHTS_KG.map((kg) => {
                 const isSelected = validWeight === kg;
                 const disabledPreset =
-                  !selectedProduct ||
-                  selectedProduct.isOutOfStock ||
-                  kg > selectedProduct.stockKg;
+                  !selectedCut ||
+                  !canOrderWeight(kg).allowed;
 
                 return (
                   <button
@@ -251,11 +210,8 @@ export function OrderCategoryPanel({
                 inputMode="decimal"
                 step="0.25"
                 min="0.25"
-                max={Math.max(0.25, selectedProduct?.stockKg ?? 50)}
-                disabled={
-                  !selectedProduct ||
-                  getProductStockStatus(selectedProduct) === 'Out of Stock'
-                }
+                max={10000}
+                disabled={!selectedCut}
                 value={weightInput}
                 onChange={(e) => setWeightInput(e.target.value)}
                 placeholder="e.g. 1.5"
@@ -288,10 +244,7 @@ export function OrderCategoryPanel({
               id="order-panel-notes"
               rows={3}
               maxLength={160}
-              disabled={
-                !selectedProduct ||
-                getProductStockStatus(selectedProduct) === 'Out of Stock'
-              }
+              disabled={!selectedCut}
               value={prepNotes}
               onChange={(e) => setPrepNotes(e.target.value)}
               placeholder="e.g. Cut into small stew cubes, keep fat on, mince twice, pack in 1 kg portions"

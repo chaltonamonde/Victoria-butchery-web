@@ -15,14 +15,12 @@ import type {
   ClientType,
   DeliveryTimeSlot,
   DispatchChannel,
-  Product,
   ValidationErrors,
 } from '../types';
 
 interface CartCheckoutDrawerProps {
   isOpen: boolean;
   cart: CartItem[];
-  products: Product[];
   onClose: () => void;
   onUpdateWeight: (cartItemId: string, weightKg: number) => void;
   onRemoveItem: (cartItemId: string) => void;
@@ -32,7 +30,6 @@ interface CartCheckoutDrawerProps {
 export function CartCheckoutDrawer({
   isOpen,
   cart,
-  products,
   onClose,
   onUpdateWeight,
   onRemoveItem,
@@ -43,39 +40,40 @@ export function CartCheckoutDrawer({
   const [clientType, setClientType] = useState<ClientType>('Household');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [county, setCounty] = useState('');
   const [deliveryZone, setDeliveryZone] = useState<string>(DELIVERY_ZONES[0]);
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
+  const [orderNotes, setOrderNotes] = useState('');
   const [deliveryDate, setDeliveryDate] = useState(todayIso);
   const [deliverySlot, setDeliverySlot] = useState<DeliveryTimeSlot>(DELIVERY_SLOTS[0]);
   const [channel, setChannel] = useState<DispatchChannel>('whatsapp');
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [website, setWebsite] = useState('');
 
   if (!isOpen) return null;
 
   const totals = calculateCartTotals(cart);
 
-  const getMaxWeightForItem = (item: CartItem): number => {
-    const prod = products.find((p) => p.id === item.productId);
-    if (!prod) return item.weightKg;
-    const otherWeight = cart
-      .filter((c) => c.productId === item.productId && c.id !== item.id)
-      .reduce((sum, c) => sum + c.weightKg, 0);
-    return roundWeightKg(Math.max(0.25, prod.stockKg - otherWeight));
-  };
-
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
+    if (website.trim()) {
+      setSubmissionError('We couldn’t submit the order. Please try again.');
+      return;
+    }
 
     const formData: CheckoutFormInput = {
       clientType,
       customerName,
       customerPhone,
+      county,
       deliveryZone,
       deliveryAddress,
       deliveryInstructions,
+      orderNotes,
       deliveryDate,
       deliverySlot,
       channel,
@@ -86,14 +84,22 @@ export function CartCheckoutDrawer({
     if (Object.keys(validationErrors).length > 0) return;
 
     setSubmitting(true);
+    setSubmissionError(null);
     try {
       await onSubmitOrder(formData);
       setClientType('Household');
       setCustomerName('');
       setCustomerPhone('');
+      setCounty('');
       setDeliveryAddress('');
       setDeliveryInstructions('');
+      setOrderNotes('');
       setErrors({});
+    } catch (error) {
+      console.error('Could not save customer order to Firestore.', error);
+      setSubmissionError(
+        'We couldn’t save your order. Please try again; your form and cart are still here.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -161,7 +167,7 @@ export function CartCheckoutDrawer({
               {/* Cart Items List */}
               <ul className="divide-y divide-[#EFE8DC] border-y border-[#E5DCCD]">
                 {cart.map((item) => {
-                  const maxKg = getMaxWeightForItem(item);
+                  const maxKg = 10000;
                   return (
                     <li key={item.id} className="py-4 flex flex-col gap-2">
                       <div className="flex items-start justify-between gap-3">
@@ -247,6 +253,27 @@ export function CartCheckoutDrawer({
 
               {/* Checkout Form */}
               <form id="checkout-form" onSubmit={handleCheckoutSubmit} noValidate className="space-y-4">
+                <div className="absolute -left-[10000px]" aria-hidden="true">
+                  <label htmlFor="checkout-website">Leave this field empty</label>
+                  <input
+                    id="checkout-website"
+                    name="website"
+                    type="text"
+                    value={website}
+                    onChange={(event) => setWebsite(event.target.value)}
+                    autoComplete="off"
+                    tabIndex={-1}
+                  />
+                </div>
+                {submissionError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-3 text-xs leading-relaxed text-[#991B1B]"
+                    data-testid="checkout-submit-error"
+                  >
+                    {submissionError}
+                  </p>
+                )}
                 <div>
                   <h3 className="text-base font-bold text-[#171412]">
                     Delivery &amp; Order Dispatch Details
@@ -332,6 +359,27 @@ export function CartCheckoutDrawer({
                 </div>
 
                 <div>
+                  <label htmlFor="checkout-county" className="block text-xs font-semibold text-[#171412] mb-1">
+                    County
+                  </label>
+                  <input
+                    id="checkout-county"
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={county}
+                    onChange={(e) => setCounty(e.target.value)}
+                    placeholder="e.g. Nairobi"
+                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                  />
+                  {errors.county && (
+                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                      {errors.county}
+                    </p>
+                  )}
+                </div>
+
+                <div>
                   <label htmlFor="checkout-zone" className="block text-xs font-semibold text-[#171412] mb-1">
                     Region in Kenya
                   </label>
@@ -356,7 +404,7 @@ export function CartCheckoutDrawer({
 
                 <div>
                   <label htmlFor="checkout-address" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Town, Estate, Building &amp; Landmark
+                    Area, Town, Estate, Building &amp; Landmark
                   </label>
                   <input
                     id="checkout-address"
@@ -388,6 +436,26 @@ export function CartCheckoutDrawer({
                     placeholder="e.g. Call rider at gate, kitchen receiving entrance"
                     className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-notes" className="block text-xs font-semibold text-[#171412] mb-1">
+                    Order notes (optional)
+                  </label>
+                  <textarea
+                    id="checkout-notes"
+                    rows={3}
+                    maxLength={500}
+                    value={orderNotes}
+                    onChange={(e) => setOrderNotes(e.target.value)}
+                    placeholder="Any other details about this order"
+                    className="w-full resize-y px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                  />
+                  {errors.orderNotes && (
+                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                      {errors.orderNotes}
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -10,22 +10,53 @@ import {
   type User,
 } from 'firebase/auth';
 export type { User };
-import { doc, getDoc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { doc, getDoc, getFirestore } from 'firebase/firestore';
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim() || '',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() || '',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() || '',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim() || '',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() || '',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim() || '',
+};
+
+const missingFirebaseVars = (
+  [
+    ['VITE_FIREBASE_API_KEY', firebaseConfig.apiKey],
+    ['VITE_FIREBASE_AUTH_DOMAIN', firebaseConfig.authDomain],
+    ['VITE_FIREBASE_PROJECT_ID', firebaseConfig.projectId],
+    ['VITE_FIREBASE_STORAGE_BUCKET', firebaseConfig.storageBucket],
+    ['VITE_FIREBASE_MESSAGING_SENDER_ID', firebaseConfig.messagingSenderId],
+    ['VITE_FIREBASE_APP_ID', firebaseConfig.appId],
+  ] as const
+)
+  .filter(([, value]) => !value)
+  .map(([name]) => name);
+
+if (missingFirebaseVars.length > 0) {
+  console.error(
+    `Missing required Firebase environment variables: ${missingFirebaseVars.join(', ')}`
+  );
+}
+
+const firestoreDatabaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID?.trim() || '';
 
 export const app = initializeApp(firebaseConfig);
-export const db = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+export const db = firestoreDatabaseId
+  ? getFirestore(app, firestoreDatabaseId)
   : getFirestore(app);
 export const auth = getAuth(app);
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'warrynpaul88@gmail.com';
+export interface ApprovedAdminProfile {
+  email: string;
+  name: string;
+  role: 'admin';
+}
 
 // Activate Firebase App Check automatically whenever a reCAPTCHA v3 site key is configured
 const configuredRecaptchaKey =
-  (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined)?.trim() ||
-  firebaseConfig.recaptchaSiteKey?.trim() ||
-  '';
+  import.meta.env.VITE_RECAPTCHA_SITE_KEY?.trim() || '';
 
 let initializedAppCheck: AppCheck | null = null;
 if (typeof window !== 'undefined' && configuredRecaptchaKey) {
@@ -94,15 +125,6 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function testFirestoreConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch {
-    return true;
-  }
-}
-
 export async function signInCustomerAnonymously() {
   return signInAnonymously(auth);
 }
@@ -123,28 +145,30 @@ export async function signOutStaff() {
   return signOut(auth);
 }
 
-/**
- * Verifies whether the signed-in Firebase user is an approved Victoria Butcheries admin.
- * Strictly rejects anonymous users and inactive or unapproved accounts.
- */
-export async function checkIsApprovedAdmin(user: User | null): Promise<boolean> {
-  if (!user || user.isAnonymous || !user.email) {
-    return false;
-  }
+export async function getApprovedAdminProfile(
+  user: User | null
+): Promise<ApprovedAdminProfile | null> {
+  if (!user || user.isAnonymous || !user.email || !user.emailVerified) return null;
+  const snap = await getDoc(doc(db, 'admins', user.uid));
+  if (!snap.exists()) return null;
+  const data = snap.data();
   if (
-    user.emailVerified &&
-    user.email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
+    data.role !== 'admin' ||
+    typeof data.email !== 'string' ||
+    data.email.toLowerCase() !== user.email.toLowerCase() ||
+    typeof data.name !== 'string' ||
+    data.name.trim().length < 2 ||
+    data.name.trim().length > 100
   ) {
-    return true;
+    return null;
   }
-  try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    if (!snap.exists()) return false;
-    const data = snap.data();
-    return data.active === true && data.role === 'admin';
-  } catch {
-    return false;
-  }
+  return {
+    email: data.email,
+    name: data.name.trim(),
+    role: 'admin',
+  };
 }
 
-testFirestoreConnection();
+export async function checkIsApprovedAdmin(user: User | null): Promise<boolean> {
+  return Boolean(await getApprovedAdminProfile(user));
+}

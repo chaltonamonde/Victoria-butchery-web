@@ -303,6 +303,7 @@ export function useAdminChats({
           lastMessageText: trimmedText,
           lastMessageSender: 'admin',
           lastMessageAt: serverTimestamp(),
+          lastMessageId: messageId,
           unreadByAdmin: 0,
           unreadByCustomer: increment(1),
           updatedAt: serverTimestamp(),
