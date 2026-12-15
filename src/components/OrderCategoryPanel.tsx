@@ -5,6 +5,7 @@ import {
   formatKg,
   PRESET_WEIGHTS_KG,
 } from '../lib/butcheryLogic';
+import { SITE_IMAGES } from '../lib/images';
 import type { CartItem, Product } from '../types';
 
 interface OrderCategoryPanelProps {
@@ -63,15 +64,19 @@ export function OrderCategoryPanel({
     onClose();
   };
 
+  const fallbackImage =
+    SITE_IMAGES.categories[
+      product.category.toLowerCase() as keyof typeof SITE_IMAGES.categories
+    ];
+
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#171412]/60"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-panel-title"
       data-testid="order-category-panel"
     >
-      {/* Backdrop click target */}
       <button
         type="button"
         aria-label="Close order panel overlay"
@@ -79,24 +84,21 @@ export function OrderCategoryPanel({
         className="flex-1 cursor-default"
       />
 
-      {/* Slide-over Panel */}
-      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-2xl overflow-hidden border-l border-[#E5DCCD]">
+      <div className="w-full max-w-lg bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl overflow-hidden border-l border-[var(--border-subtle)] transition-colors duration-200">
         {/* Panel Header */}
-        <div className="px-6 py-4 border-b border-[#E5DCCD] bg-[#F8F4EC] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <img
-              src={product.imageUrl}
+              src={product.imageUrl || fallbackImage}
               alt=""
               referrerPolicy="no-referrer"
-              className="w-12 h-12 rounded-md object-cover border border-[#E5DCCD] shrink-0"
+              className="w-12 h-12 rounded-xl object-cover border border-[var(--border-subtle)] shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold tracking-wider text-[#6E0F1F]">
-                Add to Order
-              </p>
+              <p className="vb-eyebrow">Add to Order</p>
               <h2
                 id="order-panel-title"
-                className="font-display text-xl font-bold text-[#171412] truncate"
+                className="font-display text-xl font-bold text-[var(--text-primary)] truncate"
               >
                 {product.category}
               </h2>
@@ -107,7 +109,7 @@ export function OrderCategoryPanel({
             type="button"
             onClick={onClose}
             aria-label="Close order panel"
-            className="w-10 h-10 rounded-md inline-flex items-center justify-center text-[#575049] hover:bg-white hover:text-[#171412] focus-visible:outline-2 focus-visible:outline-[#6E0F1F] cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -121,19 +123,19 @@ export function OrderCategoryPanel({
         >
           {/* Step 1: Select Cut */}
           <fieldset>
-            <legend className="text-xs font-semibold tracking-wide text-[#171412] mb-2.5">
+            <legend className="text-xs font-semibold tracking-wide text-[var(--text-primary)] mb-2.5">
               1. Choose your {product.category.toLowerCase()} cut
             </legend>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {product.cuts.map((cut) => {
                 const isSelected = selectedCut === cut;
                 return (
                   <label
                     key={cut}
-                    className={`block rounded-md border p-3.5 transition-colors ${
+                    className={`block rounded-2xl border p-3.5 transition-colors ${
                       isSelected
-                        ? 'bg-[#F8F4EC] border-[#6E0F1F] ring-1 ring-[#6E0F1F] cursor-pointer'
-                        : 'bg-white border-[#E5DCCD] hover:border-[#B8935A] cursor-pointer'
+                        ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] ring-1 ring-[var(--brand-gold)] cursor-pointer'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -143,15 +145,15 @@ export function OrderCategoryPanel({
                         value={cut}
                         checked={isSelected}
                         onChange={() => setSelectedCut(cut)}
-                        className="mt-0.5 h-4 w-4 accent-[#6E0F1F] shrink-0"
+                        className="mt-0.5 h-4 w-4 accent-[var(--brand-primary)] shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-semibold text-[#171412]">
+                          <span className="text-sm font-semibold text-[var(--text-primary)]">
                             {cut}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-[#575049] leading-relaxed">
+                        <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
                           {product.description}
                         </p>
                       </div>
@@ -163,8 +165,8 @@ export function OrderCategoryPanel({
           </fieldset>
 
           {/* Step 2: Quantity in kg */}
-          <div className="space-y-3 pt-4 border-t border-[#EFE8DC]">
-            <p className="text-xs font-semibold tracking-wide text-[#171412]">
+          <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
+            <p className="text-xs font-semibold tracking-wide text-[var(--text-primary)]">
               2. Quantity (kg)
             </p>
 
@@ -185,10 +187,10 @@ export function OrderCategoryPanel({
                     type="button"
                     disabled={disabledPreset}
                     onClick={() => setWeightInput(String(kg))}
-                    className={`min-h-[42px] px-2 py-2 rounded-md text-xs font-mono tabular-nums font-semibold border transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`min-h-[42px] px-2 py-2 rounded-full text-xs font-mono tabular-nums font-semibold border transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       isSelected
-                        ? 'bg-[#171412] text-white border-[#171412]'
-                        : 'bg-[#F8F4EC] text-[#171412] border-[#E5DCCD] hover:border-[#B8935A]'
+                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                        : 'bg-[var(--bg-surface-muted)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
                     }`}
                   >
                     {kg} kg
@@ -200,7 +202,7 @@ export function OrderCategoryPanel({
             <div>
               <label
                 htmlFor="order-panel-weight"
-                className="block text-xs font-medium text-[#575049] mb-1.5"
+                className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5"
               >
                 Or enter custom quantity in kg
               </label>
@@ -215,28 +217,28 @@ export function OrderCategoryPanel({
                 value={weightInput}
                 onChange={(e) => setWeightInput(e.target.value)}
                 placeholder="e.g. 1.5"
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F] focus:ring-1 focus:ring-[#6E0F1F] disabled:bg-[#F8F4EC] disabled:text-[#8C8277]"
+                className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl disabled:opacity-50"
               />
             </div>
 
             {inCartKg > 0 && (
-              <p className="text-xs text-[#575049] font-mono tabular-nums">
+              <p className="text-xs text-[var(--text-secondary)] font-mono tabular-nums">
                 Already in cart for this cut: {formatKg(inCartKg)}
               </p>
             )}
 
             {!orderCheck.allowed && (
-              <p className="text-xs font-medium text-[#991B1B]" role="alert">
+              <p className="text-xs font-medium text-[var(--text-error)]" role="alert">
                 {orderCheck.reason}
               </p>
             )}
           </div>
 
           {/* Step 3: Preparation Notes */}
-          <div className="pt-4 border-t border-[#EFE8DC]">
+          <div className="pt-4 border-t border-[var(--border-subtle)]">
             <label
               htmlFor="order-panel-notes"
-              className="block text-xs font-semibold tracking-wide text-[#171412] mb-1.5"
+              className="block text-xs font-semibold tracking-wide text-[var(--text-primary)] mb-1.5"
             >
               3. Preparation Notes (optional)
             </label>
@@ -248,18 +250,18 @@ export function OrderCategoryPanel({
               value={prepNotes}
               onChange={(e) => setPrepNotes(e.target.value)}
               placeholder="e.g. Cut into small stew cubes, keep fat on, mince twice, pack in 1 kg portions"
-              className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] placeholder:text-[#8C8277] focus:outline-none focus:border-[#6E0F1F] focus:ring-1 focus:ring-[#6E0F1F] disabled:bg-[#F8F4EC] resize-none"
+              className="vb-input w-full px-3.5 py-2.5 text-sm rounded-xl disabled:opacity-50 resize-none"
             />
           </div>
         </form>
 
         {/* Sticky Panel Footer */}
-        <div className="px-6 py-4 border-t border-[#E5DCCD] bg-[#F8F4EC]">
+        <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
           <button
             type="submit"
             form="order-category-form"
             disabled={!orderCheck.allowed}
-            className="w-full min-h-[48px] px-5 py-3 rounded-md bg-[#6E0F1F] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E0F1F] transition-colors disabled:bg-[#D8CEBE] disabled:text-[#6B6157] disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+            className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>

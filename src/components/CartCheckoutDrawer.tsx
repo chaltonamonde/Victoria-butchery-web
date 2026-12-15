@@ -107,13 +107,12 @@ export function CartCheckoutDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#171412]/60"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cart-drawer-title"
       data-testid="cart-checkout-drawer"
     >
-      {/* Backdrop click target */}
       <button
         type="button"
         aria-label="Close order cart overlay"
@@ -121,15 +120,15 @@ export function CartCheckoutDrawer({
         className="flex-1 cursor-default"
       />
 
-      {/* Drawer Panel */}
-      <div className="w-full max-w-xl bg-white h-full flex flex-col shadow-2xl overflow-hidden border-l border-[#E5DCCD]">
+      <div className="w-full max-w-2xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl overflow-hidden border-l border-[var(--border-subtle)] transition-colors duration-200">
         {/* Drawer Header */}
-        <div className="px-6 py-4 border-b border-[#E5DCCD] flex items-center justify-between gap-4 bg-[#F8F4EC]">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 bg-[var(--bg-surface-muted)]">
           <div>
-            <h2 id="cart-drawer-title" className="font-display text-xl font-bold text-[#171412]">
+            <p className="vb-eyebrow">Order Summary</p>
+            <h2 id="cart-drawer-title" className="font-display text-xl font-bold text-[var(--text-primary)]">
               Your Meat Order Cart
             </h2>
-            <p className="text-xs text-[#6B6157] font-mono tabular-nums mt-0.5">
+            <p className="text-xs text-[var(--text-secondary)] font-mono tabular-nums mt-0.5">
               {cart.length} {cart.length === 1 ? 'cut' : 'cuts'} · {formatKg(totals.totalWeightKg)} total
             </p>
           </div>
@@ -137,7 +136,7 @@ export function CartCheckoutDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close order cart"
-            className="w-10 h-10 rounded-md inline-flex items-center justify-center text-[#575049] hover:bg-white hover:text-[#171412] cursor-pointer"
+            className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -147,17 +146,17 @@ export function CartCheckoutDrawer({
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
           {cart.length === 0 ? (
             <div className="py-16 text-center">
-              <ShoppingBag className="w-10 h-10 text-[#B8935A] mx-auto" aria-hidden="true" />
-              <p className="mt-4 text-base font-semibold text-[#171412]">
+              <ShoppingBag className="w-10 h-10 text-[var(--text-muted)] mx-auto" aria-hidden="true" />
+              <p className="mt-4 text-base font-semibold text-[var(--text-primary)]">
                 Your meat cart is empty
               </p>
-              <p className="mt-1 text-sm text-[#575049]">
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
                 Select beef, goat, chicken, or pork from our Products section to begin.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-6 px-5 py-2.5 min-h-[44px] rounded-md bg-[#6E0F1F] text-white text-sm font-semibold hover:bg-[#540B17] cursor-pointer"
+                className="mt-6 vb-btn-primary px-6 py-2.5 min-h-[44px] text-sm cursor-pointer"
               >
                 Browse Products
               </button>
@@ -165,19 +164,19 @@ export function CartCheckoutDrawer({
           ) : (
             <>
               {/* Cart Items List */}
-              <ul className="divide-y divide-[#EFE8DC] border-y border-[#E5DCCD]">
+              <ul className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                 {cart.map((item) => {
                   const maxKg = 10000;
                   return (
                     <li key={item.id} className="py-4 flex flex-col gap-2">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-sm font-bold text-[#171412]">{item.productName}</p>
-                          <p className="text-xs text-[#756A5F] mt-0.5">
+                          <p className="text-sm font-bold text-[var(--text-primary)]">{item.productName}</p>
+                          <p className="text-xs text-[var(--text-muted)] mt-0.5">
                             {item.category} · Cut fresh to order
                           </p>
                           {item.prepNotes && (
-                            <p className="mt-1 text-xs text-[#463F39]">
+                            <p className="mt-1 text-xs text-[var(--text-secondary)]">
                               Prep: {item.prepNotes}
                             </p>
                           )}
@@ -186,25 +185,25 @@ export function CartCheckoutDrawer({
                           type="button"
                           onClick={() => onRemoveItem(item.id)}
                           aria-label={`Remove ${item.productName} from cart`}
-                          className="p-2 rounded text-[#756A5F] hover:text-[#6E0F1F] hover:bg-[#F8F4EC] cursor-pointer"
+                          className="p-2 rounded-full text-[var(--text-muted)] hover:text-[var(--brand-accent-ink)] hover:bg-[var(--bg-surface-muted)] cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
 
                       <div className="flex items-center justify-between gap-4 pt-1">
-                        <div className="inline-flex items-center border border-[#D8CEBE] rounded-md overflow-hidden">
+                        <div className="inline-flex items-center border border-[var(--border-strong)] rounded-full overflow-hidden">
                           <button
                             type="button"
                             onClick={() =>
                               onUpdateWeight(item.id, roundWeightKg(item.weightKg - 0.5))
                             }
                             aria-label={`Decrease weight for ${item.productName}`}
-                            className="w-9 h-9 inline-flex items-center justify-center bg-[#F8F4EC] text-[#171412] hover:bg-[#EFE8DC] cursor-pointer"
+                            className="w-9 h-9 inline-flex items-center justify-center bg-[var(--bg-surface-muted)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)] cursor-pointer"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="px-3 text-xs font-mono tabular-nums font-semibold text-[#171412]">
+                          <span className="px-3 text-xs font-mono tabular-nums font-semibold text-[var(--text-primary)]">
                             {formatKg(item.weightKg)}
                           </span>
                           <button
@@ -217,13 +216,13 @@ export function CartCheckoutDrawer({
                               )
                             }
                             aria-label={`Increase weight for ${item.productName}`}
-                            className="w-9 h-9 inline-flex items-center justify-center bg-[#F8F4EC] text-[#171412] hover:bg-[#EFE8DC] disabled:opacity-40 cursor-pointer"
+                            className="w-9 h-9 inline-flex items-center justify-center bg-[var(--bg-surface-muted)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)] disabled:opacity-40 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
-                        <span className="font-mono tabular-nums text-xs font-semibold text-[#575049]">
+                        <span className="font-mono tabular-nums text-xs font-semibold text-[var(--text-secondary)]">
                           {formatKg(item.weightKg)}
                         </span>
                       </div>
@@ -232,21 +231,21 @@ export function CartCheckoutDrawer({
                 })}
               </ul>
 
-              {/* Weight Summary (No Prices) */}
-              <div className="bg-[#F8F4EC] border border-[#E5DCCD] rounded-lg p-4 space-y-2 text-sm">
-                <div className="flex justify-between text-[#575049]">
+              {/* Weight Summary */}
+              <div className="vb-surface-muted rounded-2xl p-4 space-y-2 text-sm">
+                <div className="flex justify-between text-[var(--text-secondary)]">
                   <span>Selected Cuts</span>
-                  <span className="font-mono tabular-nums font-medium text-[#171412]">
+                  <span className="font-mono tabular-nums font-medium text-[var(--text-primary)]">
                     {cart.length} {cart.length === 1 ? 'item' : 'items'}
                   </span>
                 </div>
-                <div className="pt-2 border-t border-[#E5DCCD] flex justify-between items-baseline">
-                  <span className="font-bold text-[#171412]">Total Order Weight</span>
-                  <span className="font-mono tabular-nums text-lg font-bold text-[#6E0F1F]">
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-between items-baseline">
+                  <span className="font-bold text-[var(--text-primary)]">Total Order Weight</span>
+                  <span className="font-mono tabular-nums text-lg font-bold text-[var(--brand-red-ink)]">
                     {formatKg(totals.totalWeightKg)}
                   </span>
                 </div>
-                <p className="text-xs text-[#6B6157] pt-1">
+                <p className="text-xs text-[var(--text-muted)] pt-1">
                   Our team will call you to confirm availability, final preparation, and delivery details before dispatch.
                 </p>
               </div>
@@ -268,24 +267,24 @@ export function CartCheckoutDrawer({
                 {submissionError && (
                   <p
                     role="alert"
-                    className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-3 text-xs leading-relaxed text-[#991B1B]"
+                    className="rounded-xl border border-[#FECACA] dark:border-red-800/60 bg-[#FEF2F2] dark:bg-red-950/50 px-3.5 py-3 text-xs leading-relaxed text-[#991B1B] dark:text-[#FCA5A5]"
                     data-testid="checkout-submit-error"
                   >
                     {submissionError}
                   </p>
                 )}
                 <div>
-                  <h3 className="text-base font-bold text-[#171412]">
+                  <h3 className="text-base font-bold text-[var(--text-primary)]">
                     Delivery &amp; Order Dispatch Details
                   </h3>
-                  <p className="text-xs text-[#6B6157] mt-0.5">
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
                     We deliver across different parts of Kenya and call to confirm every order before dispatch.
                   </p>
                 </div>
 
                 {/* Client Type Selector */}
                 <fieldset>
-                  <legend className="text-xs font-semibold text-[#171412] mb-2">
+                  <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
                     Ordering For
                   </legend>
                   <div
@@ -303,10 +302,10 @@ export function CartCheckoutDrawer({
                           aria-checked={isSelected}
                           onClick={() => setClientType(typeOption)}
                           data-testid={`checkout-client-type-${typeOption.toLowerCase()}`}
-                          className={`min-h-[42px] px-3 py-2 rounded-md text-xs sm:text-sm font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`min-h-[42px] px-3 py-2 rounded-full text-xs sm:text-sm font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
                             isSelected
-                              ? 'bg-[#171412] text-white border-[#171412]'
-                              : 'bg-[#F8F4EC] text-[#463F39] border-[#E5DCCD] hover:border-[#B8935A]'
+                              ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                              : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {typeOption}
@@ -316,151 +315,96 @@ export function CartCheckoutDrawer({
                   </div>
                 </fieldset>
 
-                <div>
-                  <label htmlFor="checkout-name" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Full Name or Business Name
-                  </label>
-                  <input
-                    id="checkout-name"
-                    type="text"
-                    required
-                    maxLength={100}
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="e.g. Faith Wambui or Savanna Hotel"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.customerName && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.customerName}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-phone" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Phone / WhatsApp Number
-                  </label>
-                  <input
-                    id="checkout-phone"
-                    type="tel"
-                    required
-                    maxLength={24}
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="e.g. 0712 345 678 or 0115 593 115"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.customerPhone && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.customerPhone}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-county" className="block text-xs font-semibold text-[#171412] mb-1">
-                    County
-                  </label>
-                  <input
-                    id="checkout-county"
-                    type="text"
-                    required
-                    maxLength={80}
-                    value={county}
-                    onChange={(e) => setCounty(e.target.value)}
-                    placeholder="e.g. Nairobi"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.county && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.county}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-zone" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Region in Kenya
-                  </label>
-                  <select
-                    id="checkout-zone"
-                    value={deliveryZone}
-                    onChange={(e) => setDeliveryZone(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  >
-                    {DELIVERY_ZONES.map((zone) => (
-                      <option key={zone} value={zone}>
-                        {zone}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.deliveryZone && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.deliveryZone}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-address" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Area, Town, Estate, Building &amp; Landmark
-                  </label>
-                  <input
-                    id="checkout-address"
-                    type="text"
-                    required
-                    maxLength={200}
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="e.g. Nakuru, Milimani Rd, Cedar Court House 8B"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.deliveryAddress && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.deliveryAddress}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-instructions" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Pin / Drop-off Instructions (optional)
-                  </label>
-                  <input
-                    id="checkout-instructions"
-                    type="text"
-                    maxLength={240}
-                    value={deliveryInstructions}
-                    onChange={(e) => setDeliveryInstructions(e.target.value)}
-                    placeholder="e.g. Call rider at gate, kitchen receiving entrance"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-notes" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Order notes (optional)
-                  </label>
-                  <textarea
-                    id="checkout-notes"
-                    rows={3}
-                    maxLength={500}
-                    value={orderNotes}
-                    onChange={(e) => setOrderNotes(e.target.value)}
-                    placeholder="Any other details about this order"
-                    className="w-full resize-y px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.orderNotes && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.orderNotes}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <label htmlFor="checkout-date" className="block text-xs font-semibold text-[#171412] mb-1">
+                    <label htmlFor="checkout-name" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                      Full Name or Business Name
+                    </label>
+                    <input
+                      id="checkout-name"
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="e.g. Faith Wambui or Savanna Hotel"
+                      className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                    />
+                    {errors.customerName && (
+                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        {errors.customerName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="checkout-phone" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                      Phone / WhatsApp Number
+                    </label>
+                    <input
+                      id="checkout-phone"
+                      type="tel"
+                      inputMode="tel"
+                      required
+                      maxLength={24}
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="e.g. 0712 345 678 or 0115 593 115"
+                      className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl"
+                    />
+                    {errors.customerPhone && (
+                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        {errors.customerPhone}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="checkout-county" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                      County
+                    </label>
+                    <input
+                      id="checkout-county"
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={county}
+                      onChange={(e) => setCounty(e.target.value)}
+                      placeholder="e.g. Nairobi"
+                      className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                    />
+                    {errors.county && (
+                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        {errors.county}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="checkout-zone" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                      Region in Kenya
+                    </label>
+                    <select
+                      id="checkout-zone"
+                      value={deliveryZone}
+                      onChange={(e) => setDeliveryZone(e.target.value)}
+                      className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                    >
+                      {DELIVERY_ZONES.map((zone) => (
+                        <option key={zone} value={zone}>
+                          {zone}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.deliveryZone && (
+                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        {errors.deliveryZone}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="checkout-date" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                       Preferred Delivery Date
                     </label>
                     <input
@@ -469,24 +413,80 @@ export function CartCheckoutDrawer({
                       min={todayIso}
                       value={deliveryDate}
                       onChange={(e) => setDeliveryDate(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                      className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl"
                     />
                     {errors.deliveryDate && (
-                      <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                         {errors.deliveryDate}
                       </p>
                     )}
                   </div>
 
-                  <div>
-                    <label htmlFor="checkout-slot" className="block text-xs font-semibold text-[#171412] mb-1">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="checkout-address" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                      Area, Town, Estate, Building &amp; Landmark
+                    </label>
+                    <input
+                      id="checkout-address"
+                      type="text"
+                      required
+                      maxLength={200}
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="e.g. Nakuru, Milimani Rd, Cedar Court House 8B"
+                      className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                    />
+                    {errors.deliveryAddress && (
+                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        {errors.deliveryAddress}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="checkout-instructions" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                      Pin / Drop-off Instructions (optional)
+                    </label>
+                    <input
+                      id="checkout-instructions"
+                      type="text"
+                      maxLength={240}
+                      value={deliveryInstructions}
+                      onChange={(e) => setDeliveryInstructions(e.target.value)}
+                      placeholder="e.g. Call rider at gate, kitchen receiving entrance"
+                      className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="checkout-notes" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
+                      Order notes (optional)
+                    </label>
+                    <textarea
+                      id="checkout-notes"
+                      rows={3}
+                      maxLength={500}
+                      value={orderNotes}
+                      onChange={(e) => setOrderNotes(e.target.value)}
+                      placeholder="Any other details about this order"
+                      className="vb-input w-full resize-y px-3.5 py-2 text-sm rounded-xl"
+                    />
+                    {errors.orderNotes && (
+                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        {errors.orderNotes}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="checkout-slot" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                       Delivery Time Slot
                     </label>
                     <select
                       id="checkout-slot"
                       value={deliverySlot}
                       onChange={(e) => setDeliverySlot(e.target.value as DeliveryTimeSlot)}
-                      className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                      className="vb-input w-full min-h-[44px] px-3 py-2 text-sm rounded-xl"
                     >
                       {DELIVERY_SLOTS.map((slot) => (
                         <option key={slot} value={slot}>
@@ -499,7 +499,7 @@ export function CartCheckoutDrawer({
 
                 {/* Channel Selection */}
                 <fieldset>
-                  <legend className="text-xs font-semibold text-[#171412] mb-2">
+                  <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
                     Preferred Order Submission Channel
                   </legend>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -507,10 +507,10 @@ export function CartCheckoutDrawer({
                       type="button"
                       onClick={() => setChannel('whatsapp')}
                       aria-pressed={channel === 'whatsapp'}
-                      className={`min-h-[46px] px-3 py-2.5 rounded-md border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                      className={`min-h-[46px] px-3 py-2.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                         channel === 'whatsapp'
-                          ? 'bg-[#171412] text-white border-[#171412]'
-                          : 'bg-white text-[#171412] border-[#D8CEBE] hover:border-[#B8935A]'
+                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[var(--brand-gold)]'
                       }`}
                     >
                       <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -521,10 +521,10 @@ export function CartCheckoutDrawer({
                       type="button"
                       onClick={() => setChannel('email')}
                       aria-pressed={channel === 'email'}
-                      className={`min-h-[46px] px-3 py-2.5 rounded-md border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                      className={`min-h-[46px] px-3 py-2.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                         channel === 'email'
-                          ? 'bg-[#171412] text-white border-[#171412]'
-                          : 'bg-white text-[#171412] border-[#D8CEBE] hover:border-[#B8935A]'
+                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[var(--brand-gold)]'
                       }`}
                     >
                       <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -539,13 +539,13 @@ export function CartCheckoutDrawer({
 
         {/* Sticky Drawer Footer CTA */}
         {cart.length > 0 && (
-          <div className="px-6 py-4 border-t border-[#E5DCCD] bg-[#F8F4EC]">
+          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
             <button
               type="submit"
               form="checkout-form"
               disabled={submitting}
               data-testid="checkout-submit-button"
-              className="w-full min-h-[48px] px-5 py-3 rounded-md bg-[#6E0F1F] text-white text-sm font-semibold hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E0F1F] transition-colors disabled:opacity-60 cursor-pointer"
+              className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
             >
               {submitting
                 ? 'Generating Digital Order Slip...'

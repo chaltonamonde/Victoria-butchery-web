@@ -18,6 +18,8 @@ test('rules use a default-deny policy and approve admins only from their UID doc
 test('public products are limited to visible records and only admins can write products', () => {
   assert.match(rules, /match \/products\/\{productId\}/);
   assert.match(rules, /isAdmin\(\) \|\| resource\.data\.visible == true/);
+  assert.match(rules, /allow list: if resource\.data\.visible == true;/);
+  assert.match(rules, /allow list: if isAdmin\(\);/);
   assert.match(rules, /function validProduct\(data, productId\)/);
   assert.match(rules, /data\.keys\(\)\.hasOnly\(\[[\s\S]*'visible', 'sortOrder', 'updatedAt'/);
 });

@@ -140,46 +140,46 @@ export function AdminProductsPanel({
   return (
     <section className="space-y-5" data-testid="admin-products-panel" aria-labelledby="products-admin-heading">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E0F1F]">
+        <p className="vb-eyebrow">
           Live catalog
         </p>
-        <h1 id="products-admin-heading" className="mt-1 font-display text-3xl font-bold text-[#171412]">
+        <h1 id="products-admin-heading" className="mt-1 font-display text-3xl font-bold text-[var(--text-primary)]">
           Products &amp; cuts
         </h1>
-        <p className="mt-1 text-sm text-[#6B6157]">
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Manage visible categories and their cuts. Prices are not stored in Firestore.
         </p>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-800 dark:text-red-200">
           {error}
         </p>
       )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <div className="rounded-xl border border-[#E5DCCD] bg-white p-4 shadow-sm">
+        <div className="vb-card rounded-2xl p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-semibold text-[#171412]">Catalog categories</h2>
+            <h2 className="font-semibold text-[var(--text-primary)]">Catalog categories</h2>
             <button
               type="button"
               disabled={!unusedCategory || loading}
               onClick={beginNewProduct}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[#6E0F1F] px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="vb-btn-primary inline-flex min-h-9 items-center gap-1.5 px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add
             </button>
           </div>
           {loading ? (
-            <p className="flex items-center gap-2 py-4 text-sm text-[#6B6157]">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading catalog...
+            <p className="flex items-center gap-2 py-4 text-sm text-[var(--text-secondary)]">
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-accent-ink)]" aria-hidden="true" /> Loading catalog...
             </p>
           ) : products.length === 0 ? (
-            <div className="rounded-lg bg-[#F8F4EC] p-5 text-center">
-              <Package className="mx-auto h-7 w-7 text-[#B8935A]" aria-hidden="true" />
-              <p className="mt-2 text-sm font-semibold text-[#171412]">No live products yet</p>
-              <p className="mt-1 text-xs text-[#6B6157]">Add a category and its available cuts.</p>
+            <div className="vb-surface-muted rounded-xl p-5 text-center">
+              <Package className="mx-auto h-7 w-7 text-[var(--brand-gold)]" aria-hidden="true" />
+              <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">No live products yet</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">Add a category and its available cuts.</p>
             </div>
           ) : (
             <ul className="space-y-2">
@@ -191,14 +191,14 @@ export function AdminProductsPanel({
                       setIsNew(false);
                       setSelectedId(product.id);
                     }}
-                    className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-md border px-3 text-left text-sm ${
+                    className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm transition-colors cursor-pointer ${
                       !isNew && selectedId === product.id
-                        ? 'border-[#6E0F1F] bg-[#F8F4EC]'
-                        : 'border-[#E5DCCD] hover:border-[#B8935A]'
+                        ? 'border-[var(--brand-gold)] bg-[var(--brand-surface-tint)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--brand-gold)]'
                     }`}
                   >
-                    <span className="font-semibold text-[#171412]">{product.name}</span>
-                    <span className="inline-flex items-center gap-1 text-xs text-[#6B6157]">
+                    <span className="font-semibold text-[var(--text-primary)]">{product.name}</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
                       {product.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                       {product.visible ? 'Visible' : 'Hidden'}
                     </span>
@@ -209,21 +209,21 @@ export function AdminProductsPanel({
           )}
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-[#E5DCCD] bg-white p-4 shadow-sm sm:p-5">
+        <form onSubmit={handleSave} className="vb-card space-y-4 rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-[#171412]">{isNew ? 'Add product category' : `Edit ${name}`}</h2>
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#575049]">
+            <h2 className="font-semibold text-[var(--text-primary)]">{isNew ? 'Add product category' : `Edit ${name}`}</h2>
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
               <input
                 type="checkbox"
                 checked={visible}
                 onChange={(event) => setVisible(event.target.checked)}
-                className="h-4 w-4 accent-[#6E0F1F]"
+                className="h-4 w-4 accent-[var(--brand-primary)]"
               />
               Visible on storefront
             </label>
           </div>
 
-          <label className="block text-xs font-semibold text-[#575049]">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
             Category
             <select
               value={category}
@@ -233,7 +233,7 @@ export function AdminProductsPanel({
                 setCategory(next);
                 setName(next);
               }}
-              className="mt-1 min-h-11 w-full rounded-md border border-[#D8CEBE] bg-white px-3 text-sm text-[#171412] disabled:bg-[#F8F4EC]"
+              className="vb-input mt-1 min-h-11 w-full rounded-xl px-3 text-sm disabled:opacity-60"
             >
               {MEAT_CATEGORIES.map((value) => (
                 <option
@@ -247,18 +247,18 @@ export function AdminProductsPanel({
             </select>
           </label>
 
-          <label className="block text-xs font-semibold text-[#575049]">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
             Product name
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={80}
               required
-              className="mt-1 min-h-11 w-full rounded-md border border-[#D8CEBE] px-3 text-sm text-[#171412]"
+              className="vb-input mt-1 min-h-11 w-full rounded-xl px-3 text-sm"
             />
           </label>
 
-          <label className="block text-xs font-semibold text-[#575049]">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
             Description
             <textarea
               value={description}
@@ -266,11 +266,11 @@ export function AdminProductsPanel({
               maxLength={280}
               rows={3}
               required
-              className="mt-1 w-full rounded-md border border-[#D8CEBE] px-3 py-2 text-sm text-[#171412]"
+              className="vb-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
             />
           </label>
 
-          <label className="block text-xs font-semibold text-[#575049]">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
             Cuts (one per line)
             <textarea
               value={cutsText}
@@ -279,11 +279,11 @@ export function AdminProductsPanel({
               rows={5}
               required
               placeholder={'T-Bone steak\nSirloin\nShort ribs'}
-              className="mt-1 w-full rounded-md border border-[#D8CEBE] px-3 py-2 text-sm text-[#171412]"
+              className="vb-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
             />
           </label>
 
-          <label className="block text-xs font-semibold text-[#575049]">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
             Image URL
             <input
               type="url"
@@ -292,17 +292,17 @@ export function AdminProductsPanel({
               maxLength={2048}
               required
               placeholder="https://..."
-              className="mt-1 min-h-11 w-full rounded-md border border-[#D8CEBE] px-3 text-sm text-[#171412]"
+              className="vb-input mt-1 min-h-11 w-full rounded-xl px-3 text-sm"
             />
           </label>
 
-          <div className="flex flex-wrap justify-end gap-2 border-t border-[#EFE8DC] pt-4">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
             {!isNew && selectedProduct && (
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => void handleDelete()}
-                className="mr-auto inline-flex min-h-10 items-center gap-1.5 rounded-md border border-red-200 px-3 text-xs font-semibold text-red-800 disabled:opacity-50"
+                className="mr-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-red-300 dark:border-red-800/70 px-3.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Delete
@@ -311,7 +311,7 @@ export function AdminProductsPanel({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[#6E0F1F] px-4 text-xs font-semibold text-white disabled:opacity-50"
+              className="vb-btn-primary inline-flex min-h-10 items-center gap-1.5 px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               {saving ? 'Saving...' : 'Save product'}

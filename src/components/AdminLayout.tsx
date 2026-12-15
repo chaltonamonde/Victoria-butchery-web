@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  Beef,
+  Calendar,
   ChevronDown,
   ExternalLink,
   LayoutDashboard,
@@ -8,10 +8,12 @@ import {
   MessageSquareText,
   Package,
   ShoppingBag,
+  UserCheck,
   Users,
 } from 'lucide-react';
-import { BUSINESS_INFO } from '../lib/butcheryLogic';
 import type { AdminSection } from '../types';
+import { BrandEmblem } from './BrandEmblem';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface AdminLayoutProps {
   activeSection: AdminSection;
@@ -39,11 +41,19 @@ const NAV_ITEMS: {
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: 'Dashboard',
-  orders: 'Orders',
-  messages: 'Messages',
-  customers: 'Customers',
-  products: 'Products',
+  orders: 'Orders Workspace',
+  messages: 'Live Messages',
+  customers: 'Customer Directory',
+  products: 'Products & Cuts',
 };
+
+function formatAdminDisplayName(email: string | null): string {
+  if (!email) return 'Admin Staff';
+  const prefix = email.split('@')[0];
+  return prefix
+    .replace(/[._-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
 
 export function AdminLayout({
   activeSection,
@@ -56,40 +66,46 @@ export function AdminLayout({
   onSignOut,
   children,
 }: AdminLayoutProps) {
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
   const getBadgeCount = (id: AdminSection): number => {
     if (id === 'orders') return newOrdersCount;
     if (id === 'messages') return unreadMessagesCount;
     return 0;
   };
 
+  const adminDisplayName = adminName?.trim() || formatAdminDisplayName(adminEmail);
+  const todayFormatted = new Date().toLocaleDateString('en-KE', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
   return (
     <div
-      className="min-h-screen bg-[#F8F4EC] text-[#171412] flex flex-col lg:flex-row"
+      className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col lg:flex-row transition-colors duration-200"
       data-testid="admin-shell"
     >
       {/* Desktop Left Sidebar */}
       <aside
         aria-label="Admin Navigation"
-        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-[#171412] text-[#F8F4EC] border-r border-[#B8935A]/25 z-30"
+        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-[var(--chrome-dark)] text-white border-r border-[var(--brand-gold)]/20 z-30"
       >
-        {/* Brand Block */}
-        <div className="px-5 py-5 border-b border-white/10">
+        <div className="px-5 py-4 border-b border-[var(--brand-gold)]/20 space-y-2">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl border border-[#B8935A]/50 bg-white/5 flex items-center justify-center">
-              <Beef className="w-6 h-6 text-[#D8C19A]" aria-hidden="true" />
-            </div>
+            <BrandEmblem variant="compact" />
             <div className="min-w-0">
-              <p className="font-display text-lg font-bold text-white tracking-tight truncate">
-                Victoria
+              <p className="font-display text-sm font-bold text-white leading-tight truncate">
+                Victoria Butcheries
               </p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D8C19A]">
-                Butcheries · Admin
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)] mt-0.5">
+                Operations Portal
               </p>
             </div>
           </div>
         </div>
 
-        {/* Navigation Links */}
         <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -102,14 +118,19 @@ export function AdminLayout({
                 onClick={() => onSelectSection(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`admin-nav-${item.id}`}
-                className={`w-full min-h-[46px] px-3 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer border-l-2 ${
+                className={`w-full min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-white/[0.08] text-white border-[#B8935A] shadow-sm'
-                    : 'text-[#D8CEC0] border-transparent hover:bg-white/5 hover:text-white'
+                    ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/65 shadow-sm'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white border border-transparent'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon className="w-4 h-4 shrink-0 text-[#D8C19A]" aria-hidden="true" />
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? 'text-[var(--brand-gold-light)]' : 'text-white/70'
+                    }`}
+                    aria-hidden="true"
+                  />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {badgeCount > 0 && (
@@ -117,8 +138,8 @@ export function AdminLayout({
                     data-testid={`admin-badge-${item.id}`}
                     className={`min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center ${
                       isActive
-                        ? 'bg-[#B8935A] text-[#171412]'
-                        : 'bg-white/10 text-[#F8F4EC]'
+                        ? 'bg-[var(--brand-cream)] text-[var(--chrome-dark)]'
+                        : 'bg-[var(--brand-primary)] text-white'
                     }`}
                   >
                     {badgeCount > 99 ? '99+' : badgeCount}
@@ -129,115 +150,177 @@ export function AdminLayout({
           })}
         </nav>
 
-        {/* Sidebar Footer: Account and Storefront Link */}
-        <div className="px-4 py-4 border-t border-white/10 space-y-2.5 bg-[#12100E]">
-          {adminEmail && (
-            <div className="px-2">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-[#A89E92]">
-                Signed in
-              </p>
-              <p className="text-xs font-medium text-[#F8F4EC] truncate mt-0.5">
-                {adminEmail}
-              </p>
-            </div>
-          )}
-
+        <div className="px-4 py-4 border-t border-[var(--brand-gold)]/20 space-y-2.5 bg-black/25">
           <button
             type="button"
             onClick={onBackToStore}
-            className="w-full min-h-[40px] px-3 py-2 rounded-md border border-white/15 text-xs font-semibold text-[#F8F4EC]/90 hover:bg-white/5 hover:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full min-h-[40px] px-3 py-2 rounded-full border border-[var(--brand-gold)] text-xs font-semibold text-white hover:bg-[var(--brand-primary)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             <span>View Storefront</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => void onSignOut()}
+            data-testid="admin-signout-desktop"
+            className="w-full min-h-[40px] px-3 py-2 rounded-full bg-white/10 text-xs font-semibold text-white hover:bg-[var(--brand-primary)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
 
       {/* Mobile Compact Top Header */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[#171412] text-white border-b border-[#B8935A]/30">
-        <div className="px-4 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg border border-[#B8935A]/50 bg-white/5 flex items-center justify-center shrink-0">
-              <Beef className="w-4 h-4 text-[#D8C19A]" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[9px] uppercase tracking-[0.16em] text-[#D8C19A] leading-none">
-                {BUSINESS_INFO.shortName}
-              </p>
-              <h1 className="font-display text-base font-bold text-white truncate mt-0.5">
-                {SECTION_TITLES[activeSection]}
-              </h1>
-            </div>
+      <header className="lg:hidden sticky top-0 z-30 bg-[var(--chrome-dark)] text-white border-b border-[var(--brand-gold)]/25">
+        <div className="px-3.5 h-14 flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center gap-2.5">
+            <BrandEmblem variant="compact" />
+            <h1 className="font-display text-sm font-bold text-white truncate">
+              {SECTION_TITLES[activeSection]}
+            </h1>
           </div>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ThemeToggleButton testId="admin-mobile-theme-toggle" />
             <button
               type="button"
               onClick={onBackToStore}
               aria-label="View public storefront"
-              className="w-10 h-10 rounded-md border border-white/15 inline-flex items-center justify-center text-[#D8C19A] hover:bg-white/10 cursor-pointer"
+              className="w-9 h-9 rounded-full border border-[var(--brand-gold)]/40 inline-flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
             >
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void onSignOut()}
+              data-testid="admin-signout-mobile"
+              className="min-h-[36px] px-3 rounded-full bg-white/10 text-xs font-semibold text-white hover:bg-[var(--brand-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content Workspace */}
-      <main className="flex-1 min-w-0 lg:pl-64 pb-24 lg:pb-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-          <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#E5DCCD] bg-white px-4 py-3 shadow-sm sm:px-5">
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6E0F1F]">
+      <div className="flex-1 min-w-0 lg:pl-64 flex flex-col">
+        {/* Desktop Sticky Top Bar */}
+        <header className="hidden lg:flex sticky top-0 z-20 bg-[var(--bg-canvas)]/92 backdrop-blur-md border-b border-[var(--border-subtle)] px-8 h-16 items-center justify-between gap-4 transition-colors duration-200">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl vb-surface-muted flex items-center justify-center text-[var(--brand-accent-ink)]">
+              <Calendar className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] leading-none">
                 Today
               </p>
-              <p className="mt-0.5 text-sm font-semibold text-[#171412]">
-                {new Date().toLocaleDateString('en-KE', {
-                  weekday: 'long',
-                  month: 'short',
-                  day: 'numeric',
-                })}
+              <p className="font-display text-sm font-bold text-[var(--text-primary)] mt-0.5">
+                {todayFormatted}
               </p>
             </div>
-
-            <details className="relative shrink-0">
-              <summary
-                className="flex min-h-[44px] max-w-[190px] cursor-pointer list-none items-center gap-2 rounded-lg border border-[#E5DCCD] px-2.5 py-1.5 hover:border-[#B8935A] [&::-webkit-details-marker]:hidden sm:max-w-[240px] sm:px-3"
-                aria-label={`Account menu for ${adminName}`}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#171412] text-xs font-bold text-[#D8C19A]">
-                  {adminName.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="min-w-0 truncate text-xs font-semibold text-[#171412]">
-                  {adminName}
-                </span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-[#6B6157]" aria-hidden="true" />
-              </summary>
-              <div className="absolute right-0 top-full z-40 mt-2 w-64 rounded-xl border border-[#E5DCCD] bg-white p-2 shadow-lg">
-                {adminEmail && (
-                  <p className="truncate px-3 py-2 text-xs text-[#6B6157]">{adminEmail}</p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void onSignOut()}
-                  data-testid="admin-signout-menu"
-                  className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-[#6E0F1F] hover:bg-[#F8F4EC]"
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  Sign out
-                </button>
-              </div>
-            </details>
           </div>
-          {children}
-        </div>
-      </main>
 
-      {/* Mobile Bottom Navigation Bar (Charcoal, <= 64px height, >= 44px touch targets) */}
+          <div className="flex items-center gap-3">
+            <ThemeToggleButton testId="admin-top-theme-toggle" />
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((prev) => !prev)}
+                aria-expanded={profileMenuOpen}
+                aria-label="Admin profile and logout menu"
+                data-testid="admin-profile-menu-button"
+                className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] shadow-xs transition-colors cursor-pointer text-left"
+              >
+                <div className="w-7 h-7 rounded-full bg-[var(--brand-primary)] border border-[var(--brand-gold)]/65 text-white flex items-center justify-center text-xs font-bold uppercase">
+                  {adminDisplayName.slice(0, 2)}
+                </div>
+                <div className="text-left hidden sm:block">
+                  <p className="text-xs font-bold text-[var(--text-primary)] leading-tight">
+                    {adminDisplayName}
+                  </p>
+                  <p className="text-[10px] text-[var(--text-muted)] font-mono truncate max-w-[140px]">
+                    {adminEmail || 'admin'}
+                  </p>
+                </div>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${
+                    profileMenuOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {profileMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-20"
+                    onClick={() => setProfileMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 vb-card rounded-2xl shadow-xl py-1.5 z-30 divide-y divide-[var(--border-subtle)] animate-in fade-in zoom-in-95 duration-150"
+                  >
+                    <div className="px-3.5 py-2.5">
+                      <p className="text-[11px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 text-[#15803D] dark:text-[#86EFAC]" aria-hidden="true" />
+                        <span>Approved Admin Session</span>
+                      </p>
+                      <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5 truncate">
+                        {adminEmail}
+                      </p>
+                    </div>
+
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onBackToStore();
+                        }}
+                        className="w-full px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] flex items-center gap-2 cursor-pointer"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                        <span>View Storefront</span>
+                      </button>
+                    </div>
+
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          void onSignOut();
+                        }}
+                        data-testid="admin-logout-menuitem"
+                        className="w-full px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-surface-tint)] flex items-center gap-2 cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-28 lg:pb-12">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Admin Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#171412] border-t border-[#B8935A]/35 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--chrome-dark)] border-t border-[var(--brand-gold)]/25 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-5 gap-1">
           {NAV_ITEMS.map((item) => {
@@ -251,19 +334,21 @@ export function AdminLayout({
                 onClick={() => onSelectSection(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`admin-mobile-nav-${item.id}`}
-                className={`relative min-h-[52px] rounded-md flex flex-col items-center justify-center gap-0.5 text-[9px] min-[380px]:text-[10px] font-semibold transition-colors cursor-pointer ${
+                className={`relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-white/10 text-white'
-                    : 'text-[#C8BEB0] hover:text-white'
+                    ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55'
+                    : 'text-white/70 hover:text-white'
                 }`}
               >
                 <Icon
-                  className="w-4 h-4 shrink-0 text-[#D8C19A]"
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive ? 'text-[var(--brand-gold-light)]' : 'text-white/75'
+                  }`}
                   aria-hidden="true"
                 />
                 <span className="leading-none">{item.label}</span>
                 {badgeCount > 0 && (
-                  <span className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B8935A] text-[#171412] text-[10px] font-mono font-bold inline-flex items-center justify-center">
+                  <span className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--brand-cream)] text-[var(--chrome-dark)] text-[10px] font-mono font-bold inline-flex items-center justify-center">
                     {badgeCount > 9 ? '9+' : badgeCount}
                   </span>
                 )}
