@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ChefHat,
@@ -9,6 +9,7 @@ import {
   Phone,
   PhoneCall,
   Scale,
+  ShoppingBag,
   Store,
   Truck,
   Utensils,
@@ -46,6 +47,8 @@ interface AudienceTab {
   imagePositionClass: string;
 }
 
+const AUDIENCE_CYCLE_MS = 6000;
+
 const AUDIENCE_TABS: AudienceTab[] = [
   {
     id: 'households',
@@ -58,7 +61,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     benefits: [
       {
         icon: Scale,
-        text: 'Exact kilogram weights from 0.5 kg up',
+        text: 'Exact kilogram weights from 0.25 kg up',
       },
       {
         icon: Utensils,
@@ -82,7 +85,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     clientType: 'Hotel',
     tabLabel: 'Hotels',
     eyebrow: 'Hospitality & Catering',
-    title: 'Hotels',
+    title: 'Hotels & Restaurants',
     intro:
       'Consistent trim standards and dependable wholesale supply for hotel kitchens, restaurants, and caterers.',
     benefits: [
@@ -101,7 +104,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     ],
     howOrderingWorks:
       'Request a call with your kitchen needs and estimated quantities—our team reaches out directly to confirm prep notes and dispatch.',
-    ctaLabel: 'Request a call',
+    ctaLabel: 'Request a kitchen call',
     image: SITE_IMAGES.serve.hotels,
     imageAlt:
       'A chef trimming fresh marbled steaks on a wooden butcher block in a warm hotel kitchen',
@@ -112,7 +115,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     clientType: 'Supermarket',
     tabLabel: 'Supermarkets',
     eyebrow: 'Retail Meat Counters',
-    title: 'Supermarkets',
+    title: 'Supermarkets & Retail',
     intro:
       'Structured wholesale meat supply supporting supermarket butcheries and retail counters across Kenya.',
     benefits: [
@@ -131,7 +134,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     ],
     howOrderingWorks:
       'Share your store location and counter needs, and our wholesale desk follows up directly to align cuts and delivery schedules.',
-    ctaLabel: 'Discuss supply',
+    ctaLabel: 'Discuss retail supply',
     image: SITE_IMAGES.serve.supermarkets,
     imageAlt:
       'A clean supermarket butcher display counter stocked with neatly arranged beef, goat, chicken, and pork cuts',
@@ -142,21 +145,24 @@ const AUDIENCE_TABS: AudienceTab[] = [
 const PROCESS_STEPS = [
   {
     step: '01',
-    title: 'Order',
+    icon: ShoppingBag,
+    title: 'Select Cuts & Weight',
     description:
-      'Browse our fresh cuts, select your exact weight in kilograms, add any preparation notes, and submit your order online to generate an instant Digital Order Slip.',
+      'Browse our fresh cuts, choose your exact weight in kilograms, add custom butcher preparation notes, and generate an instant Digital Order Slip.',
   },
   {
     step: '02',
-    title: 'We call to confirm',
+    icon: PhoneCall,
+    title: 'We Call to Confirm',
     description:
-      'Our team calls you promptly to confirm your cuts, exact weights, delivery location anywhere across supported parts of Kenya, and preferred dispatch timing.',
+      'Our dispatch desk calls you promptly to confirm your cuts, exact weights, delivery location across supported parts of Kenya, and preferred timing.',
   },
   {
     step: '03',
-    title: 'We deliver',
+    icon: Truck,
+    title: 'Cut Fresh & Delivered',
     description:
-      'Your meat is cut fresh to specification, neatly packed, and dispatched directly to your home, hotel kitchen, or retail outlet.',
+      'Your meat is trimmed fresh to specification, hygienically packed, and dispatched directly to your home, hotel kitchen, or retail counter.',
   },
 ] as const;
 
@@ -166,14 +172,33 @@ export function WhoWeServeAndProcess({
 }: WhoWeServeAndProcessProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHowOpen, setIsHowOpen] = useState(false);
+  const [isCyclePaused, setIsCyclePaused] = useState(false);
+  const [cycleTick, setCycleTick] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const activeAudience = AUDIENCE_TABS[activeIndex];
+  const shouldPause = isCyclePaused || isHowOpen;
+
+  // Auto-cycle smoothly across Households -> Hotels -> Supermarkets
+  useEffect(() => {
+    if (shouldPause) return;
+    const prefersReduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (prefersReduced) return;
+
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % AUDIENCE_TABS.length);
+      setCycleTick((prev) => prev + 1);
+    }, AUDIENCE_CYCLE_MS);
+
+    return () => window.clearInterval(timer);
+  }, [shouldPause]);
 
   const selectTab = (nextIndex: number, moveFocus: boolean = false) => {
     setActiveIndex(nextIndex);
     setIsHowOpen(false);
+    setCycleTick((prev) => prev + 1);
     if (moveFocus) {
       tabRefs.current[nextIndex]?.focus();
     }
@@ -196,6 +221,7 @@ export function WhoWeServeAndProcess({
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    setIsCyclePaused(true);
     const touch = e.touches[0];
     if (!touch) return;
     touchStartRef.current = { x: touch.clientX, y: touch.clientY };
@@ -205,6 +231,7 @@ export function WhoWeServeAndProcess({
     const start = touchStartRef.current;
     touchStartRef.current = null;
     const touch = e.changedTouches[0];
+    setIsCyclePaused(false);
     if (!start || !touch) return;
     const direction = resolveHorizontalSwipe(
       touch.clientX - start.x,
@@ -221,11 +248,13 @@ export function WhoWeServeAndProcess({
 
   return (
     <>
-      {/* Who We Serve — Compact Tabbed Showcase */}
+      {/* Who We Serve — Auto-Cycling Showcase with Live Progress Bar */}
       <section
         id="who-we-serve"
         aria-labelledby="who-we-serve-heading"
-        className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] py-10 sm:py-14 lg:py-16 transition-colors duration-200"
+        onMouseEnter={() => setIsCyclePaused(true)}
+        onMouseLeave={() => setIsCyclePaused(false)}
+        className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] py-14 sm:py-20 transition-colors duration-200"
       >
         <BrandSwoosh
           variant="edge-right"
@@ -237,28 +266,27 @@ export function WhoWeServeAndProcess({
         />
 
         <div className="relative z-10 w-full site-container">
-          {/* Compact Centered Header + Pill Tabs */}
+          {/* Centered Header + Pill Tabs with Integrated Live Progress Indicator */}
           <div className="text-center">
             <div className="inline-flex items-center gap-2.5">
-              <span className="h-px w-5 sm:w-7 bg-[var(--brand-gold)]" aria-hidden="true" />
+              <span className="h-px w-6 sm:w-8 bg-[var(--brand-gold)]" aria-hidden="true" />
               <p className="vb-eyebrow">WHO WE SERVE</p>
-              <span className="h-px w-5 sm:w-7 bg-[var(--brand-gold)]" aria-hidden="true" />
+              <span className="h-px w-6 sm:w-8 bg-[var(--brand-gold)]" aria-hidden="true" />
             </div>
 
             <h2
               id="who-we-serve-heading"
-              className="mt-1.5 sm:mt-2 font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-bold text-[var(--text-primary)] leading-tight tracking-tight"
+              className="mt-2 font-display text-[clamp(1.65rem,3.6vw,2.65rem)] font-bold text-[var(--text-primary)] leading-tight tracking-tight"
             >
-              From Home Kitchens to Business Counters
+              From Home Kitchens to Commercial Counters
             </h2>
 
-            {/* Three Pill-Shaped Tabs — Always One Row */}
-            <div className="mt-4 sm:mt-6 flex justify-center">
+            <div className="mt-5 sm:mt-7 flex justify-center">
               <div
                 role="tablist"
                 aria-label="Who we serve"
                 data-testid="serve-tablist"
-                className="grid grid-cols-3 sm:inline-flex w-full max-w-[360px] sm:w-auto sm:max-w-none items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xs"
+                className="grid grid-cols-3 sm:inline-flex w-full max-w-[390px] sm:w-auto sm:max-w-none items-center gap-1 p-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm"
               >
                 {AUDIENCE_TABS.map((tab, idx) => {
                   const isSelected = idx === activeIndex;
@@ -276,13 +304,27 @@ export function WhoWeServeAndProcess({
                       tabIndex={isSelected ? 0 : -1}
                       onClick={() => selectTab(idx, false)}
                       onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                      className={`min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-6 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer ${
+                      className={`relative overflow-hidden min-h-[40px] sm:min-h-[42px] px-3 sm:px-6 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer ${
                         isSelected
                           ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/70 shadow-sm'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {tab.tabLabel}
+                      <span className="relative z-10">{tab.tabLabel}</span>
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          key={`${tab.id}-${cycleTick}-${shouldPause ? 'paused' : 'live'}`}
+                          style={{
+                            animation: shouldPause
+                              ? 'none'
+                              : `progressFill ${AUDIENCE_CYCLE_MS}ms linear forwards`,
+                          }}
+                          className={`absolute bottom-0 inset-x-0 h-[2.5px] origin-left bg-[var(--brand-gold-light)] ${
+                            shouldPause ? 'scale-x-100 opacity-60' : ''
+                          }`}
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -290,7 +332,7 @@ export function WhoWeServeAndProcess({
             </div>
           </div>
 
-          {/* Single Active Tab Showcase Card */}
+          {/* Active Showcase Card with Live Ken Burns Motion & Top Progress Bar */}
           <div
             role="tabpanel"
             id={`serve-panel-${activeAudience.id}`}
@@ -300,28 +342,48 @@ export function WhoWeServeAndProcess({
             data-active-audience={activeAudience.id}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="mt-4 sm:mt-6 group vb-card rounded-2xl sm:rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]"
+            onFocus={() => setIsCyclePaused(true)}
+            onBlur={() => setIsCyclePaused(false)}
+            className="mt-6 sm:mt-8 relative group vb-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]"
           >
-            {/* Left (Desktop) / Top (Phones): Photo */}
+            {/* Top Full-Card Live Cycle Progress Hairline */}
+            <div
+              aria-hidden="true"
+              className="absolute top-0 inset-x-0 h-[2px] bg-[var(--border-subtle)]/40 z-20 overflow-hidden"
+            >
+              <div
+                key={`card-bar-${activeAudience.id}-${cycleTick}-${shouldPause ? 'paused' : 'live'}`}
+                style={{
+                  animation: shouldPause
+                    ? 'none'
+                    : `progressFill ${AUDIENCE_CYCLE_MS}ms linear forwards`,
+                }}
+                className={`h-full w-full origin-left bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-gold)] to-[var(--brand-gold-light)] ${
+                  shouldPause ? 'scale-x-100 opacity-50' : ''
+                }`}
+              />
+            </div>
+
+            {/* Left (Desktop) / Top (Phones): Live Crossfading + Zooming Photo */}
             <div
               data-testid="serve-photo-stage"
-              className="relative h-[180px] sm:h-[240px] lg:h-full lg:min-h-[420px] lg:col-span-6 overflow-hidden bg-[var(--chrome-dark)]"
+              className="relative h-[220px] sm:h-[280px] lg:h-full lg:min-h-[440px] lg:col-span-6 overflow-hidden bg-[#161212]"
             >
               {AUDIENCE_TABS.map((tab, idx) => {
                 const isActive = idx === activeIndex;
                 return (
                   <img
-                    key={tab.id}
+                    key={isActive ? `${tab.id}-${cycleTick}` : tab.id}
                     src={tab.image}
                     alt={tab.imageAlt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"
                     aria-hidden={!isActive}
-                    className={`absolute inset-0 w-full h-full object-cover ${tab.imagePositionClass} transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+                    className={`absolute inset-0 w-full h-full object-cover ${tab.imagePositionClass} transition-opacity duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
                       isActive
-                        ? 'opacity-100 lg:group-hover:scale-[1.03]'
-                        : 'opacity-0 pointer-events-none'
+                        ? 'opacity-100 animate-live-slide-zoom'
+                        : 'opacity-0 pointer-events-none scale-105'
                     }`}
                   />
                 );
@@ -329,9 +391,9 @@ export function WhoWeServeAndProcess({
 
               <div
                 aria-hidden="true"
-                className="lg:hidden absolute inset-0 bg-gradient-to-t from-[#161212]/90 via-[#161212]/32 to-transparent"
+                className="lg:hidden absolute inset-0 bg-gradient-to-t from-[#161212]/92 via-[#161212]/35 to-transparent"
               />
-              <div className="lg:hidden absolute inset-x-0 bottom-0 px-4 pb-3.5 pt-8 flex items-end justify-between gap-3">
+              <div className="lg:hidden absolute inset-x-0 bottom-0 px-5 pb-4 pt-8 flex items-end justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
                     {activeAudience.eyebrow}
@@ -340,21 +402,21 @@ export function WhoWeServeAndProcess({
                     {activeAudience.title}
                   </h3>
                 </div>
-                <span className="font-mono tabular-nums text-[11px] text-[var(--brand-cream)]/85">
+                <span className="font-mono tabular-nums text-xs text-[var(--brand-cream)]/85">
                   0{activeIndex + 1} / 0{AUDIENCE_TABS.length}
                 </span>
               </div>
             </div>
 
-            {/* Right (Desktop) / Bottom (Phones): Theme-Aware Content Card */}
+            {/* Right (Desktop) / Bottom (Phones): Editorial Details */}
             <div
               key={activeAudience.id}
               data-testid="serve-content-card"
-              className="lg:col-span-6 p-5 sm:p-6 lg:p-8 flex flex-col justify-between gap-4 sm:gap-5 serve-panel-crossfade"
+              className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5 serve-panel-crossfade"
             >
               <div>
                 <div className="hidden lg:block">
-                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+                  <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
                     <p className="vb-eyebrow">{activeAudience.eyebrow}</p>
                     <span className="font-mono tabular-nums text-xs font-semibold text-[var(--text-muted)]">
                       0{activeIndex + 1} / 0{AUDIENCE_TABS.length}
@@ -365,23 +427,23 @@ export function WhoWeServeAndProcess({
                     {activeAudience.title}
                   </h3>
 
-                  <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">
+                  <p className="mt-2.5 text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed">
                     {activeAudience.intro}
                   </p>
                 </div>
 
-                <ul className="space-y-2.5 lg:mt-5">
+                <ul className="space-y-3 lg:mt-6">
                   {activeAudience.benefits.map((benefit) => {
                     const Icon = benefit.icon;
                     return (
                       <li
                         key={benefit.text}
-                        className="flex items-center gap-2.5 sm:gap-3"
+                        className="flex items-center gap-3"
                       >
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl vb-surface-muted text-[var(--brand-red-ink)] shrink-0">
+                        <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl vb-surface-muted text-[var(--brand-red-ink)] shrink-0">
                           <Icon className="w-4 h-4" aria-hidden="true" />
                         </span>
-                        <span className="text-[13px] sm:text-sm font-medium text-[var(--text-primary)] leading-snug">
+                        <span className="text-xs sm:text-sm font-medium text-[var(--text-primary)] leading-snug">
                           {benefit.text}
                         </span>
                       </li>
@@ -389,114 +451,144 @@ export function WhoWeServeAndProcess({
                   })}
                 </ul>
 
-                <div className="mt-4 sm:mt-5 pt-3 border-t border-[var(--border-subtle)]">
-                    <button
-                      type="button"
-                      aria-expanded={isHowOpen}
-                      aria-controls="serve-how-ordering-panel"
-                      onClick={() => setIsHowOpen((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[var(--brand-accent-ink)] hover:underline decoration-[var(--brand-gold)] underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer"
-                    >
-                      <span>How ordering works</span>
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none ${
-                          isHowOpen ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    {isHowOpen && (
-                      <div
-                        id="serve-how-ordering-panel"
-                        data-testid="serve-how-ordering-panel"
-                        className="mt-2.5 rounded-xl vb-surface-muted px-3.5 py-2.5 text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed"
-                      >
-                        {activeAudience.howOrderingWorks}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="pt-0.5 pr-12 sm:pr-0">
+                <div className="mt-5 pt-3.5 border-t border-[var(--border-subtle)]">
                   <button
                     type="button"
-                    data-testid="serve-cta-button"
-                    onClick={() => onSelectClientType(activeAudience.clientType)}
-                    className="vb-btn-primary px-6 py-3 min-h-[44px] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] whitespace-nowrap cursor-pointer"
+                    aria-expanded={isHowOpen}
+                    aria-controls="serve-how-ordering-panel"
+                    onClick={() => setIsHowOpen((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[var(--brand-accent-ink)] hover:underline decoration-[var(--brand-gold)] underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer"
                   >
-                    <span>{activeAudience.ctaLabel}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>How ordering works</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none ${
+                        isHowOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
                   </button>
+
+                  {isHowOpen && (
+                    <div
+                      id="serve-how-ordering-panel"
+                      data-testid="serve-how-ordering-panel"
+                      className="mt-2.5 rounded-xl vb-surface-muted px-4 py-3 text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed"
+                    >
+                      {activeAudience.howOrderingWorks}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  data-testid="serve-cta-button"
+                  onClick={() => onSelectClientType(activeAudience.clientType)}
+                  className="vb-btn-primary px-6 py-3 min-h-[46px] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] whitespace-nowrap cursor-pointer"
+                >
+                  <span>{activeAudience.ctaLabel}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  {AUDIENCE_TABS.map((tab, idx) => (
+                    <span
+                      key={tab.id}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        idx === activeIndex
+                          ? 'w-6 bg-[var(--brand-primary)] dark:bg-[var(--brand-gold-light)]'
+                          : 'w-1.5 bg-[var(--border-strong)]'
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* How It Works */}
-        <section
-          id="how-it-works"
-          className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] py-10 sm:py-14 lg:py-18 transition-colors duration-200"
-        >
-          <div className="w-full site-container">
-            <ScrollReveal>
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[var(--border-subtle)]">
-                <div className="max-w-2xl">
-                  <div className="flex items-center gap-2.5 mb-2">
-                    <span className="h-px w-6 bg-[var(--brand-gold)]" aria-hidden="true" />
-                    <p className="vb-eyebrow">Simple Three-Step Fulfilment</p>
-                  </div>
-                  <h2 className="font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-bold text-[var(--text-primary)] tracking-tight leading-tight">
-                    How It Works
-                  </h2>
-                  <p className="mt-2.5 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
-                    From selecting your cuts to doorstep delivery across different parts of Kenya, every order is confirmed directly by phone before dispatch.
+      {/* How It Works — Alternating Dark Luxury Timeline Band */}
+      <section
+        id="how-it-works"
+        className="scroll-mt-20 relative overflow-hidden vb-dark-stage text-[var(--brand-cream)]"
+      >
+        <div aria-hidden="true" className="vb-gold-hairline" />
+
+        <div className="w-full site-container py-14 sm:py-20">
+          <ScrollReveal>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[var(--brand-gold)]/22">
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <span className="h-px w-6 bg-[var(--brand-gold)]" aria-hidden="true" />
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
+                    Simple Three-Step Fulfilment
                   </p>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <button
-                    type="button"
-                    onClick={onOrderNow}
-                    className="vb-btn-primary px-6 py-3 min-h-[44px] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <span>Start Your Order</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  </button>
-                  <a
-                    href={`tel:+${BUSINESS_INFO.primaryPhoneRaw}`}
-                    className="vb-btn-outline px-5 py-3 min-h-[44px] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] whitespace-nowrap shrink-0"
-                  >
-                    <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span className="font-mono tabular-nums">{BUSINESS_INFO.primaryPhoneDisplay}</span>
-                  </a>
-                </div>
+                <h2 className="font-display text-[clamp(1.65rem,3.6vw,2.65rem)] font-bold text-white tracking-tight leading-tight">
+                  How Ordering Works
+                </h2>
+                <p className="mt-2.5 text-sm sm:text-base text-[var(--brand-cream)]/80 leading-relaxed">
+                  From selecting your cuts to doorstep delivery across Kenya, every order is personally confirmed by phone before cutting begins.
+                </p>
               </div>
-            </ScrollReveal>
 
-          <ol className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {PROCESS_STEPS.map((item, idx) => (
-              <ScrollReveal key={item.step} delayMs={idx * 80}>
-                <li className="vb-card rounded-2xl p-6 sm:p-7 h-full flex flex-col">
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono tabular-nums text-sm font-bold text-[var(--brand-red-ink)]">
-                      {item.step}
-                    </span>
-                    <span className="h-px flex-1 bg-[var(--border-subtle)]" aria-hidden="true" />
-                  </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={onOrderNow}
+                  className="vb-btn-primary px-6 py-3 min-h-[46px] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Start Your Order</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+                <a
+                  href={`tel:+${BUSINESS_INFO.primaryPhoneRaw}`}
+                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[46px] rounded-full border border-[var(--brand-gold)]/65 bg-white/[0.04] hover:bg-[var(--brand-primary)] text-[var(--brand-cream)] hover:text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Phone className="w-4 h-4 text-[var(--brand-gold-light)] shrink-0" aria-hidden="true" />
+                  <span className="font-mono tabular-nums">{BUSINESS_INFO.primaryPhoneDisplay}</span>
+                </a>
+              </div>
+            </div>
+          </ScrollReveal>
 
-                  <h3 className="mt-5 font-display text-2xl font-bold text-[var(--text-primary)]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-3 text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed">
-                    {item.description}
-                  </p>
-                </li>
-              </ScrollReveal>
-            ))}
+          <ol className="relative mt-10 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7">
+            {/* Desktop Connecting Gold Track */}
+            <div
+              aria-hidden="true"
+              className="hidden md:block absolute top-11 left-[16%] right-[16%] h-px bg-gradient-to-r from-[var(--brand-gold)]/20 via-[var(--brand-gold)]/65 to-[var(--brand-gold)]/20 pointer-events-none"
+            />
+
+            {PROCESS_STEPS.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <ScrollReveal key={item.step} delayMs={idx * 85}>
+                  <li className="relative vb-dark-glass-card rounded-2xl p-6 sm:p-7 h-full flex flex-col hover:border-[var(--brand-gold)]/55 transition-colors duration-200">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[var(--brand-primary)]/70 border border-[var(--brand-gold)]/50 text-[var(--brand-gold-light)] shadow-md">
+                        <Icon className="w-5 h-5" aria-hidden="true" />
+                      </span>
+                      <span className="font-mono tabular-nums text-xs font-bold px-3 py-1 rounded-full bg-white/[0.06] border border-[var(--brand-gold)]/35 text-[var(--brand-gold-light)]">
+                        STEP {item.step}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-5 font-display text-xl sm:text-2xl font-bold text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2.5 text-sm text-[var(--brand-cream)]/78 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </li>
+                </ScrollReveal>
+              );
+            })}
           </ol>
         </div>
+
+        <div aria-hidden="true" className="vb-gold-hairline" />
       </section>
     </>
   );

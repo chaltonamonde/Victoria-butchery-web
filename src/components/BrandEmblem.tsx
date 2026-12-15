@@ -62,9 +62,8 @@ export function BrandEmblem({
 
   return (
     <span
-      className={`relative inline-flex items-center justify-center shrink-0 rounded-full ${
-        fadeIn ? 'hero-emblem-fade' : ''
-      } ${className}`}
+      className={`relative inline-flex items-center justify-center shrink-0 rounded-full ${fadeIn ? 'hero-emblem-fade' : ''
+        } ${className}`}
     >
       {glow && (
         <span

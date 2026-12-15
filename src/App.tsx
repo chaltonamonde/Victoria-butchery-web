@@ -20,6 +20,7 @@ import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { TickerStrip } from './components/TickerStrip';
 import { Toast } from './components/Toast';
 import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
+import { resolveDisplayProducts } from './data/fallbackCatalog';
 import { formatKg, getVisibleProducts } from './lib/butcheryLogic';
 import { useButcheryStore } from './store/useButcheryStore';
 import type { CheckoutFormInput, ClientType, Order, Product } from './types';
@@ -62,7 +63,10 @@ export function App() {
   } = useButcheryStore();
 
   const [route, setRoute] = useState<'store' | 'products' | 'admin'>(getRouteFromPath);
-  const [orderPanelProduct, setOrderPanelProduct] = useState<Product | null>(null);
+  const [orderPanelSelection, setOrderPanelSelection] = useState<{
+    product: Product;
+    initialCut?: string;
+  } | null>(null);
   const [clientOrderType, setClientOrderType] = useState<ClientType | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [activeSlipOrder, setActiveSlipOrder] = useState<Order | null>(null);
@@ -70,6 +74,14 @@ export function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   const visibleProducts = useMemo(() => getVisibleProducts(products), [products]);
+  const displayProducts = useMemo(
+    () => resolveDisplayProducts(visibleProducts, products.length),
+    [visibleProducts, products.length]
+  );
+
+  const openOrderPanel = useCallback((product: Product, initialCut?: string) => {
+    setOrderPanelSelection({ product, initialCut });
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -190,13 +202,13 @@ export function App() {
             onOpenCart={() => setCartOpen(true)}
           />
 
-          <main className="flex-1 pb-16 sm:pb-0">
+          <main className="flex-1 pb-16 sm:pb-0 animate-route-enter">
             <ProductsPage
-              products={visibleProducts}
+              products={displayProducts}
               loading={productsLoading}
               error={productsError}
               cartCount={cart.length}
-              onOpenOrderPanel={(product) => setOrderPanelProduct(product)}
+              onOpenOrderPanel={openOrderPanel}
               onOpenCart={() => setCartOpen(true)}
               onNavigate={navigate}
             />
@@ -212,9 +224,10 @@ export function App() {
           <LiveChatWidget />
 
           <OrderCategoryPanel
-            product={orderPanelProduct}
+            product={orderPanelSelection?.product ?? null}
+            initialCut={orderPanelSelection?.initialCut}
             cart={cart}
-            onClose={() => setOrderPanelProduct(null)}
+            onClose={() => setOrderPanelSelection(null)}
             onAddToCart={handleAddToCart}
           />
 
@@ -259,13 +272,13 @@ export function App() {
           onOpenCart={() => setCartOpen(true)}
         />
 
-        <main className="flex-1 pb-16 sm:pb-0">
+        <main className="flex-1 pb-16 sm:pb-0 animate-route-enter">
           <HeroSection onOrderNow={() => navigate('products')} />
           <TickerStrip />
           <ProductsTeaser
-            products={visibleProducts}
+            products={displayProducts}
             onViewAllProducts={() => navigate('products')}
-            onOpenOrderPanel={(product) => setOrderPanelProduct(product)}
+            onOpenOrderPanel={openOrderPanel}
           />
           <AboutSection />
           <WhoWeServeAndProcess
@@ -284,9 +297,10 @@ export function App() {
         <LiveChatWidget />
 
         <OrderCategoryPanel
-          product={orderPanelProduct}
+          product={orderPanelSelection?.product ?? null}
+          initialCut={orderPanelSelection?.initialCut}
           cart={cart}
-          onClose={() => setOrderPanelProduct(null)}
+          onClose={() => setOrderPanelSelection(null)}
           onAddToCart={handleAddToCart}
         />
 

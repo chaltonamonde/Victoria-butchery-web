@@ -2,16 +2,18 @@ import { BUSINESS_INFO } from '../lib/butcheryLogic';
 import { BrandEmblem } from './BrandEmblem';
 
 interface FooterProps {
-  onNavigate: (route: 'store' | 'admin', sectionId?: string) => void;
+  onNavigate: (route: 'store' | 'products' | 'admin', sectionId?: string) => void;
 }
 
 export function Footer({ onNavigate }: FooterProps) {
   return (
     <footer
       id="contact"
-      className="scroll-mt-20 bg-[var(--chrome-dark)] text-[var(--brand-cream)] border-t border-[var(--brand-gold)]/35 transition-colors duration-200"
+      className="scroll-mt-20 relative bg-[#161212] text-[var(--brand-cream)] transition-colors duration-200"
     >
-      <div className="w-full site-container py-10 sm:py-12">
+      <div aria-hidden="true" className="vb-gold-hairline" />
+
+      <div className="w-full site-container py-12 sm:py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[var(--brand-gold)]/20">
           <div className="md:col-span-5 space-y-3.5">
             <div className="flex items-center gap-3.5">
@@ -25,8 +27,8 @@ export function Footer({ onNavigate }: FooterProps) {
                 </p>
               </div>
             </div>
-            <p className="text-xs text-[var(--brand-cream)]/75 leading-relaxed max-w-sm">
-              Fresh beef, goat, chicken, and pork cut to your exact weight and delivered across Kenya.
+            <p className="text-xs sm:text-[13px] text-[var(--brand-cream)]/75 leading-relaxed max-w-sm">
+              Fresh beef, goat, chicken, and pork trimmed to your exact kilogram weight in our chilled butchery and delivered across Kenya.
             </p>
           </div>
 
@@ -76,34 +78,34 @@ export function Footer({ onNavigate }: FooterProps) {
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
               Quick Links
             </p>
-            <ul className="space-y-1.5 text-[var(--brand-cream)]/85">
+            <ul className="space-y-2 text-[var(--brand-cream)]/85">
               <li>
                 <a
-                  href="#products"
+                  href="/products"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('store', 'products');
+                    onNavigate('products');
                   }}
                   className="hover:text-[var(--brand-gold-light)] hover:underline decoration-[var(--brand-gold)]"
                 >
-                  Products
+                  Fresh Cuts Catalog
                 </a>
               </li>
               <li>
                 <a
-                  href="#about"
+                  href="/#about"
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('store', 'about');
                   }}
                   className="hover:text-[var(--brand-gold-light)] hover:underline decoration-[var(--brand-gold)]"
                 >
-                  About Us
+                  About Our Shop
                 </a>
               </li>
               <li>
                 <a
-                  href="#who-we-serve"
+                  href="/#who-we-serve"
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('store', 'who-we-serve');
@@ -115,7 +117,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="#how-it-works"
+                  href="/#how-it-works"
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('store', 'how-it-works');
@@ -123,6 +125,18 @@ export function Footer({ onNavigate }: FooterProps) {
                   className="hover:text-[var(--brand-gold-light)] hover:underline decoration-[var(--brand-gold)]"
                 >
                   How It Works
+                </a>
+              </li>
+              <li className="pt-1">
+                <a
+                  href="/admin"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('admin');
+                  }}
+                  className="text-xs text-[var(--brand-cream)]/55 hover:text-[var(--brand-gold-light)] transition-colors"
+                >
+                  Staff Portal
                 </a>
               </li>
             </ul>

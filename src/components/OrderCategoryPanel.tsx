@@ -10,6 +10,7 @@ import type { CartItem, Product } from '../types';
 
 interface OrderCategoryPanelProps {
   product: Product | null;
+  initialCut?: string;
   cart: CartItem[];
   onClose: () => void;
   onAddToCart: (product: Product, cut: string, weightKg: number, prepNotes: string) => void;
@@ -17,6 +18,7 @@ interface OrderCategoryPanelProps {
 
 export function OrderCategoryPanel({
   product,
+  initialCut,
   cart,
   onClose,
   onAddToCart,
@@ -27,10 +29,14 @@ export function OrderCategoryPanel({
 
   useEffect(() => {
     if (!product) return;
-    setSelectedCut(product.cuts[0] ?? '');
+    const matchedCut =
+      initialCut && product.cuts.includes(initialCut)
+        ? initialCut
+        : product.cuts[0] ?? '';
+    setSelectedCut(matchedCut);
     setWeightInput('1');
     setPrepNotes('');
-  }, [product]);
+  }, [product, initialCut]);
 
   useEffect(() => {
     if (!product) return;

@@ -106,7 +106,9 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  h1, h2, .font-display {
+  h1,
+  h2,
+  .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
   }
@@ -116,7 +118,11 @@
   }
 
   /* Accessible tap targets for all clickable controls */
-  button, a, input, select, textarea {
+  button,
+  a,
+  input,
+  select,
+  textarea {
     touch-action: manipulation;
   }
 }
@@ -234,7 +240,101 @@
 
 /* Full-viewport hero height accounting for the sticky top header */
 .hero-fullscreen {
-  min-height: calc(100vh - var(--header-h, 81px));
+  min-height: calc(100vh - var(--header-h, 57px));
+}
+
+/* Alternating Dark Luxury Showcase Stage + Animated Gold Hairline Dividers */
+.vb-dark-stage {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(109, 16, 32, 0.24), transparent 46%),
+    radial-gradient(circle at 86% 82%, rgba(201, 162, 75, 0.10), transparent 48%),
+    linear-gradient(180deg, #161212 0%, #1C1617 50%, #161212 100%);
+  color: #F7EFD9;
+}
+
+.vb-dark-glass-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 1px solid rgba(201, 162, 75, 0.26);
+  box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(10px);
+}
+
+.vb-gold-hairline {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 162, 75, 0.18) 18%,
+    rgba(227, 199, 122, 0.78) 50%,
+    rgba(201, 162, 75, 0.18) 82%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: hairlineSweep 7s ease-in-out infinite;
+}
+
+@keyframes hairlineSweep {
+  0%, 100% {
+    background-position: 0% 50%;
+    opacity: 0.75;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 1;
+  }
+}
+
+@keyframes liveSlideZoom {
+  0% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+@keyframes progressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes scrollCueFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes routeFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-live-slide-zoom {
+  animation: liveSlideZoom 6.5s ease-out forwards;
+}
+
+.animate-scroll-cue {
+  animation: scrollCueFloat 2.4s ease-in-out infinite;
+}
+
+.animate-route-enter {
+  animation: routeFadeIn 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Unified 1280px max-width container with fluid side padding for ultrawide and zoom resilience */
@@ -294,6 +394,7 @@
     opacity: 0;
     transform: translate3d(0, 5px, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -305,6 +406,7 @@
     opacity: 0;
     transform: translate3d(0, 10px, 0) scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
@@ -312,10 +414,13 @@
 }
 
 @keyframes goldShimmer {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.35;
     transform: scale(1);
   }
+
   50% {
     opacity: 0.85;
     transform: scale(1.06);
@@ -326,9 +431,11 @@
   0% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.08);
   }
+
   100% {
     transform: scale(1);
   }
@@ -338,6 +445,7 @@
   0% {
     transform: translateX(0%);
   }
+
   100% {
     transform: translateX(-33.333%);
   }
@@ -367,13 +475,17 @@
   html {
     scroll-behavior: auto;
   }
+
   .scroll-reveal,
   .scroll-reveal.is-visible {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
   }
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -381,13 +493,17 @@
 }
 
 @media print {
-  html, body {
+
+  html,
+  body {
     background: #FFFFFF !important;
     color: var(--chrome-dark) !important;
   }
+
   body * {
     visibility: hidden;
   }
+
   #printable-order-slip,
   #printable-order-slip * {
     visibility: visible;
@@ -395,6 +511,7 @@
     background: #FFFFFF !important;
     border-color: var(--brand-gold) !important;
   }
+
   #printable-order-slip {
     position: absolute;
     inset: 0;
@@ -404,6 +521,7 @@
     box-shadow: none;
     border: none;
   }
+
   .no-print {
     display: none !important;
   }

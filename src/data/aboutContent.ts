@@ -49,31 +49,31 @@ export interface AboutSectionContent {
  * Update the text, image paths, alt descriptions, or optional YouTube link below at any time.
  */
 export const ABOUT_SECTION_CONTENT: AboutSectionContent = {
-  eyebrow: 'About Us',
-  heading: 'About Victoria Butcheries Limited',
+  eyebrow: 'Our Craft & Facility',
+  heading: 'Inside Victoria Butcheries Limited',
   intro:
-    'Welcome to Victoria Butcheries Limited. We prepare fresh beef, goat, chicken, and pork cuts to your exact kilogram weight in a clean, temperature-controlled shop environment for both everyday home cooking and business supply. Replace this short placeholder paragraph anytime with your own story.',
+    'Built around strict cold-chain hygiene and honest weight precision, Victoria Butcheries Limited prepares fresh beef, goat, chicken, and pork to order. From our enclosed white-tiled cutting room and chilled glass display counters to our dedicated dispatch fleet, every cut is hand-trimmed, digitally weighed, and confirmed with you by phone before leaving our shop.',
   highlights: [
     {
       id: 'fresh-cuts',
       icon: 'cuts',
-      title: 'Fresh cuts',
+      title: 'Bespoke butcher cuts',
       description:
-        'Trimmed and portioned to order by weight, with custom cut and preparation notes.',
+        'Hand-trimmed and portioned from 0.25 kg upward to match your exact stew, choma, roast, or mince notes.',
     },
     {
       id: 'clean-preparation',
       icon: 'hygiene',
-      title: 'Clean preparation',
+      title: 'Cold-chain hygiene',
       description:
-        'Tiled preparation room, stainless steel worktables, and chilled glass display counters.',
+        'Enclosed white-tiled preparation room, stainless steel worktables, and chilled glass display cabinets.',
     },
     {
       id: 'reliable-delivery',
       icon: 'delivery',
-      title: 'Reliable delivery',
+      title: 'Coordinated fleet dispatch',
       description:
-        'Phone-confirmed orders packed neatly and dispatched to homes, hotels, and retail outlets.',
+        'Phone-confirmed orders packed cleanly and delivered reliably to homes, hotel kitchens, and retail counters.',
     },
   ],
   gallery: [
