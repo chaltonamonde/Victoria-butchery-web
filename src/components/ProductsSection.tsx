@@ -115,11 +115,10 @@ export function ProductsSection({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveFilter(tab)}
-                    className={`min-h-[44px] px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] ${
-                      isActive
-                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)] shadow-sm'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)] hover:text-[var(--brand-accent-ink)]'
-                    }`}
+                    className={`min-h-[44px] px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] ${isActive
+                      ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)] shadow-sm'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)] hover:text-[var(--brand-accent-ink)]'
+                      }`}
                   >
                     {tab}
                   </button>
@@ -155,7 +154,7 @@ export function ProductsSection({
             const canOrder = product.cuts.length > 0;
             const fallbackImage =
               SITE_IMAGES.categories[
-                category.toLowerCase() as keyof typeof SITE_IMAGES.categories
+              category.toLowerCase() as keyof typeof SITE_IMAGES.categories
               ];
 
             return (

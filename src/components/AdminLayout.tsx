@@ -183,7 +183,7 @@ export function AdminLayout({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <ThemeToggleButton testId="admin-mobile-theme-toggle" />
+            <ThemeToggleButton testId="admin-mobile-theme-toggle" variant="chrome" />
             <button
               type="button"
               onClick={onBackToStore}

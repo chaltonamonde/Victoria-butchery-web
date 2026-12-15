@@ -220,11 +220,10 @@ export function OrderDetailSlideOut({
                 {order.orderNumber}
               </h2>
               <span
-                className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                  order.clientType === 'Hotel'
-                    ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/60'
-                    : 'bg-white/15 text-white'
-                }`}
+                className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${order.clientType === 'Hotel'
+                  ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/60'
+                  : 'bg-white/15 text-white'
+                  }`}
               >
                 {order.clientType}
               </span>
@@ -308,11 +307,10 @@ export function OrderDetailSlideOut({
                     disabled={updatingStatus}
                     onClick={() => void handleStatusChange(statusOption)}
                     data-testid={`status-button-${statusOption.toLowerCase()}`}
-                    className={`min-h-[38px] px-2 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                      isSelected
-                        ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-[var(--text-primary)]/35`
-                        : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                    }`}
+                    className={`min-h-[38px] px-2 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${isSelected
+                      ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-[var(--text-primary)]/35`
+                      : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                      }`}
                   >
                     {statusOption}
                   </button>

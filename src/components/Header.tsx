@@ -39,15 +39,35 @@ export function Header({
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [badgeBounced, setBadgeBounced] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const prevCartCountRef = useRef(cartCount);
   const lastScrollYRef = useRef(0);
 
   useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+
+    const syncHeaderHeight = () => {
+      if (window.scrollY <= 20) {
+        document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`);
+      }
+    };
+
+    syncHeaderHeight();
+    const ro = new ResizeObserver(syncHeaderHeight);
+    ro.observe(el);
+    window.addEventListener('resize', syncHeaderHeight, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', syncHeaderHeight);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      setIsScrolled(currentScrollY > 20);
+      setIsScrolled(currentScrollY > 16);
 
-      // Mobile hide on scroll down, return on scroll up
       if (window.innerWidth < 1024) {
         if (currentScrollY > lastScrollYRef.current && currentScrollY > 90) {
           setHiddenOnScroll(true);
@@ -68,7 +88,7 @@ export function Header({
   useEffect(() => {
     if (cartCount > prevCartCountRef.current) {
       setBadgeBounced(true);
-      const timer = setTimeout(() => setBadgeBounced(false), 700);
+      const timer = setTimeout(() => setBadgeBounced(false), 450);
       return () => clearTimeout(timer);
     }
     prevCartCountRef.current = cartCount;
@@ -94,7 +114,7 @@ export function Header({
         }
       },
       {
-        rootMargin: '-80px 0px -40% 0px',
+        rootMargin: '-72px 0px -40% 0px',
         threshold: [0.1, 0.3, 0.6],
       }
     );
@@ -123,52 +143,48 @@ export function Header({
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 animate-in slide-in-from-top-4 fade-in duration-600 ${
+        ref={headerRef}
+        className={`sticky top-0 z-40 w-full transition-all duration-200 ${
           hiddenOnScroll ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
         } ${
           isScrolled
-            ? 'bg-gradient-to-b from-[#1c1617]/98 to-[#161212]/98 backdrop-blur-md border-b border-[var(--brand-gold)] shadow-[0_12px_36px_-8px_rgba(0,0,0,0.72),0_4px_25px_-5px_rgba(201,162,75,0.32)] py-2 sm:py-2.5'
-            : 'bg-gradient-to-b from-[#1c1617] to-[#161212] border-b border-[var(--brand-gold)] shadow-[0_6px_25px_-5px_rgba(201,162,75,0.22)] py-3 sm:py-3.5'
+            ? 'bg-[#161212]/95 backdrop-blur-md border-b border-[var(--brand-gold)]/30 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.75)]'
+            : 'bg-[#161212] border-b border-white/10'
         }`}
       >
-        <div className="w-full px-4 sm:px-6 flex items-center justify-between gap-3">
-          {/* Left: Taller Logo Emblem (60-68px) + Victoria Butcheries Limited Text */}
-          <div className="flex items-center min-w-0 shrink-0">
-            <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick(undefined);
-              }}
-              aria-label="Victoria Butcheries Limited — Home"
-              className="group flex items-center gap-3 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] rounded-full py-1 pr-2"
-            >
-              <BrandEmblem variant="header" shimmer />
-              <div className="min-w-0 leading-tight">
-                <span className="block font-display text-base sm:text-lg xl:text-xl font-bold tracking-tight text-[var(--brand-cream)] group-hover:text-[var(--brand-gold-light)] transition-colors duration-200 whitespace-nowrap">
-                  {BUSINESS_INFO.shortName}
-                </span>
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-gold)]">
-                  Limited
-                </span>
-              </div>
-            </a>
-          </div>
+        <div className="site-container h-14 sm:h-16 flex items-center justify-between gap-4">
+          {/* Left: Compact Brand Emblem + Wordmark */}
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick(undefined);
+            }}
+            aria-label="Victoria Butcheries Limited — Home"
+            className="group flex items-center gap-2.5 min-w-0 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] rounded-lg py-1"
+          >
+            <BrandEmblem variant="header" />
+            <div className="min-w-0 leading-none">
+              <span className="block font-display text-[15px] sm:text-[17px] font-semibold tracking-tight text-[var(--brand-cream)] group-hover:text-white transition-colors duration-150 whitespace-nowrap">
+                {BUSINESS_INFO.shortName}
+              </span>
+              <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.22em] text-[var(--brand-gold)]/85">
+                Limited
+              </span>
+            </div>
+          </a>
 
-          {/* Thin Vertical Gold Divider 1 (Desktop) */}
-          <div
-            aria-hidden="true"
-            className="hidden lg:block w-[1px] h-8 bg-[var(--brand-gold)]/40 shrink-0 mx-2"
-          />
-
-          {/* Center Navigation Links (Desktop): Products, About, Who We Serve, How It Works, Contact */}
+          {/* Center: Clean Editorial Navigation Links */}
           {currentRoute !== 'admin' && (
             <nav
               aria-label="Primary Navigation"
-              className="hidden lg:flex items-center gap-2 xl:gap-3 text-base font-medium tracking-[0.02em] text-[var(--brand-cream)]"
+              className="hidden lg:flex items-center gap-1 xl:gap-2"
             >
               {NAV_LINKS.map((link) => {
-                const isActive = currentRoute === 'products' ? link.id === 'products' : activeSection === link.id;
+                const isActive =
+                  currentRoute === 'products'
+                    ? link.id === 'products'
+                    : activeSection === link.id;
                 return (
                   <a
                     key={link.id}
@@ -177,19 +193,19 @@ export function Header({
                       e.preventDefault();
                       handleNavClick(link.id);
                     }}
-                    className={`relative px-4 py-2 rounded-full transition-all duration-200 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] hover:-translate-y-0.5 ${
+                    className={`relative px-3.5 py-2 text-[13.5px] font-medium tracking-[0.01em] transition-colors duration-150 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] rounded-md ${
                       isActive
-                        ? 'bg-[var(--brand-gold)]/15 border border-[var(--brand-gold)] text-[var(--brand-gold-light)] font-semibold shadow-xs'
-                        : 'border border-transparent hover:border-[var(--brand-gold)]/60 hover:bg-[var(--brand-gold)]/10 text-[var(--brand-cream)]/90 hover:text-[var(--brand-gold-light)]'
+                        ? 'text-[var(--brand-gold-light)]'
+                        : 'text-[var(--brand-cream)]/78 hover:text-white'
                     }`}
                   >
                     <span>{link.label}</span>
                     <span
                       aria-hidden="true"
-                      className={`absolute bottom-1 left-1/2 -translate-x-1/2 h-[1.5px] bg-[var(--brand-gold-light)] transition-all duration-200 ${
+                      className={`absolute bottom-0.5 left-3.5 right-3.5 h-[1.5px] rounded-full bg-[var(--brand-gold)] transition-transform duration-200 origin-center ${
                         isActive
-                          ? 'w-3/5 opacity-100'
-                          : 'w-0 opacity-0 group-hover:w-3/5 group-hover:opacity-100'
+                          ? 'scale-x-100'
+                          : 'scale-x-0 group-hover:scale-x-100'
                       }`}
                     />
                   </a>
@@ -198,57 +214,38 @@ export function Header({
             </nav>
           )}
 
-          {/* Thin Vertical Gold Divider 2 (Desktop) */}
-          {currentRoute !== 'admin' && (
-            <div
-              aria-hidden="true"
-              className="hidden lg:block w-[1px] h-8 bg-[var(--brand-gold)]/40 shrink-0 mx-2"
-            />
-          )}
+          {/* Right: Utility Controls */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <ThemeToggleButton testId="header-theme-toggle" variant="chrome" />
 
-          {/* Right: Light/Dark Toggle & Rounded Outlined Cart Button & Mobile Hamburger */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {/* Light / Dark Mode Toggle */}
-            <ThemeToggleButton testId="header-theme-toggle" />
-
-            {/* Cart Button: Rounded Outlined Button with Gold Border & Badge */}
-            {currentRoute === 'store' ? (
+            {currentRoute !== 'admin' ? (
               <button
                 type="button"
                 onClick={onOpenCart}
                 aria-label={`Open order cart (${cartCount} items)`}
                 data-testid="header-cart-button"
-                className={`relative inline-flex items-center gap-2.5 px-4 sm:px-5 py-2.5 rounded-full border border-[var(--brand-gold)] bg-transparent hover:bg-[var(--brand-primary)] text-[var(--brand-cream)] hover:text-white font-semibold text-xs sm:text-sm transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] shadow-xs whitespace-nowrap shrink-0 ${
-                  badgeBounced ? 'ring-2 ring-[var(--brand-gold-light)] scale-105' : ''
-                }`}
+                className={`inline-flex items-center gap-2 h-9 px-3.5 sm:px-4 rounded-full border text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] whitespace-nowrap shrink-0 ${
+                  cartCount > 0
+                    ? 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] border-[var(--brand-gold)]/80 text-white shadow-sm'
+                    : 'bg-white/[0.04] hover:bg-white/[0.09] border-[var(--brand-gold)]/45 hover:border-[var(--brand-gold)] text-[var(--brand-cream)] hover:text-white'
+                } ${badgeBounced ? 'scale-105' : ''}`}
               >
-                <div className="relative">
-                  <ShoppingBag className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[var(--brand-gold-light)] shrink-0" aria-hidden="true" />
-                  {cartCount > 0 && (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="absolute -inset-1 rounded-full bg-[var(--brand-gold)] opacity-75 animate-ping pointer-events-none"
-                      />
-                      <span
-                        className={`absolute -top-2 -right-2.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[var(--brand-primary)] text-white border border-[var(--brand-gold-light)] text-[10px] font-mono font-bold inline-flex items-center justify-center shadow-md transition-transform ${
-                          badgeBounced ? 'scale-125' : 'scale-100'
-                        }`}
-                      >
-                        {cartCount}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <span>
-                  {cartCount > 0 ? `Cart (${cartCount})` : 'Cart'}
-                </span>
+                <ShoppingBag
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--brand-gold-light)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span>Cart</span>
+                {cartCount > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-black/35 text-[var(--brand-gold-light)] text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => navigateStoreFromAdmin()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[var(--brand-gold)] bg-[var(--brand-primary)] text-white font-semibold text-xs sm:text-sm whitespace-nowrap cursor-pointer hover:bg-[var(--brand-primary-hover)] transition-colors shrink-0"
+                onClick={() => onNavigate('store', 'top')}
+                className="inline-flex items-center gap-2 h-9 px-4 rounded-full border border-[var(--brand-gold)]/60 bg-[var(--brand-primary)] text-white font-semibold text-xs sm:text-[13px] whitespace-nowrap cursor-pointer hover:bg-[var(--brand-primary-hover)] transition-colors shrink-0"
               >
                 <span>Storefront</span>
               </button>
@@ -260,15 +257,15 @@ export function Header({
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open mobile menu"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-[var(--brand-gold)]/60 bg-transparent text-[var(--brand-cream)] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)] cursor-pointer shrink-0"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-white/[0.04] text-[var(--brand-cream)] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)] cursor-pointer shrink-0 transition-colors"
             >
-              <Menu className="w-5 h-5 text-[var(--brand-gold-light)]" aria-hidden="true" />
+              <Menu className="w-4 h-4 text-[var(--brand-gold-light)]" aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Full-Height Slide-In Panel */}
+      {/* Mobile Slide-In Navigation Drawer */}
       {mobileMenuOpen && (
         <div
           role="dialog"
@@ -282,11 +279,11 @@ export function Header({
             aria-hidden="true"
           />
 
-          <div className="relative w-full max-w-xs bg-gradient-to-b from-[#1c1617] to-[#161212] text-[var(--brand-cream)] h-full shadow-2xl flex flex-col justify-between border-l border-[var(--brand-gold)] z-10 animate-in slide-in-from-right duration-250">
-            <div className="p-5 border-b border-[var(--brand-gold)]/30 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <BrandEmblem variant="compact" shimmer />
-                <span className="font-display text-base font-bold text-[var(--brand-cream)] truncate">
+          <div className="relative w-full max-w-xs bg-[#161212] text-[var(--brand-cream)] h-full shadow-2xl flex flex-col justify-between border-l border-white/10 z-10 animate-in slide-in-from-right duration-200">
+            <div className="h-14 px-4 border-b border-white/10 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BrandEmblem variant="header" />
+                <span className="font-display text-sm font-semibold text-[var(--brand-cream)] truncate">
                   {BUSINESS_INFO.shortName}
                 </span>
               </div>
@@ -294,18 +291,21 @@ export function Header({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="w-10 h-10 rounded-full border border-[var(--brand-gold)]/40 text-[var(--brand-cream)] hover:text-white hover:bg-white/10 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)]"
+                className="w-9 h-9 rounded-full border border-white/15 text-[var(--brand-cream)]/80 hover:text-white hover:bg-white/10 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)]"
               >
-                <X className="w-5 h-5" aria-hidden="true" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-6 space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--brand-gold-light)] px-3 mb-1">
-                Store Navigation
+            <div className="flex-1 overflow-y-auto px-3 py-5 space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold)]/80 px-3 mb-2">
+                Navigation
               </p>
               {NAV_LINKS.map((link) => {
-                const isActive = activeSection === link.id;
+                const isActive =
+                  currentRoute === 'products'
+                    ? link.id === 'products'
+                    : activeSection === link.id;
                 return (
                   <a
                     key={link.id}
@@ -314,10 +314,10 @@ export function Header({
                       e.preventDefault();
                       handleNavClick(link.id);
                     }}
-                    className={`block px-5 py-3.5 rounded-full text-base font-medium transition-colors duration-200 ${
+                    className={`block px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
                       isActive
-                        ? 'bg-[var(--brand-gold)]/20 border border-[var(--brand-gold)] text-[var(--brand-gold-light)] font-semibold'
-                        : 'text-[var(--brand-cream)]/90 hover:bg-white/10 hover:text-[var(--brand-gold-light)] border border-transparent'
+                        ? 'bg-white/[0.07] text-[var(--brand-gold-light)] font-semibold'
+                        : 'text-[var(--brand-cream)]/85 hover:bg-white/[0.05] hover:text-white'
                     }`}
                   >
                     {link.label}
@@ -325,27 +325,27 @@ export function Header({
                 );
               })}
 
-              <div className="pt-4 mt-4 border-t border-[var(--brand-gold)]/30">
+              <div className="pt-4 mt-4 border-t border-white/10">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     onNavigate('admin');
                   }}
-                  className="w-full text-left px-5 py-3 rounded-full text-xs font-semibold text-[var(--brand-cream)]/80 hover:bg-white/10 hover:text-[var(--brand-gold-light)] flex items-center justify-between cursor-pointer border border-[var(--brand-gold)]/30"
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium text-[var(--brand-cream)]/70 hover:bg-white/[0.05] hover:text-[var(--brand-gold-light)] flex items-center justify-between cursor-pointer transition-colors"
                 >
                   <span>Admin Portal</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[var(--brand-gold)]" aria-hidden="true" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[var(--brand-gold)]/80" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <div className="p-4 border-t border-[var(--brand-gold)]/30 bg-[#161212] space-y-3">
+            <div className="p-4 border-t border-white/10 bg-black/25 space-y-2.5">
               <a
                 href={phoneHotline}
-                className="vb-btn-primary w-full min-h-[46px] px-4 py-2.5 text-xs sm:text-sm cursor-pointer"
+                className="vb-btn-primary w-full min-h-[42px] px-4 py-2 text-xs cursor-pointer"
               >
-                <Phone className="w-4 h-4 text-white" aria-hidden="true" />
+                <Phone className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                 <span>Call Us ({phoneDisplay})</span>
               </a>
 
@@ -353,9 +353,9 @@ export function Header({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-full bg-transparent text-[var(--brand-cream)] text-xs sm:text-sm font-semibold hover:bg-white/10 inline-flex items-center justify-center gap-2 border border-[var(--brand-gold)] transition-colors duration-200 cursor-pointer"
+                className="w-full min-h-[42px] px-4 py-2 rounded-full bg-white/[0.04] text-[var(--brand-cream)] text-xs font-semibold hover:bg-white/[0.09] inline-flex items-center justify-center gap-2 border border-white/15 transition-colors duration-150 cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4 text-[#25D366]" aria-hidden="true" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" aria-hidden="true" />
                 <span>WhatsApp Desk</span>
               </a>
             </div>
@@ -364,8 +364,4 @@ export function Header({
       )}
     </>
   );
-
-  function navigateStoreFromAdmin() {
-    onNavigate('store', 'top');
-  }
 }

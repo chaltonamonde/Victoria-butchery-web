@@ -149,7 +149,7 @@ export function ProductsPage({
       {/* Main Catalog Section */}
       <section className="flex-1 w-full site-container py-10 sm:py-14 space-y-10">
         {/* Sticky Filter Tabs & Search Bar */}
-        <div className="sticky top-[76px] sm:top-[84px] z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-md py-4 border-b border-[var(--border-subtle)] space-y-4 transition-colors duration-200">
+        <div className="sticky top-[var(--header-h,65px)] z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-md py-4 border-b border-[var(--border-subtle)] space-y-4 transition-colors duration-200">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             {/* Pill Filter Tabs */}
             <div

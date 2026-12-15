@@ -23,8 +23,8 @@ const VARIANT_CONFIG: Record<
   }
 > = {
   header: {
-    dimensions: 68,
-    frameClass: 'w-12 h-12 sm:w-[60px] sm:h-[60px] md:w-[68px] md:h-[68px] border-2',
+    dimensions: 40,
+    frameClass: 'w-9 h-9 sm:w-10 sm:h-10 border',
     paddingClass: 'p-0.5',
   },
   hero: {

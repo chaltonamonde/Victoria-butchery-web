@@ -141,20 +141,20 @@ function mapOrderDoc(id: string, d: Record<string, unknown>): Order {
     channel: (d.channel as Order['channel']) ?? 'whatsapp',
     items: Array.isArray(d.items)
       ? d.items.map((item, index) => {
-          const value = item as Record<string, unknown>;
-          const rawMeat = value.meat ?? value.category;
-          const category: MeatCategory =
-            rawMeat === 'Goat' || rawMeat === 'Chicken' || rawMeat === 'Pork'
-              ? rawMeat
-              : 'Beef';
-          return {
-            productId: String(value.productId ?? `${id}-${index}`),
-            productName: String(value.cut ?? value.productName ?? ''),
-            category,
-            weightKg: Number(value.kg ?? value.weightKg ?? 0),
-            prepNotes: String(value.prepNotes ?? ''),
-          };
-        })
+        const value = item as Record<string, unknown>;
+        const rawMeat = value.meat ?? value.category;
+        const category: MeatCategory =
+          rawMeat === 'Goat' || rawMeat === 'Chicken' || rawMeat === 'Pork'
+            ? rawMeat
+            : 'Beef';
+        return {
+          productId: String(value.productId ?? `${id}-${index}`),
+          productName: String(value.cut ?? value.productName ?? ''),
+          category,
+          weightKg: Number(value.kg ?? value.weightKg ?? 0),
+          prepNotes: String(value.prepNotes ?? ''),
+        };
+      })
       : [],
     orderNotes: String(d.notes ?? d.orderNotes ?? ''),
     internalNotes: String(d.internalNotes ?? ''),
@@ -601,13 +601,13 @@ export function useButcheryStore() {
         prev.map((o) =>
           o.id === orderId
             ? {
-                ...o,
-                status: updatedOrder.status,
-                deliveredAt: nextStatus === 'Delivered' ? new Date().toISOString() : o.deliveredAt,
-                updatedAt: new Date().toISOString(),
-                updatedByUid: firebaseUser.uid,
-                updatedByName,
-              }
+              ...o,
+              status: updatedOrder.status,
+              deliveredAt: nextStatus === 'Delivered' ? new Date().toISOString() : o.deliveredAt,
+              updatedAt: new Date().toISOString(),
+              updatedByUid: firebaseUser.uid,
+              updatedByName,
+            }
             : o
         )
       );
@@ -625,13 +625,13 @@ export function useButcheryStore() {
           prev.map((order) =>
             order.id === orderId
               ? {
-                  ...order,
-                  status: targetOrder.status,
-                  deliveredAt: targetOrder.deliveredAt ?? null,
-                  updatedAt: targetOrder.updatedAt,
-                  updatedByUid: targetOrder.updatedByUid,
-                  updatedByName: targetOrder.updatedByName,
-                }
+                ...order,
+                status: targetOrder.status,
+                deliveredAt: targetOrder.deliveredAt ?? null,
+                updatedAt: targetOrder.updatedAt,
+                updatedByUid: targetOrder.updatedByUid,
+                updatedByName: targetOrder.updatedByName,
+              }
               : order
           )
         );
@@ -766,12 +766,12 @@ export function useButcheryStore() {
         previous.map((order) =>
           order.id === orderId
             ? {
-                ...order,
-                internalNotes: cleanText,
-                updatedAt,
-                updatedByUid: firebaseUser.uid,
-                updatedByName,
-              }
+              ...order,
+              internalNotes: cleanText,
+              updatedAt,
+              updatedByUid: firebaseUser.uid,
+              updatedByName,
+            }
             : order
         )
       );
