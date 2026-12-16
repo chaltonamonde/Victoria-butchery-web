@@ -1,41 +1,97 @@
-import { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  calculateCartTotals,
   canOrderWeight,
   formatKg,
+  MAX_ORDER_LINE_ITEMS,
   PRESET_WEIGHTS_KG,
+  roundWeightKg,
 } from '../lib/butcheryLogic';
 import { SITE_IMAGES } from '../lib/images';
 import type { CartItem, Product } from '../types';
 
 interface OrderCategoryPanelProps {
   product: Product | null;
+  allProducts?: Product[];
   initialCut?: string;
   cart: CartItem[];
   onClose: () => void;
   onAddToCart: (product: Product, cut: string, weightKg: number, prepNotes: string) => void;
+  onUpdateCartWeight?: (cartItemId: string, weightKg: number) => void;
+  onRemoveCartItem?: (cartItemId: string) => void;
+  onProceedToCheckout?: () => void;
+}
+
+interface CutDraftConfig {
+  selected: boolean;
+  weightInput: string;
+  prepNotes: string;
+}
+
+function makeDraftKey(productId: string, cut: string): string {
+  return `${productId}::${cut}`;
 }
 
 export function OrderCategoryPanel({
   product,
+  allProducts,
   initialCut,
   cart,
   onClose,
   onAddToCart,
+  onUpdateCartWeight,
+  onRemoveCartItem,
+  onProceedToCheckout,
 }: OrderCategoryPanelProps) {
-  const [selectedCut, setSelectedCut] = useState<string>('');
-  const [weightInput, setWeightInput] = useState<string>('1');
-  const [prepNotes, setPrepNotes] = useState<string>('');
+  const catalog = useMemo(() => {
+    if (allProducts && allProducts.length > 0) return allProducts;
+    return product ? [product] : [];
+  }, [allProducts, product]);
 
+  const [activeProductId, setActiveProductId] = useState<string>('');
+  const [drafts, setDrafts] = useState<Record<string, CutDraftConfig>>({});
+  const [basketExpanded, setBasketExpanded] = useState(false);
+
+  // Custom cut adder for items not listed as preset chips
+  const [showCustomCut, setShowCustomCut] = useState(false);
+  const [customCutName, setCustomCutName] = useState('');
+  const [customWeightInput, setCustomWeightInput] = useState('1');
+  const [customPrepNotes, setCustomPrepNotes] = useState('');
+  const [customError, setCustomError] = useState<string | null>(null);
+
+  // Initialize active category and pre-check initialCut if user clicked a specific cut chip
   useEffect(() => {
     if (!product) return;
-    const matchedCut =
-      initialCut && product.cuts.includes(initialCut)
-        ? initialCut
-        : product.cuts[0] ?? '';
-    setSelectedCut(matchedCut);
-    setWeightInput('1');
-    setPrepNotes('');
+    setActiveProductId(product.id);
+    setDrafts({});
+    setShowCustomCut(false);
+    setCustomCutName('');
+    setCustomWeightInput('1');
+    setCustomPrepNotes('');
+    setCustomError(null);
+
+    if (initialCut && product.cuts.includes(initialCut)) {
+      const key = makeDraftKey(product.id, initialCut);
+      setDrafts({
+        [key]: {
+          selected: true,
+          weightInput: '1',
+          prepNotes: '',
+        },
+      });
+    }
   }, [product, initialCut]);
 
   useEffect(() => {
@@ -49,35 +105,167 @@ export function OrderCategoryPanel({
 
   if (!product) return null;
 
-  const inCartKg = selectedCut
-    ? cart
-        .filter((item) => item.productId === product.id && item.productName === selectedCut)
-        .reduce((sum, item) => sum + item.weightKg, 0)
-    : 0;
-
-  const parsedWeight = parseFloat(weightInput);
-  const validWeight =
-    Number.isFinite(parsedWeight) && parsedWeight > 0 ? parsedWeight : 0;
-
-  const orderCheck = selectedCut
-    ? canOrderWeight(validWeight)
-    : { allowed: false, reason: 'Please select a listed cut.' };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCut || !orderCheck.allowed) return;
-    onAddToCart(product, selectedCut, validWeight, prepNotes.trim());
-    onClose();
-  };
+  const activeProduct =
+    catalog.find((entry) => entry.id === activeProductId) ?? product;
 
   const fallbackImage =
     SITE_IMAGES.categories[
-      product.category.toLowerCase() as keyof typeof SITE_IMAGES.categories
+      activeProduct.category.toLowerCase() as keyof typeof SITE_IMAGES.categories
     ];
+
+  const getDraft = (prodId: string, cut: string): CutDraftConfig => {
+    return (
+      drafts[makeDraftKey(prodId, cut)] ?? {
+        selected: false,
+        weightInput: '1',
+        prepNotes: '',
+      }
+    );
+  };
+
+  const toggleCutSelection = (prodId: string, cut: string) => {
+    const key = makeDraftKey(prodId, cut);
+    setDrafts((prev) => {
+      const current = prev[key] ?? { selected: false, weightInput: '1', prepNotes: '' };
+      return {
+        ...prev,
+        [key]: {
+          ...current,
+          selected: !current.selected,
+        },
+      };
+    });
+  };
+
+  const updateCutWeight = (prodId: string, cut: string, nextWeight: string) => {
+    const key = makeDraftKey(prodId, cut);
+    setDrafts((prev) => {
+      const current = prev[key] ?? { selected: true, weightInput: '1', prepNotes: '' };
+      return {
+        ...prev,
+        [key]: {
+          ...current,
+          selected: true,
+          weightInput: nextWeight,
+        },
+      };
+    });
+  };
+
+  const updateCutNotes = (prodId: string, cut: string, nextNotes: string) => {
+    const key = makeDraftKey(prodId, cut);
+    setDrafts((prev) => {
+      const current = prev[key] ?? { selected: true, weightInput: '1', prepNotes: '' };
+      return {
+        ...prev,
+        [key]: {
+          ...current,
+          selected: true,
+          prepNotes: nextNotes,
+        },
+      };
+    });
+  };
+
+  // Collect all currently selected valid draft items across ALL categories
+  const selectedDraftEntries = catalog.flatMap((catProduct) =>
+    catProduct.cuts
+      .map((cut) => {
+        const draft = drafts[makeDraftKey(catProduct.id, cut)];
+        if (!draft?.selected) return null;
+        const parsed = parseFloat(draft.weightInput);
+        const weightKg = Number.isFinite(parsed) && parsed > 0 ? roundWeightKg(parsed) : 0;
+        const check = canOrderWeight(weightKg);
+        return {
+          product: catProduct,
+          cut,
+          weightKg,
+          prepNotes: draft.prepNotes.trim(),
+          valid: check.allowed,
+          reason: check.reason,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+  );
+
+  const validSelectedEntries = selectedDraftEntries.filter((entry) => entry.valid);
+  const hasInvalidSelected = selectedDraftEntries.some((entry) => !entry.valid);
+  const selectedTotalKg = roundWeightKg(
+    validSelectedEntries.reduce((sum, entry) => sum + entry.weightKg, 0)
+  );
+
+  const cartTotals = calculateCartTotals(cart);
+  const remainingSlots = Math.max(0, MAX_ORDER_LINE_ITEMS - cart.length);
+
+  const commitSelectedDraftsToCart = (): boolean => {
+    if (validSelectedEntries.length === 0 || hasInvalidSelected) return false;
+    const entriesToAdd = validSelectedEntries.slice(0, Math.max(1, remainingSlots));
+    for (const entry of entriesToAdd) {
+      onAddToCart(entry.product, entry.cut, entry.weightKg, entry.prepNotes);
+    }
+    // Clear selected checkboxes while keeping user inside the drawer if they want more
+    setDrafts({});
+    return true;
+  };
+
+  const handleAddSingleCutNow = (catProduct: Product, cut: string) => {
+    const draft = getDraft(catProduct.id, cut);
+    const parsed = parseFloat(draft.weightInput);
+    const weightKg = Number.isFinite(parsed) && parsed > 0 ? roundWeightKg(parsed) : 0;
+    if (!canOrderWeight(weightKg).allowed) return;
+    if (cart.length >= MAX_ORDER_LINE_ITEMS) return;
+
+    onAddToCart(catProduct, cut, weightKg, draft.prepNotes.trim());
+    const key = makeDraftKey(catProduct.id, cut);
+    setDrafts((prev) => ({
+      ...prev,
+      [key]: { selected: false, weightInput: '1', prepNotes: '' },
+    }));
+  };
+
+  const handleAddCustomCut = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = customCutName.trim();
+    if (cleanName.length < 2 || cleanName.length > 80) {
+      setCustomError('Enter a cut name between 2 and 80 characters.');
+      return;
+    }
+    const parsed = parseFloat(customWeightInput);
+    const weightKg = Number.isFinite(parsed) && parsed > 0 ? roundWeightKg(parsed) : 0;
+    const weightCheck = canOrderWeight(weightKg);
+    if (!weightCheck.allowed) {
+      setCustomError(weightCheck.reason ?? 'Enter a valid weight in kg.');
+      return;
+    }
+    if (cart.length >= MAX_ORDER_LINE_ITEMS) {
+      setCustomError(`Maximum ${MAX_ORDER_LINE_ITEMS} distinct items per order reached.`);
+      return;
+    }
+
+    onAddToCart(activeProduct, cleanName, weightKg, customPrepNotes.trim());
+    setCustomCutName('');
+    setCustomWeightInput('1');
+    setCustomPrepNotes('');
+    setCustomError(null);
+    setShowCustomCut(false);
+  };
+
+  const handleAddAndCheckout = () => {
+    if (validSelectedEntries.length > 0) {
+      if (hasInvalidSelected) return;
+      commitSelectedDraftsToCart();
+    }
+    if (onProceedToCheckout) {
+      onClose();
+      onProceedToCheckout();
+    } else {
+      onClose();
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-panel-title"
@@ -90,192 +278,537 @@ export function OrderCategoryPanel({
         className="flex-1 cursor-default"
       />
 
-      <div className="w-full max-w-lg bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl overflow-hidden border-l border-[var(--border-subtle)] transition-colors duration-200">
-        {/* Panel Header */}
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <img
-              src={product.imageUrl || fallbackImage}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-12 h-12 rounded-xl object-cover border border-[var(--border-subtle)] shrink-0"
-            />
-            <div className="min-w-0">
-              <p className="vb-eyebrow">Add to Order</p>
-              <h2
-                id="order-panel-title"
-                className="font-display text-xl font-bold text-[var(--text-primary)] truncate"
-              >
-                {product.category}
-              </h2>
+      <div className="w-full max-w-xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl overflow-hidden border-l border-[var(--border-subtle)] transition-colors duration-200">
+        {/* Panel Header + Multi-Category Switcher Tabs */}
+        <div className="border-b border-[var(--border-subtle)] bg-[#161212] text-[var(--brand-cream)]">
+          <div className="px-5 sm:px-6 pt-4 pb-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <img
+                src={activeProduct.imageUrl || fallbackImage}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-11 h-11 rounded-xl object-cover border border-[var(--brand-gold)]/45 shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
+                  Multi-Item Order Builder
+                </p>
+                <h2
+                  id="order-panel-title"
+                  className="font-display text-lg sm:text-xl font-bold text-white truncate"
+                >
+                  Select Your Fresh Cuts
+                </h2>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close order panel"
+              className="w-9 h-9 rounded-full inline-flex items-center justify-center text-white/75 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)] cursor-pointer shrink-0 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close order panel"
-            className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer shrink-0 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form
-          id="order-category-form"
-          onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto px-6 py-5 space-y-6"
-        >
-          {/* Step 1: Select Cut */}
-          <fieldset>
-            <legend className="text-xs font-semibold tracking-wide text-[var(--text-primary)] mb-2.5">
-              1. Choose your {product.category.toLowerCase()} cut
-            </legend>
-            <div className="space-y-2.5">
-              {product.cuts.map((cut) => {
-                const isSelected = selectedCut === cut;
-                return (
-                  <label
-                    key={cut}
-                    className={`block rounded-2xl border p-3.5 transition-colors ${
-                      isSelected
-                        ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] ring-1 ring-[var(--brand-gold)] cursor-pointer'
-                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <input
-                        type="radio"
-                        name="selected-cut"
-                        value={cut}
-                        checked={isSelected}
-                        onChange={() => setSelectedCut(cut)}
-                        className="mt-0.5 h-4 w-4 accent-[var(--brand-primary)] shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--text-primary)]">
-                            {cut}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
-                          {product.description}
-                        </p>
-                      </div>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          {/* Step 2: Quantity in kg */}
-          <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
-            <p className="text-xs font-semibold tracking-wide text-[var(--text-primary)]">
-              2. Quantity (kg)
-            </p>
-
+          {/* Switch Across Beef, Goat, Chicken, Pork Without Leaving the Drawer */}
+          {catalog.length > 1 && (
             <div
-              className="grid grid-cols-4 gap-2"
-              role="group"
-              aria-label={`Preset kilogram weights for ${product.category}`}
+              role="tablist"
+              aria-label="Switch meat category"
+              className="px-5 sm:px-6 pb-3 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {PRESET_WEIGHTS_KG.map((kg) => {
-                const isSelected = validWeight === kg;
-                const disabledPreset =
-                  !selectedCut ||
-                  !canOrderWeight(kg).allowed;
+              {catalog.map((catProd) => {
+                const isActive = catProd.id === activeProduct.id;
+                const draftCountForCat = catProd.cuts.filter(
+                  (c) => drafts[makeDraftKey(catProd.id, c)]?.selected
+                ).length;
+                const cartCountForCat = cart.filter(
+                  (item) => item.category === catProd.category
+                ).length;
+                const totalBadge = draftCountForCat + cartCountForCat;
 
                 return (
                   <button
-                    key={kg}
+                    key={catProd.id}
                     type="button"
-                    disabled={disabledPreset}
-                    onClick={() => setWeightInput(String(kg))}
-                    className={`min-h-[42px] px-2 py-2 rounded-full text-xs font-mono tabular-nums font-semibold border transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                      isSelected
-                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
-                        : 'bg-[var(--bg-surface-muted)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setActiveProductId(catProd.id);
+                      setCustomError(null);
+                    }}
+                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
+                      isActive
+                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)] shadow-xs'
+                        : 'bg-white/[0.06] text-[var(--brand-cream)]/80 border-white/12 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    {kg} kg
+                    <span>{catProd.category}</span>
+                    {totalBadge > 0 && (
+                      <span
+                        className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold inline-flex items-center justify-center ${
+                          isActive
+                            ? 'bg-black/35 text-[var(--brand-gold-light)]'
+                            : 'bg-[var(--brand-gold)]/25 text-[var(--brand-gold-light)]'
+                        }`}
+                      >
+                        {totalBadge}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
+          )}
+        </div>
 
-            <div>
-              <label
-                htmlFor="order-panel-weight"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5"
-              >
-                Or enter custom quantity in kg
-              </label>
-              <input
-                id="order-panel-weight"
-                type="number"
-                inputMode="decimal"
-                step="0.25"
-                min="0.25"
-                max={10000}
-                disabled={!selectedCut}
-                value={weightInput}
-                onChange={(e) => setWeightInput(e.target.value)}
-                placeholder="e.g. 1.5"
-                className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl disabled:opacity-50"
-              />
-            </div>
-
-            {inCartKg > 0 && (
-              <p className="text-xs text-[var(--text-secondary)] font-mono tabular-nums">
-                Already in cart for this cut: {formatKg(inCartKg)}
-              </p>
-            )}
-
-            {!orderCheck.allowed && (
-              <p className="text-xs font-medium text-[var(--text-error)]" role="alert">
-                {orderCheck.reason}
-              </p>
-            )}
-          </div>
-
-          {/* Step 3: Preparation Notes */}
-          <div className="pt-4 border-t border-[var(--border-subtle)]">
-            <label
-              htmlFor="order-panel-notes"
-              className="block text-xs font-semibold tracking-wide text-[var(--text-primary)] mb-1.5"
-            >
-              3. Preparation Notes (optional)
-            </label>
-            <textarea
-              id="order-panel-notes"
-              rows={3}
-              maxLength={160}
-              disabled={!selectedCut}
-              value={prepNotes}
-              onChange={(e) => setPrepNotes(e.target.value)}
-              placeholder="e.g. Cut into small stew cubes, keep fat on, mince twice, pack in 1 kg portions"
-              className="vb-input w-full px-3.5 py-2.5 text-sm rounded-xl disabled:opacity-50 resize-none"
-            />
-          </div>
-        </form>
-
-        {/* Sticky Panel Footer */}
-        <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-          <button
-            type="submit"
-            form="order-category-form"
-            disabled={!orderCheck.allowed}
-            className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>
-              {orderCheck.allowed
-                ? `Add ${formatKg(validWeight)} to Cart`
-                : 'Add to Cart'}
+        {/* Helper Banner */}
+        <div className="px-5 sm:px-6 py-2.5 bg-[var(--bg-surface-muted)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs">
+          <span className="text-[var(--text-secondary)]">
+            Check <strong className="text-[var(--text-primary)]">as many cuts as you need</strong> across categories—each with its own weight &amp; prep notes.
+          </span>
+          {selectedDraftEntries.length > 0 && (
+            <span className="shrink-0 font-mono font-bold text-[var(--brand-red-ink)]">
+              {selectedDraftEntries.length} selected
             </span>
-          </button>
+          )}
+        </div>
+
+        {/* Scrollable Multi-Cut Checklist Body */}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-3">
+          {activeProduct.cuts.map((cut) => {
+            const draft = getDraft(activeProduct.id, cut);
+            const isSelected = draft.selected;
+            const parsedWeight = parseFloat(draft.weightInput);
+            const validWeight =
+              Number.isFinite(parsedWeight) && parsedWeight > 0 ? roundWeightKg(parsedWeight) : 0;
+            const weightCheck = canOrderWeight(validWeight);
+
+            const inCartItems = cart.filter(
+              (item) => item.category === activeProduct.category && item.productName === cut
+            );
+            const inCartKg = roundWeightKg(
+              inCartItems.reduce((sum, item) => sum + item.weightKg, 0)
+            );
+
+            return (
+              <div
+                key={cut}
+                className={`rounded-2xl border transition-all duration-150 ${
+                  isSelected
+                    ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] ring-1 ring-[var(--brand-gold)]/65 shadow-xs'
+                    : inCartKg > 0
+                    ? 'bg-[var(--bg-surface)] border-emerald-600/45 dark:border-emerald-400/40'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                {/* Top Cut Toggle Row */}
+                <div
+                  onClick={() => toggleCutSelection(activeProduct.id, cut)}
+                  role="checkbox"
+                  aria-checked={isSelected}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      toggleCutSelection(activeProduct.id, cut);
+                    }
+                  }}
+                  className="p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`w-5 h-5 rounded-md border inline-flex items-center justify-center shrink-0 transition-colors ${
+                        isSelected
+                          ? 'bg-[var(--brand-primary)] border-[var(--brand-gold)] text-white'
+                          : 'bg-[var(--bg-input)] border-[var(--border-strong)]'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />}
+                    </span>
+
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[var(--text-primary)] truncate">
+                        {cut}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)] truncate">
+                        {activeProduct.category} · Trimmed fresh to order
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {inCartKg > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-600/35 text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-300">
+                        In basket: {formatKg(inCartKg)}
+                      </span>
+                    )}
+                    {isSelected ? (
+                      <span className="text-xs font-mono font-bold text-[var(--brand-red-ink)]">
+                        {weightCheck.allowed ? formatKg(validWeight) : 'Set kg'}
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-[var(--brand-accent-ink)]">
+                        + Select
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Expanded Per-Cut Weight & Butcher Prep Configuration */}
+                {isSelected && (
+                  <div
+                    className="px-3.5 pb-4 sm:px-4 pt-3 border-t border-[var(--border-subtle)] space-y-3"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {/* Preset Weights + Stepper + Custom Input */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {PRESET_WEIGHTS_KG.map((kg) => {
+                          const activePreset = validWeight === kg;
+                          return (
+                            <button
+                              key={kg}
+                              type="button"
+                              onClick={() => updateCutWeight(activeProduct.id, cut, String(kg))}
+                              className={`min-h-[32px] px-2.5 py-1 rounded-full text-xs font-mono tabular-nums font-semibold border transition-colors cursor-pointer ${
+                                activePreset
+                                  ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                                  : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
+                              }`}
+                            >
+                              {kg} kg
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Stepper + Custom Exact Kg Box */}
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = Math.max(0.25, roundWeightKg(validWeight - 0.5));
+                            updateCutWeight(activeProduct.id, cut, String(next));
+                          }}
+                          aria-label={`Decrease kg for ${cut}`}
+                          className="w-8 h-8 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-primary)] hover:border-[var(--brand-gold)] cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+
+                        <div className="relative w-20">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="0.25"
+                            min="0.25"
+                            max={10000}
+                            aria-label={`Custom weight in kg for ${cut}`}
+                            value={draft.weightInput}
+                            onChange={(e) => updateCutWeight(activeProduct.id, cut, e.target.value)}
+                            className="vb-input w-full h-8 pl-2.5 pr-7 text-xs font-mono tabular-nums font-bold rounded-lg text-center"
+                          />
+                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--text-muted)]">
+                            kg
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = Math.min(10000, roundWeightKg(validWeight + 0.5));
+                            updateCutWeight(activeProduct.id, cut, String(next));
+                          }}
+                          aria-label={`Increase kg for ${cut}`}
+                          className="w-8 h-8 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-primary)] hover:border-[var(--brand-gold)] cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {!weightCheck.allowed && (
+                      <p className="text-xs font-medium text-[var(--text-error)]" role="alert">
+                        {weightCheck.reason}
+                      </p>
+                    )}
+
+                    {/* Per-Cut Prep Notes + Optional Instant Add Button */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <input
+                        type="text"
+                        maxLength={160}
+                        value={draft.prepNotes}
+                        onChange={(e) => updateCutNotes(activeProduct.id, cut, e.target.value)}
+                        placeholder="Prep notes (optional): e.g. stew cubes, mince twice, 1kg packs..."
+                        className="vb-input flex-1 h-9 px-3 text-xs rounded-xl"
+                      />
+
+                      <button
+                        type="button"
+                        disabled={!weightCheck.allowed || cart.length >= MAX_ORDER_LINE_ITEMS}
+                        onClick={() => handleAddSingleCutNow(activeProduct, cut)}
+                        className="h-9 px-3.5 rounded-xl border border-[var(--brand-gold)] bg-[var(--bg-surface)] hover:bg-[var(--brand-primary)] text-xs font-semibold text-[var(--brand-accent-ink)] hover:text-white inline-flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 disabled:opacity-45"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add now</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Custom / Unlisted Cut Adder so Clients Can Order Literally Anything */}
+          <div className="pt-2">
+            {!showCustomCut ? (
+              <button
+                type="button"
+                onClick={() => setShowCustomCut(true)}
+                className="w-full py-3 px-4 rounded-2xl border border-dashed border-[var(--brand-gold)]/70 hover:border-[var(--brand-gold)] bg-[var(--bg-surface-muted)]/60 hover:bg-[var(--bg-surface-muted)] text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[var(--brand-gold)]" aria-hidden="true" />
+                <span>Need a special or unlisted {activeProduct.category.toLowerCase()} cut? Add custom item</span>
+              </button>
+            ) : (
+              <form
+                onSubmit={handleAddCustomCut}
+                className="rounded-2xl border border-[var(--brand-gold)] bg-[var(--bg-surface-muted)] p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[var(--text-primary)]">
+                    Add Custom {activeProduct.category} Cut or Portion
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCustomCut(false);
+                      setCustomError(null);
+                    }}
+                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+
+                {customError && (
+                  <p className="text-xs text-[var(--text-error)]" role="alert">
+                    {customError}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="custom-cut-name" className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                      Cut / Item Name
+                    </label>
+                    <input
+                      id="custom-cut-name"
+                      type="text"
+                      maxLength={80}
+                      required
+                      value={customCutName}
+                      onChange={(e) => setCustomCutName(e.target.value)}
+                      placeholder={`e.g. ${
+                        activeProduct.category === 'Beef'
+                          ? 'Ox Tail, Beef Liver, Matumbo'
+                          : activeProduct.category === 'Goat'
+                          ? 'Goat Ribs Rack, Goat Liver'
+                          : activeProduct.category === 'Chicken'
+                          ? 'Chicken Gizzards, Boneless Thighs'
+                          : 'Pork Sausages, Pork Loin Roast'
+                      }`}
+                      className="vb-input w-full h-10 px-3 text-xs rounded-xl"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="custom-cut-kg" className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                      Weight (kg)
+                    </label>
+                    <input
+                      id="custom-cut-kg"
+                      type="number"
+                      inputMode="decimal"
+                      step="0.25"
+                      min="0.25"
+                      max={10000}
+                      required
+                      value={customWeightInput}
+                      onChange={(e) => setCustomWeightInput(e.target.value)}
+                      className="vb-input w-full h-10 px-3 text-xs font-mono tabular-nums rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="custom-cut-notes" className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Preparation Notes (optional)
+                  </label>
+                  <input
+                    id="custom-cut-notes"
+                    type="text"
+                    maxLength={160}
+                    value={customPrepNotes}
+                    onChange={(e) => setCustomPrepNotes(e.target.value)}
+                    placeholder="e.g. Trim skin, slice 1-inch thick, pack separately..."
+                    className="vb-input w-full h-10 px-3 text-xs rounded-xl"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="vb-btn-primary w-full h-10 px-4 text-xs cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Add Custom Cut to Basket</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* Collapsible Live Order Basket Preview Inside the Builder */}
+        {cart.length > 0 && (
+          <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <button
+              type="button"
+              onClick={() => setBasketExpanded((prev) => !prev)}
+              className="w-full px-5 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <ShoppingBag className="w-3.5 h-3.5 text-[var(--brand-accent-ink)]" aria-hidden="true" />
+                <span>
+                  In Your Basket: <strong>{cart.length}</strong> {cart.length === 1 ? 'item' : 'items'} ·{' '}
+                  <span className="font-mono text-[var(--brand-red-ink)]">
+                    {formatKg(cartTotals.totalWeightKg)}
+                  </span>
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-[var(--brand-accent-ink)]">
+                <span>{basketExpanded ? 'Hide items' : 'Review items'}</span>
+                {basketExpanded ? (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                )}
+              </span>
+            </button>
+
+            {basketExpanded && (
+              <ul className="max-h-44 overflow-y-auto px-5 sm:px-6 pb-3 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                {cart.map((item) => (
+                  <li key={item.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[var(--text-primary)] truncate">
+                        {item.productName}{' '}
+                        <span className="font-normal text-[var(--text-muted)]">({item.category})</span>
+                      </p>
+                      {item.prepNotes && (
+                        <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                          Prep: {item.prepNotes}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onUpdateCartWeight && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateCartWeight(item.id, roundWeightKg(item.weightKg - 0.5))
+                          }
+                          aria-label={`Decrease ${item.productName}`}
+                          className="w-6 h-6 rounded-full border border-[var(--border-strong)] inline-flex items-center justify-center hover:border-[var(--brand-gold)] cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                      )}
+                      <span className="font-mono font-bold text-[var(--text-primary)] min-w-[46px] text-center">
+                        {formatKg(item.weightKg)}
+                      </span>
+                      {onUpdateCartWeight && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateCartWeight(item.id, roundWeightKg(item.weightKg + 0.5))
+                          }
+                          aria-label={`Increase ${item.productName}`}
+                          className="w-6 h-6 rounded-full border border-[var(--border-strong)] inline-flex items-center justify-center hover:border-[var(--brand-gold)] cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      )}
+                      {onRemoveCartItem && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveCartItem(item.id)}
+                          aria-label={`Remove ${item.productName}`}
+                          className="p-1 text-[var(--text-muted)] hover:text-[var(--text-error)] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {/* Sticky Multi-Action Footer */}
+        <div className="px-5 sm:px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] space-y-2">
+          {validSelectedEntries.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={hasInvalidSelected || remainingSlots === 0}
+                onClick={() => commitSelectedDraftsToCart()}
+                className="vb-btn-outline min-h-[46px] px-4 py-2.5 text-xs sm:text-[13px] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Add {validSelectedEntries.length}{' '}
+                  {validSelectedEntries.length === 1 ? 'Cut' : 'Cuts'} ({formatKg(selectedTotalKg)}) &amp; Keep Picking
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={hasInvalidSelected || remainingSlots === 0}
+                onClick={handleAddAndCheckout}
+                className="vb-btn-primary min-h-[46px] px-4 py-2.5 text-xs sm:text-[13px] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+              >
+                <span>Add &amp; Checkout</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
+          ) : cart.length > 0 ? (
+            <button
+              type="button"
+              onClick={handleAddAndCheckout}
+              className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm cursor-pointer whitespace-nowrap"
+            >
+              <span>
+                Proceed to Checkout ({cart.length} {cart.length === 1 ? 'item' : 'items'} ·{' '}
+                {formatKg(cartTotals.totalWeightKg)})
+              </span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="vb-btn-primary w-full min-h-[46px] px-5 py-3 text-xs sm:text-sm opacity-45 cursor-not-allowed"
+            >
+              <span>Check one or more cuts above to build your order</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

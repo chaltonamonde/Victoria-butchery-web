@@ -374,6 +374,8 @@ export function getDefaultCutForCategory(
 
 export const CLIENT_TYPES: ClientType[] = ['Household', 'Hotel', 'Supermarket'];
 
+export const MAX_ORDER_LINE_ITEMS = 25;
+
 export function validateClientOrderInquiry(
   input: ClientOrderInquiryInput
 ): ClientOrderValidationErrors {
@@ -394,23 +396,30 @@ export function validateClientOrderInquiry(
   if (!input.locationDetails.trim() || input.locationDetails.trim().length < 3) {
     errors.locationDetails = 'Enter your town, estate, or business location.';
   }
+  const hasStructuredItems = Array.isArray(input.items) && input.items.length > 0;
   if (
-    !input.orderNotes.trim() ||
-    input.orderNotes.trim().length < 5 ||
+    (!hasStructuredItems && (!input.orderNotes.trim() || input.orderNotes.trim().length < 5)) ||
     input.orderNotes.trim().length > 500
   ) {
-    errors.orderNotes = 'Please share the cuts, quantities, or supply details you need (5-500 characters).';
+    errors.orderNotes = hasStructuredItems
+      ? 'Additional notes must be 500 characters or fewer.'
+      : 'Add at least one cut above or share the cuts and quantities you need (5-500 characters).';
   }
-  if (!input.categories.length) {
-    errors.categories = 'Select at least one meat category.';
+  if (!hasStructuredItems && !input.categories.length) {
+    errors.categories = 'Select at least one meat category or add specific cuts.';
   }
   return errors;
 }
 
 export function formatClientOrderInquiryText(input: ClientOrderInquiryInput): string {
+  const hasStructuredItems = Array.isArray(input.items) && input.items.length > 0;
+  const derivedCategories = hasStructuredItems
+    ? Array.from(new Set(input.items!.map((item) => item.category)))
+    : input.categories;
   const categoriesLabel =
-    input.categories.length > 0 ? input.categories.join(', ') : 'To be confirmed on call';
-  return [
+    derivedCategories.length > 0 ? derivedCategories.join(', ') : 'To be confirmed on call';
+
+  const lines: string[] = [
     `*${BUSINESS_INFO.name.toUpperCase()}*`,
     BUSINESS_INFO.tagline,
     `Client Type: ${input.clientType}`,
@@ -421,13 +430,30 @@ export function formatClientOrderInquiryText(input: ClientOrderInquiryInput): st
     `Region: ${input.deliveryZone}`,
     `Location: ${input.locationDetails.trim()}`,
     `Meat Selection: ${categoriesLabel}`,
-    ``,
-    `Order / Supply Details:`,
-    input.orderNotes.trim(),
+  ];
+
+  if (hasStructuredItems) {
+    const totalKg = calculateOrderTotalWeightKg(input.items!);
+    lines.push(``, `*ORDER ITEMS (${formatKg(totalKg)} total)*`);
+    for (const item of input.items!) {
+      lines.push(`• ${item.productName} (${item.category}) — ${formatKg(item.weightKg)}`);
+      if (item.prepNotes.trim()) {
+        lines.push(`   Prep: ${item.prepNotes.trim()}`);
+      }
+    }
+  }
+
+  if (input.orderNotes.trim()) {
+    lines.push(``, `Additional Notes:`, input.orderNotes.trim());
+  }
+
+  lines.push(
     `--------------------------------`,
     `Dispatch Contacts: ${BUSINESS_INFO.primaryPhoneDisplay} / ${BUSINESS_INFO.secondaryPhoneDisplay}`,
-    `Email: ${BUSINESS_INFO.email}`,
-  ].join('\n');
+    `Email: ${BUSINESS_INFO.email}`
+  );
+
+  return lines.join('\n');
 }
 
 export function buildClientOrderWhatsAppUrl(

@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, Mail, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Mail,
+  MessageCircle,
+  Plus,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   buildClientOrderEmailUrl,
   buildClientOrderWhatsAppUrl,
   BUSINESS_INFO,
+  calculateOrderTotalWeightKg,
   CLIENT_TYPES,
   DELIVERY_ZONES,
+  formatKg,
+  MAX_ORDER_LINE_ITEMS,
   MEAT_CATEGORIES,
+  roundWeightKg,
   validateClientOrderInquiry,
 } from '../lib/butcheryLogic';
 import type {
@@ -16,16 +29,31 @@ import type {
   DispatchChannel,
   MeatCategory,
   Order,
+  OrderItem,
+  Product,
 } from '../types';
 
 interface ClientOrderPanelProps {
   clientType: ClientType | null;
+  products?: Product[];
   cartCount: number;
   onClose: () => void;
   onOpenCart: () => void;
+  onOpenCatalogBuilder?: () => void;
   onSubmitInquiryOrder: (input: ClientOrderInquiryInput) => Promise<Order>;
   onNotify: (message: string) => void;
 }
+
+interface LineItemDraft {
+  id: string;
+  category: MeatCategory;
+  cutChoice: string;
+  customCut: string;
+  weightInput: string;
+  prepNotes: string;
+}
+
+const CUSTOM_CUT_VALUE = '__custom__';
 
 const CLIENT_TYPE_COPY: Record<
   ClientType,
@@ -41,40 +69,55 @@ const CLIENT_TYPE_COPY: Record<
   Household: {
     heading: 'Order for Home',
     subtitle:
-      'Tell us the cuts and kilogram weights you need for your kitchen. Our team will call to confirm before dispatch.',
+      'Add as many cuts and kilogram weights as you need below. Our dispatch desk calls to confirm before cutting.',
     nameLabel: 'Full Name',
     namePlaceholder: 'Your full name',
     notesPlaceholder:
-      'e.g. 2 kg beef stew cubes, 1.5 kg goat choma ribs, 1 whole chicken cut into 8 pieces',
-    submitLabel: 'Prepare Home Order',
+      'Optional delivery timing or extra instructions (e.g. deliver before 4 PM, pack in meal portions)',
+    submitLabel: 'Submit Home Order',
   },
   Hotel: {
-    heading: 'Request a Kitchen Supply Call',
+    heading: 'Hotel & Kitchen Supply Order',
     subtitle:
-      'Share your kitchen cut requirements and estimated quantities. Our desk will call you to confirm specifications and delivery coordination.',
+      'List all your kitchen cuts, kilogram quantities, and chef trim notes below. Our desk calls directly to confirm dispatch.',
     nameLabel: 'Contact Name & Hotel / Restaurant Name',
     namePlaceholder: 'Your name and hotel or kitchen name',
     notesPlaceholder:
-      'e.g. Daily or weekly beef sirloin, minced beef, goat ribs, and dressed chicken requirements',
-    submitLabel: 'Request Hotel Call',
+      'Optional restock schedule or receiving instructions (e.g. weekly Tuesday/Friday kitchen delivery)',
+    submitLabel: 'Submit Kitchen Order',
   },
   Supermarket: {
-    heading: 'Discuss Retail Counter Supply',
+    heading: 'Supermarket & Counter Supply Order',
     subtitle:
-      'Share your store location and meat counter range. Our wholesale desk will follow up directly to coordinate supply.',
+      'Build your store counter cut list and volumes below, or share your restock schedule for wholesale coordination.',
     nameLabel: 'Contact Name & Supermarket / Outlet Name',
     namePlaceholder: 'Your name and retail outlet name',
     notesPlaceholder:
-      'e.g. Beef, goat, chicken, and pork counter supply volumes and preferred restock days',
-    submitLabel: 'Send Supply Request',
+      'Optional counter schedule or wholesale notes (e.g. chilled morning restock days)',
+    submitLabel: 'Submit Supply Order',
   },
 };
 
+function createNewLineDraft(products: Product[], category: MeatCategory = 'Beef'): LineItemDraft {
+  const prod = products.find((p) => p.category === category);
+  const firstCut = prod?.cuts[0] ?? CUSTOM_CUT_VALUE;
+  return {
+    id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    category,
+    cutChoice: firstCut,
+    customCut: '',
+    weightInput: '1',
+    prepNotes: '',
+  };
+}
+
 export function ClientOrderPanel({
   clientType,
+  products = [],
   cartCount,
   onClose,
   onOpenCart,
+  onOpenCatalogBuilder,
   onSubmitInquiryOrder,
   onNotify,
 }: ClientOrderPanelProps) {
@@ -84,10 +127,11 @@ export function ClientOrderPanel({
   const [county, setCounty] = useState('');
   const [deliveryZone, setDeliveryZone] = useState<string>(DELIVERY_ZONES[0]);
   const [locationDetails, setLocationDetails] = useState('');
-  const [categories, setCategories] = useState<MeatCategory[]>(['Beef']);
+  const [lineItems, setLineItems] = useState<LineItemDraft[]>([]);
   const [orderNotes, setOrderNotes] = useState('');
   const [channel, setChannel] = useState<DispatchChannel>('whatsapp');
   const [errors, setErrors] = useState<ClientOrderValidationErrors>({});
+  const [lineError, setLineError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submittedOrderNumber, setSubmittedOrderNumber] = useState<string | null>(null);
@@ -101,8 +145,10 @@ export function ClientOrderPanel({
     setSubmittedRequest(null);
     setSubmittedOrderNumber(null);
     setErrors({});
+    setLineError(null);
     setSubmissionError(null);
-  }, [clientType]);
+    setLineItems((prev) => (prev.length > 0 ? prev : [createNewLineDraft(products, 'Beef')]));
+  }, [clientType, products]);
 
   useEffect(() => {
     if (!clientType) return;
@@ -113,15 +159,66 @@ export function ClientOrderPanel({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [clientType, onClose]);
 
+  const cutsByCategory = useMemo(() => {
+    const map: Record<MeatCategory, string[]> = {
+      Beef: [],
+      Goat: [],
+      Chicken: [],
+      Pork: [],
+    };
+    for (const prod of products) {
+      map[prod.category] = prod.cuts;
+    }
+    return map;
+  }, [products]);
+
   if (!clientType) return null;
 
   const copy = CLIENT_TYPE_COPY[selectedType];
 
-  const toggleCategory = (cat: MeatCategory) => {
-    setCategories((prev) =>
-      prev.includes(cat) ? prev.filter((item) => item !== cat) : [...prev, cat]
+  const updateLine = (id: string, patch: Partial<LineItemDraft>) => {
+    setLineItems((prev) =>
+      prev.map((row) => {
+        if (row.id !== id) return row;
+        const updated = { ...row, ...patch };
+        if (patch.category && patch.category !== row.category) {
+          const nextCuts = cutsByCategory[patch.category];
+          updated.cutChoice = nextCuts[0] ?? CUSTOM_CUT_VALUE;
+          updated.customCut = '';
+        }
+        return updated;
+      })
     );
   };
+
+  const addAnotherLine = () => {
+    if (lineItems.length >= MAX_ORDER_LINE_ITEMS) return;
+    const nextCategory = MEAT_CATEGORIES[lineItems.length % MEAT_CATEGORIES.length];
+    setLineItems((prev) => [...prev, createNewLineDraft(products, nextCategory)]);
+  };
+
+  const removeLine = (id: string) => {
+    setLineItems((prev) => prev.filter((row) => row.id !== id));
+  };
+
+  const resolvedOrderItems: OrderItem[] = lineItems
+    .map((row, idx) => {
+      const cutName =
+        row.cutChoice === CUSTOM_CUT_VALUE ? row.customCut.trim() : row.cutChoice.trim();
+      const parsedKg = parseFloat(row.weightInput);
+      const weightKg = Number.isFinite(parsedKg) && parsedKg > 0 ? roundWeightKg(parsedKg) : 0;
+      const matchedProduct = products.find((p) => p.category === row.category);
+      return {
+        productId: matchedProduct?.id ?? `custom-${row.category.toLowerCase()}-${idx}`,
+        productName: cutName,
+        category: row.category,
+        weightKg,
+        prepNotes: row.prepNotes.trim(),
+      };
+    })
+    .filter((item) => item.productName.length >= 2 && item.weightKg >= 0.25 && item.weightKg <= 10000);
+
+  const totalWeightKg = calculateOrderTotalWeightKg(resolvedOrderItems);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,6 +226,25 @@ export function ClientOrderPanel({
       setSubmissionError('We couldn’t submit the request. Please try again.');
       return;
     }
+
+    // Validate line items if user entered rows
+    const hasInvalidRow = lineItems.some((row) => {
+      const cutName =
+        row.cutChoice === CUSTOM_CUT_VALUE ? row.customCut.trim() : row.cutChoice.trim();
+      const parsedKg = parseFloat(row.weightInput);
+      return cutName.length < 2 || !Number.isFinite(parsedKg) || parsedKg < 0.25 || parsedKg > 10000;
+    });
+
+    if (lineItems.length > 0 && hasInvalidRow) {
+      setLineError('Check each cut item: enter a valid cut name (2+ chars) and weight (0.25–10,000 kg).');
+      return;
+    }
+    setLineError(null);
+
+    const derivedCategories = Array.from(
+      new Set(resolvedOrderItems.map((item) => item.category))
+    );
+
     const payload: ClientOrderInquiryInput = {
       clientType: selectedType,
       contactName,
@@ -136,7 +252,8 @@ export function ClientOrderPanel({
       county,
       deliveryZone,
       locationDetails,
-      categories,
+      categories: derivedCategories.length > 0 ? derivedCategories : ['Beef'],
+      items: resolvedOrderItems,
       orderNotes,
       channel,
     };
@@ -151,7 +268,9 @@ export function ClientOrderPanel({
       setSubmittedOrderNumber(createdOrder.orderNumber);
       setSubmittedRequest(payload);
       onNotify(
-        `${selectedType} order ${createdOrder.orderNumber} received. You can also send it via WhatsApp or Email.`
+        `${selectedType} order ${createdOrder.orderNumber} (${resolvedOrderItems.length} ${
+          resolvedOrderItems.length === 1 ? 'item' : 'items'
+        }) received.`
       );
     } catch (error) {
       console.error('Could not save client inquiry to Firestore.', error);
@@ -185,11 +304,11 @@ export function ClientOrderPanel({
         className="flex-1 cursor-default"
       />
 
-      <div className="w-full max-w-xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl overflow-hidden border-l border-[var(--border-subtle)] transition-colors duration-200">
+      <div className="w-full max-w-2xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl overflow-hidden border-l border-[var(--border-subtle)] transition-colors duration-200">
         {/* Panel Header */}
         <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="vb-eyebrow">{selectedType} Order Form</p>
+            <p className="vb-eyebrow">{selectedType} Multi-Item Order</p>
             <h2
               id="client-order-panel-title"
               className="font-display text-xl font-bold text-[var(--text-primary)] truncate mt-0.5"
@@ -210,26 +329,51 @@ export function ClientOrderPanel({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {cartCount > 0 && !submittedRequest && (
-            <div className="rounded-2xl vb-surface-muted px-4 py-3 flex items-center justify-between gap-3">
+          {!submittedRequest && (cartCount > 0 || onOpenCatalogBuilder) && (
+            <div className="rounded-2xl vb-surface-muted px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-[var(--text-secondary)]">
-                You already have{' '}
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {cartCount} {cartCount === 1 ? 'cut' : 'cuts'}
-                </span>{' '}
-                in your order cart.
+                {cartCount > 0 ? (
+                  <>
+                    You already have{' '}
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {cartCount} {cartCount === 1 ? 'cut' : 'cuts'}
+                    </span>{' '}
+                    in your shopping cart.
+                  </>
+                ) : (
+                  'Prefer browsing cuts visually across Beef, Goat, Chicken & Pork?'
+                )}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenCart();
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-red-ink)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Open Cart</span>
-              </button>
+
+              <div className="flex items-center gap-3 shrink-0">
+                {onOpenCatalogBuilder && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenCatalogBuilder();
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--brand-gold)]" aria-hidden="true" />
+                    <span>Open Visual Cut Picker</span>
+                  </button>
+                )}
+
+                {cartCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenCart();
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-red-ink)] hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Open Cart ({cartCount})</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -243,10 +387,10 @@ export function ClientOrderPanel({
                   />
                   <div>
                     <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                      {submittedRequest.clientType} Request Ready to Send
+                      {submittedRequest.clientType} Order Logged &amp; Ready
                     </h3>
                     <p className="mt-1 text-sm text-[var(--text-secondary)] leading-relaxed">
-                      Send your formatted {submittedRequest.clientType.toLowerCase()} details directly to our desk below. We will call{' '}
+                      Send your formatted {submittedRequest.clientType.toLowerCase()} order directly to our desk below. We will call{' '}
                       <span className="font-mono tabular-nums font-semibold text-[var(--text-primary)]">
                         {submittedRequest.phone}
                       </span>{' '}
@@ -283,15 +427,29 @@ export function ClientOrderPanel({
                       {submittedRequest.deliveryZone} — {submittedRequest.locationDetails}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[var(--text-muted)]">Selection</dt>
-                    <dd className="text-right text-[var(--text-primary)]">
-                      {submittedRequest.categories.length > 0
-                        ? submittedRequest.categories.join(', ')
-                        : 'To be confirmed on call'}
-                    </dd>
-                  </div>
                 </dl>
+
+                {submittedRequest.items && submittedRequest.items.length > 0 && (
+                  <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Ordered Cuts ({formatKg(calculateOrderTotalWeightKg(submittedRequest.items))})
+                    </p>
+                    <ul className="space-y-1 text-xs">
+                      {submittedRequest.items.map((it, idx) => (
+                        <li key={`${it.productName}-${idx}`} className="flex justify-between gap-3">
+                          <span className="text-[var(--text-primary)] font-medium">
+                            {it.productName}{' '}
+                            <span className="text-[var(--text-muted)]">({it.category})</span>
+                            {it.prepNotes ? ` · ${it.prepNotes}` : ''}
+                          </span>
+                          <span className="font-mono font-bold text-[var(--text-primary)] shrink-0">
+                            {formatKg(it.weightKg)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -340,7 +498,7 @@ export function ClientOrderPanel({
               id="client-order-form"
               onSubmit={handleSubmit}
               noValidate
-              className="space-y-4"
+              className="space-y-5"
             >
               <div className="absolute -left-[10000px]" aria-hidden="true">
                 <label htmlFor="client-website">Leave this field empty</label>
@@ -354,6 +512,7 @@ export function ClientOrderPanel({
                   tabIndex={-1}
                 />
               </div>
+
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                 {copy.subtitle}
               </p>
@@ -400,174 +559,299 @@ export function ClientOrderPanel({
                 </div>
               </fieldset>
 
-              <div>
-                <label
-                  htmlFor="client-contact-name"
-                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
-                >
-                  {copy.nameLabel}
-                </label>
-                <input
-                  id="client-contact-name"
-                  type="text"
-                  required
-                  maxLength={100}
-                  value={contactName}
-                  onChange={(e) => setContactName(e.target.value)}
-                  placeholder={copy.namePlaceholder}
-                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
-                />
-                {errors.contactName && (
-                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
-                    {errors.contactName}
+              {/* Multi-Item Cuts & Weights Builder */}
+              <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/55 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-[var(--text-primary)]">
+                      Your Cuts &amp; Quantities
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Add every cut you need across Beef, Goat, Chicken, and Pork
+                    </p>
+                  </div>
+                  {resolvedOrderItems.length > 0 && (
+                    <span className="px-2.5 py-1 rounded-full bg-[var(--brand-surface-tint)] border border-[var(--brand-gold)]/45 font-mono text-xs font-bold text-[var(--brand-red-ink)]">
+                      {resolvedOrderItems.length} {resolvedOrderItems.length === 1 ? 'item' : 'items'} ·{' '}
+                      {formatKg(totalWeightKg)}
+                    </span>
+                  )}
+                </div>
+
+                {lineError && (
+                  <p className="text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                    {lineError}
                   </p>
                 )}
-              </div>
 
-              <div>
-                <label
-                  htmlFor="client-phone"
-                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
-                >
-                  Phone / WhatsApp Number
-                </label>
-                <input
-                  id="client-phone"
-                  type="tel"
-                  required
-                  maxLength={24}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="e.g. 0712 345 678 or 0115 593 115"
-                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl"
-                />
-                {errors.phone && (
-                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
-                    {errors.phone}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="client-county"
-                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
-                >
-                  County
-                </label>
-                <input
-                  id="client-county"
-                  type="text"
-                  required
-                  maxLength={80}
-                  value={county}
-                  onChange={(e) => setCounty(e.target.value)}
-                  placeholder="e.g. Nakuru"
-                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
-                />
-                {errors.county && (
-                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
-                    {errors.county}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="client-region"
-                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
-                >
-                  Region in Kenya
-                </label>
-                <select
-                  id="client-region"
-                  value={deliveryZone}
-                  onChange={(e) => setDeliveryZone(e.target.value)}
-                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
-                >
-                  {DELIVERY_ZONES.map((zone) => (
-                    <option key={zone} value={zone}>
-                      {zone}
-                    </option>
-                  ))}
-                </select>
-                {errors.deliveryZone && (
-                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
-                    {errors.deliveryZone}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="client-location"
-                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
-                >
-                  Area, Town, Estate, or Business Address
-                </label>
-                <input
-                  id="client-location"
-                  type="text"
-                  required
-                  maxLength={180}
-                  value={locationDetails}
-                  onChange={(e) => setLocationDetails(e.target.value)}
-                  placeholder="e.g. Town, road, estate, or receiving entrance"
-                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
-                />
-                {errors.locationDetails && (
-                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
-                    {errors.locationDetails}
-                  </p>
-                )}
-              </div>
-
-              {/* Meat Selection Checkboxes */}
-              <fieldset>
-                <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
-                  Meat Categories Needed
-                </legend>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {MEAT_CATEGORIES.map((cat) => {
-                    const checked = categories.includes(cat);
+                <div className="space-y-3">
+                  {lineItems.map((row, idx) => {
+                    const categoryCuts = cutsByCategory[row.category];
+                    const isCustom = row.cutChoice === CUSTOM_CUT_VALUE || categoryCuts.length === 0;
                     return (
-                      <label
-                        key={cat}
-                        className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                          checked
-                            ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] text-[var(--text-primary)]'
-                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                        }`}
+                      <div
+                        key={row.id}
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5"
                       >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono font-bold text-[var(--brand-accent-ink)]">
+                            Item #{idx + 1}
+                          </span>
+                          {lineItems.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeLine(row.id)}
+                              aria-label={`Remove item ${idx + 1}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[#DC2626] cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                          <div className="sm:col-span-3">
+                            <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">
+                              Category
+                            </label>
+                            <select
+                              value={row.category}
+                              onChange={(e) =>
+                                updateLine(row.id, { category: e.target.value as MeatCategory })
+                              }
+                              className="vb-input w-full h-10 px-2.5 text-xs rounded-lg"
+                            >
+                              {MEAT_CATEGORIES.map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="sm:col-span-6">
+                            <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">
+                              Cut
+                            </label>
+                            {categoryCuts.length > 0 ? (
+                              <select
+                                value={row.cutChoice}
+                                onChange={(e) => updateLine(row.id, { cutChoice: e.target.value })}
+                                className="vb-input w-full h-10 px-2.5 text-xs rounded-lg"
+                              >
+                                {categoryCuts.map((cut) => (
+                                  <option key={cut} value={cut}>
+                                    {cut}
+                                  </option>
+                                ))}
+                                <option value={CUSTOM_CUT_VALUE}>+ Custom / Other cut...</option>
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                maxLength={80}
+                                value={row.customCut}
+                                onChange={(e) =>
+                                  updateLine(row.id, {
+                                    cutChoice: CUSTOM_CUT_VALUE,
+                                    customCut: e.target.value,
+                                  })
+                                }
+                                placeholder={`Enter ${row.category.toLowerCase()} cut`}
+                                className="vb-input w-full h-10 px-2.5 text-xs rounded-lg"
+                              />
+                            )}
+                          </div>
+
+                          <div className="sm:col-span-3">
+                            <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">
+                              Weight (kg)
+                            </label>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              step="0.25"
+                              min="0.25"
+                              max={10000}
+                              value={row.weightInput}
+                              onChange={(e) => updateLine(row.id, { weightInput: e.target.value })}
+                              className="vb-input w-full h-10 px-2.5 text-xs font-mono tabular-nums font-bold rounded-lg"
+                            />
+                          </div>
+                        </div>
+
+                        {isCustom && categoryCuts.length > 0 && (
+                          <input
+                            type="text"
+                            maxLength={80}
+                            value={row.customCut}
+                            onChange={(e) => updateLine(row.id, { customCut: e.target.value })}
+                            placeholder={`Type custom ${row.category.toLowerCase()} cut name (e.g. Ox Tail, Liver, Matumbo)...`}
+                            className="vb-input w-full h-9 px-3 text-xs rounded-lg"
+                          />
+                        )}
+
                         <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleCategory(cat)}
-                          className="accent-[var(--brand-primary)]"
+                          type="text"
+                          maxLength={160}
+                          value={row.prepNotes}
+                          onChange={(e) => updateLine(row.id, { prepNotes: e.target.value })}
+                          placeholder="Prep notes (optional): e.g. stew cubes, mince twice, 1kg packs..."
+                          className="vb-input w-full h-9 px-3 text-xs rounded-lg"
                         />
-                        <span>{cat}</span>
-                      </label>
+                      </div>
                     );
                   })}
                 </div>
-                {errors.categories && (
-                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
-                    {errors.categories}
-                  </p>
+
+                {lineItems.length < MAX_ORDER_LINE_ITEMS && (
+                  <button
+                    type="button"
+                    onClick={addAnotherLine}
+                    className="w-full py-2.5 px-4 rounded-xl border border-dashed border-[var(--brand-gold)] bg-[var(--bg-surface)] hover:bg-[var(--brand-surface-tint)] text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add Another Cut / Meat Item</span>
+                  </button>
                 )}
-              </fieldset>
+              </div>
+
+              {/* Contact & Delivery Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="client-contact-name"
+                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                  >
+                    {copy.nameLabel}
+                  </label>
+                  <input
+                    id="client-contact-name"
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder={copy.namePlaceholder}
+                    className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                  />
+                  {errors.contactName && (
+                    <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                      {errors.contactName}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="client-phone"
+                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                  >
+                    Phone / WhatsApp Number
+                  </label>
+                  <input
+                    id="client-phone"
+                    type="tel"
+                    required
+                    maxLength={24}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g. 0712 345 678 or 0115 593 115"
+                    className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl"
+                  />
+                  {errors.phone && (
+                    <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                      {errors.phone}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="client-county"
+                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                  >
+                    County
+                  </label>
+                  <input
+                    id="client-county"
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={county}
+                    onChange={(e) => setCounty(e.target.value)}
+                    placeholder="e.g. Nairobi"
+                    className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                  />
+                  {errors.county && (
+                    <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                      {errors.county}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="client-region"
+                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                  >
+                    Region in Kenya
+                  </label>
+                  <select
+                    id="client-region"
+                    value={deliveryZone}
+                    onChange={(e) => setDeliveryZone(e.target.value)}
+                    className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                  >
+                    {DELIVERY_ZONES.map((zone) => (
+                      <option key={zone} value={zone}>
+                        {zone}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.deliveryZone && (
+                    <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                      {errors.deliveryZone}
+                    </p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="client-location"
+                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                  >
+                    Area, Town, Estate, or Business Address
+                  </label>
+                  <input
+                    id="client-location"
+                    type="text"
+                    required
+                    maxLength={180}
+                    value={locationDetails}
+                    onChange={(e) => setLocationDetails(e.target.value)}
+                    placeholder="e.g. Town, road, estate, or receiving entrance"
+                    className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
+                  />
+                  {errors.locationDetails && (
+                    <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                      {errors.locationDetails}
+                    </p>
+                  )}
+                </div>
+              </div>
 
               <div>
                 <label
                   htmlFor="client-order-notes"
                   className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
                 >
-                  Cuts, Quantities (kg), &amp; Preparation Notes
+                  Additional Delivery or Supply Notes (optional)
                 </label>
                 <textarea
                   id="client-order-notes"
-                  rows={3}
-                  required
+                  rows={2}
                   maxLength={500}
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
@@ -627,7 +911,13 @@ export function ClientOrderPanel({
               disabled={submitting}
               className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? 'Logging Your Request...' : copy.submitLabel}
+              {submitting
+                ? 'Logging Your Multi-Item Order...'
+                : resolvedOrderItems.length > 0
+                ? `${copy.submitLabel} (${resolvedOrderItems.length} ${
+                    resolvedOrderItems.length === 1 ? 'cut' : 'cuts'
+                  } · ${formatKg(totalWeightKg)})`
+                : copy.submitLabel}
             </button>
           </div>
         )}

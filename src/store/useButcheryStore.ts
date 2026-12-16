@@ -512,6 +512,15 @@ export function useButcheryStore() {
     );
   }, []);
 
+  const updateCartItemPrepNotes = useCallback((cartItemId: string, prepNotes: string) => {
+    const cleanNotes = prepNotes.slice(0, 160);
+    setCart((prev) =>
+      prev.map((item) =>
+        item.id === cartItemId ? { ...item, prepNotes: cleanNotes } : item
+      )
+    );
+  }, []);
+
   const removeFromCart = useCallback((cartItemId: string) => {
     setCart((prev) => prev.filter((item) => item.id !== cartItemId));
   }, []);
@@ -523,9 +532,9 @@ export function useButcheryStore() {
   const placeOrder = useCallback(
     async (form: CheckoutFormInput): Promise<Order> => {
       const phoneNormalized = normalizeKenyanPhone(form.customerPhone);
-      const orderItems: OrderItem[] = cart.map((item) => ({
+      const orderItems: OrderItem[] = cart.slice(0, 25).map((item) => ({
         productId: item.productId,
-        productName: item.productName,
+        productName: item.productName.trim().slice(0, 100),
         category: item.category,
         weightKg: roundWeightKg(item.weightKg),
         prepNotes: item.prepNotes.trim().slice(0, 160),
@@ -558,13 +567,28 @@ export function useButcheryStore() {
     async (input: ClientOrderInquiryInput): Promise<Order> => {
       const now = new Date();
       const phoneNormalized = normalizeKenyanPhone(input.phone);
-      const inquiryItems: OrderItem[] = input.categories.map((category) => ({
-        productId: `category-${category.toLowerCase()}`,
-        productName: `${category} selection`,
-        category,
-        weightKg: 1,
-        prepNotes: 'Exact weight to confirm on call',
-      }));
+      const structuredItems: OrderItem[] =
+        Array.isArray(input.items) && input.items.length > 0
+          ? input.items
+              .filter(
+                (item) =>
+                  item.productName.trim().length >= 2 && roundWeightKg(item.weightKg) > 0
+              )
+              .slice(0, 25)
+              .map((item, idx) => ({
+                productId: item.productId || `custom-${item.category.toLowerCase()}-${idx}`,
+                productName: item.productName.trim().slice(0, 100),
+                category: item.category,
+                weightKg: roundWeightKg(item.weightKg),
+                prepNotes: item.prepNotes.trim().slice(0, 160),
+              }))
+          : input.categories.map((category) => ({
+              productId: `category-${category.toLowerCase()}`,
+              productName: `${category} selection`,
+              category,
+              weightKg: 1,
+              prepNotes: 'Exact weight to confirm on call',
+            }));
       return persistNewOrder({
         source: 'inquiry',
         clientType: input.clientType,
@@ -579,7 +603,7 @@ export function useButcheryStore() {
         deliveryDate: now.toISOString().slice(0, 10),
         deliverySlot: 'ASAP (Confirmed on Call)',
         channel: input.channel,
-        items: inquiryItems,
+        items: structuredItems,
         orderNotes: input.orderNotes.trim().slice(0, 500),
       });
     },
@@ -840,6 +864,7 @@ export function useButcheryStore() {
     customersError,
     addToCart,
     updateCartItemWeight,
+    updateCartItemPrepNotes,
     removeFromCart,
     clearCart,
     placeOrder,

@@ -21,7 +21,7 @@ import { TickerStrip } from './components/TickerStrip';
 import { Toast } from './components/Toast';
 import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
 import { resolveDisplayProducts } from './data/fallbackCatalog';
-import { formatKg, getVisibleProducts } from './lib/butcheryLogic';
+import { calculateCartTotals, formatKg, getVisibleProducts } from './lib/butcheryLogic';
 import { useButcheryStore } from './store/useButcheryStore';
 import type { CheckoutFormInput, ClientType, Order, Product } from './types';
 
@@ -51,6 +51,7 @@ export function App() {
     customersError,
     addToCart,
     updateCartItemWeight,
+    updateCartItemPrepNotes,
     removeFromCart,
     placeOrder,
     submitClientInquiryOrder,
@@ -78,10 +79,18 @@ export function App() {
     () => resolveDisplayProducts(visibleProducts, products.length),
     [visibleProducts, products.length]
   );
+  const cartTotals = useMemo(() => calculateCartTotals(cart), [cart]);
 
   const openOrderPanel = useCallback((product: Product, initialCut?: string) => {
     setOrderPanelSelection({ product, initialCut });
   }, []);
+
+  const handleAddMoreCutsFromCart = useCallback(() => {
+    setCartOpen(false);
+    if (displayProducts.length > 0) {
+      setOrderPanelSelection({ product: displayProducts[0] });
+    }
+  }, [displayProducts]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -208,6 +217,7 @@ export function App() {
               loading={productsLoading}
               error={productsError}
               cartCount={cart.length}
+              cartTotalKg={cartTotals.totalWeightKg}
               onOpenOrderPanel={openOrderPanel}
               onOpenCart={() => setCartOpen(true)}
               onNavigate={navigate}
@@ -217,7 +227,7 @@ export function App() {
 
           <Footer onNavigate={navigate} />
 
-          <MobileStorefrontBottomBar onOrderNow={() => navigate('products')} />
+          <MobileStorefrontBottomBar onOrderNow={() => displayProducts[0] && openOrderPanel(displayProducts[0])} />
 
           <BackToTopButton />
 
@@ -225,17 +235,23 @@ export function App() {
 
           <OrderCategoryPanel
             product={orderPanelSelection?.product ?? null}
+            allProducts={displayProducts}
             initialCut={orderPanelSelection?.initialCut}
             cart={cart}
             onClose={() => setOrderPanelSelection(null)}
             onAddToCart={handleAddToCart}
+            onUpdateCartWeight={updateCartItemWeight}
+            onRemoveCartItem={removeFromCart}
+            onProceedToCheckout={() => setCartOpen(true)}
           />
 
           <ClientOrderPanel
             clientType={clientOrderType}
+            products={displayProducts}
             cartCount={cart.length}
             onClose={() => setClientOrderType(null)}
             onOpenCart={() => setCartOpen(true)}
+            onOpenCatalogBuilder={() => displayProducts[0] && openOrderPanel(displayProducts[0])}
             onSubmitInquiryOrder={submitClientInquiryOrder}
             onNotify={showToast}
           />
@@ -244,7 +260,9 @@ export function App() {
             isOpen={cartOpen}
             cart={cart}
             onClose={() => setCartOpen(false)}
+            onAddMoreCuts={handleAddMoreCutsFromCart}
             onUpdateWeight={updateCartItemWeight}
+            onUpdatePrepNotes={updateCartItemPrepNotes}
             onRemoveItem={removeFromCart}
             onSubmitOrder={handleCheckoutSubmit}
           />
@@ -298,17 +316,23 @@ export function App() {
 
         <OrderCategoryPanel
           product={orderPanelSelection?.product ?? null}
+          allProducts={displayProducts}
           initialCut={orderPanelSelection?.initialCut}
           cart={cart}
           onClose={() => setOrderPanelSelection(null)}
           onAddToCart={handleAddToCart}
+          onUpdateCartWeight={updateCartItemWeight}
+          onRemoveCartItem={removeFromCart}
+          onProceedToCheckout={() => setCartOpen(true)}
         />
 
         <ClientOrderPanel
           clientType={clientOrderType}
+          products={displayProducts}
           cartCount={cart.length}
           onClose={() => setClientOrderType(null)}
           onOpenCart={() => setCartOpen(true)}
+          onOpenCatalogBuilder={() => displayProducts[0] && openOrderPanel(displayProducts[0])}
           onSubmitInquiryOrder={submitClientInquiryOrder}
           onNotify={showToast}
         />
@@ -317,7 +341,9 @@ export function App() {
           isOpen={cartOpen}
           cart={cart}
           onClose={() => setCartOpen(false)}
+          onAddMoreCuts={handleAddMoreCutsFromCart}
           onUpdateWeight={updateCartItemWeight}
+          onUpdatePrepNotes={updateCartItemPrepNotes}
           onRemoveItem={removeFromCart}
           onSubmitOrder={handleCheckoutSubmit}
         />

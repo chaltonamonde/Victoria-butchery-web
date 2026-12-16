@@ -120,3 +120,4 @@ export function resolveDisplayProducts(
   }
   return FALLBACK_CATALOG_PRODUCTS;
 }
+

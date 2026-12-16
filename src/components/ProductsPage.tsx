@@ -14,6 +14,7 @@ import { CATEGORY_EDITORIAL_META } from '../data/fallbackCatalog';
 import {
   buildBulkOrderWhatsAppUrl,
   BUSINESS_INFO,
+  formatKg,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
 import { SITE_IMAGES } from '../lib/images';
@@ -27,6 +28,7 @@ interface ProductsPageProps {
   loading: boolean;
   error: string | null;
   cartCount: number;
+  cartTotalKg?: number;
   onOpenOrderPanel: (product: Product, initialCut?: string) => void;
   onOpenCart: () => void;
   onNavigate: (route: 'store' | 'products' | 'admin', sectionId?: string) => void;
@@ -66,6 +68,7 @@ export function ProductsPage({
   loading,
   error,
   cartCount,
+  cartTotalKg = 0,
   onOpenOrderPanel,
   onOpenCart,
   onNavigate,
@@ -166,6 +169,31 @@ export function ProductsPage({
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-gold)]" />
               Phone-confirmed Kenya-wide delivery
             </span>
+          </div>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            {products.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenOrderPanel(products[0])}
+                className="vb-btn-primary px-5 py-2.5 min-h-[42px] text-xs sm:text-sm cursor-pointer"
+              >
+                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Build Multi-Item Order</span>
+              </button>
+            )}
+            {cartCount > 0 && (
+              <button
+                type="button"
+                onClick={onOpenCart}
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-[var(--brand-gold)]/65 text-xs sm:text-sm font-semibold text-[var(--brand-gold-light)] transition-colors cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Checkout ({cartCount} {cartCount === 1 ? 'cut' : 'cuts'}
+                  {cartTotalKg > 0 ? ` · ${formatKg(cartTotalKg)}` : ''})
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -446,22 +474,41 @@ export function ProductsPage({
         </ScrollReveal>
       </section>
 
-      {/* Floating Mobile Order Summary Bar */}
-      <div className="md:hidden fixed bottom-16 inset-x-0 z-30 px-4 pointer-events-none">
-        <div className="pointer-events-auto rounded-full p-2 bg-[#161212]/95 backdrop-blur-md text-white border border-[var(--brand-gold)]/60 shadow-2xl flex items-center justify-between gap-3">
+      {/* Live Floating Order Basket Bar (Mobile & Desktop when items in basket) */}
+      <div
+        className={`fixed bottom-16 sm:bottom-5 inset-x-0 z-30 px-4 pointer-events-none ${
+          cartCount === 0 ? 'md:hidden' : ''
+        }`}
+      >
+        <div className="max-w-xl mx-auto pointer-events-auto rounded-full p-2 bg-[#161212]/95 backdrop-blur-md text-white border border-[var(--brand-gold)]/65 shadow-2xl flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 pl-3 min-w-0">
             <ShoppingBag className="w-4 h-4 text-[var(--brand-gold-light)] shrink-0" />
-            <span className="text-xs font-bold truncate">
-              {cartCount > 0 ? `${cartCount} ${cartCount === 1 ? 'cut' : 'cuts'} in cart` : 'Your cart is empty'}
+            <span className="text-xs sm:text-[13px] font-bold truncate">
+              {cartCount > 0
+                ? `${cartCount} ${cartCount === 1 ? 'cut' : 'cuts'}${
+                    cartTotalKg > 0 ? ` · ${formatKg(cartTotalKg)}` : ''
+                  } in your order`
+                : 'Build a multi-cut order'}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onOpenCart}
-            className="vb-btn-primary px-4 py-2 min-h-[38px] text-xs cursor-pointer whitespace-nowrap"
-          >
-            <span>{cartCount > 0 ? `View Cart (${cartCount})` : 'Open Cart'}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {products.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenOrderPanel(products[0])}
+                className="px-3.5 py-2 min-h-[38px] rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-xs font-semibold text-[var(--brand-cream)] cursor-pointer whitespace-nowrap"
+              >
+                <span>+ Add Cuts</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={cartCount > 0 ? onOpenCart : () => products[0] && onOpenOrderPanel(products[0])}
+              className="vb-btn-primary px-4 py-2 min-h-[38px] text-xs cursor-pointer whitespace-nowrap"
+            >
+              <span>{cartCount > 0 ? `Checkout (${cartCount})` : 'Start Order'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

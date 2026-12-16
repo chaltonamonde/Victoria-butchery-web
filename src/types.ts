@@ -139,6 +139,7 @@ export interface ClientOrderInquiryInput {
   deliveryZone: string;
   locationDetails: string;
   categories: MeatCategory[];
+  items?: OrderItem[];
   orderNotes: string;
   channel: DispatchChannel;
 }
