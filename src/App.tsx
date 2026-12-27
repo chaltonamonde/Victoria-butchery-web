@@ -6,6 +6,8 @@ import { BrandedLoader } from './components/BrandedLoader';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { ClientOrderPanel } from './components/ClientOrderPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ExportsPage } from './components/ExportsPage';
+import { ExportsTeaserBanner } from './components/ExportsTeaserBanner';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -23,12 +25,13 @@ import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
 import { resolveDisplayProducts } from './data/fallbackCatalog';
 import { calculateCartTotals, formatKg, getVisibleProducts } from './lib/butcheryLogic';
 import { useButcheryStore } from './store/useButcheryStore';
-import type { CheckoutFormInput, ClientType, Order, Product } from './types';
+import type { AppRoute, CheckoutFormInput, ClientType, Order, Product } from './types';
 
-function getRouteFromPath(): 'store' | 'products' | 'admin' {
+function getRouteFromPath(): AppRoute {
   const path = window.location.pathname;
   if (path.startsWith('/admin')) return 'admin';
   if (path.startsWith('/products')) return 'products';
+  if (path.startsWith('/exports')) return 'exports';
   return 'store';
 }
 
@@ -63,7 +66,7 @@ export function App() {
     deleteProduct,
   } = useButcheryStore();
 
-  const [route, setRoute] = useState<'store' | 'products' | 'admin'>(getRouteFromPath);
+  const [route, setRoute] = useState<AppRoute>(getRouteFromPath);
   const [orderPanelSelection, setOrderPanelSelection] = useState<{
     product: Product;
     initialCut?: string;
@@ -111,8 +114,15 @@ export function App() {
     };
   }, []);
 
-  const navigate = useCallback((nextRoute: 'store' | 'products' | 'admin', sectionId?: string) => {
-    const targetPath = nextRoute === 'admin' ? '/admin' : nextRoute === 'products' ? '/products' : '/';
+  const navigate = useCallback((nextRoute: AppRoute, sectionId?: string) => {
+    const targetPath =
+      nextRoute === 'admin'
+        ? '/admin'
+        : nextRoute === 'products'
+        ? '/products'
+        : nextRoute === 'exports'
+        ? '/exports'
+        : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -185,6 +195,65 @@ export function App() {
             onDeleteProduct={deleteProduct}
             onBackToStore={() => navigate('store', 'top')}
             onNotify={showToast}
+          />
+
+          <OrderSlipModal
+            order={activeSlipOrder}
+            onClose={() => setActiveSlipOrder(null)}
+          />
+
+          <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
+  if (route === 'exports') {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+          <BrandedLoader />
+          <ScrollProgressBar />
+          <Header
+            currentRoute="exports"
+            cartCount={cart.length}
+            onNavigate={navigate}
+            onOpenCart={() => setCartOpen(true)}
+          />
+
+          <main className="flex-1 pb-16 sm:pb-0 animate-route-enter">
+            <ExportsPage onNavigate={navigate} onNotify={showToast} />
+          </main>
+
+          <Footer onNavigate={navigate} />
+
+          <MobileStorefrontBottomBar onOrderNow={() => navigate('products')} />
+
+          <BackToTopButton />
+
+          <LiveChatWidget />
+
+          <OrderCategoryPanel
+            product={orderPanelSelection?.product ?? null}
+            allProducts={displayProducts}
+            initialCut={orderPanelSelection?.initialCut}
+            cart={cart}
+            onClose={() => setOrderPanelSelection(null)}
+            onAddToCart={handleAddToCart}
+            onUpdateCartWeight={updateCartItemWeight}
+            onRemoveCartItem={removeFromCart}
+            onProceedToCheckout={() => setCartOpen(true)}
+          />
+
+          <CartCheckoutDrawer
+            isOpen={cartOpen}
+            cart={cart}
+            onClose={() => setCartOpen(false)}
+            onAddMoreCuts={handleAddMoreCutsFromCart}
+            onUpdateWeight={updateCartItemWeight}
+            onUpdatePrepNotes={updateCartItemPrepNotes}
+            onRemoveItem={removeFromCart}
+            onSubmitOrder={handleCheckoutSubmit}
           />
 
           <OrderSlipModal
@@ -303,6 +372,7 @@ export function App() {
             onOrderNow={() => navigate('products')}
             onSelectClientType={(type) => setClientOrderType(type)}
           />
+          <ExportsTeaserBanner onOpenExports={() => navigate('exports')} />
           <FaqSection />
         </main>
 

@@ -154,6 +154,53 @@ export interface ClientOrderValidationErrors {
   orderNotes?: string;
 }
 
+export type AppRoute = 'store' | 'products' | 'exports' | 'admin';
+
+export type ExportStorageState =
+  | 'Chilled (0°C to 4°C Air Freight)'
+  | 'Blast Frozen (-18°C)'
+  | 'Both Chilled & Frozen';
+
+export type ExportPackagingType =
+  | 'Whole / Half Carcasses'
+  | 'Vacuum-Packed Primal Cuts'
+  | 'Portioned Retail / Hospitality Cuts'
+  | 'Custom Buyer Specification';
+
+export type ExportFrequency =
+  | 'Trial / One-Off Consignment'
+  | 'Weekly Air Schedule'
+  | 'Bi-Weekly'
+  | 'Monthly Contract';
+
+export interface ExportInquiryInput {
+  companyName: string;
+  contactName: string;
+  email: string;
+  internationalPhone: string;
+  destinationCountry: string;
+  destinationCityOrPort: string;
+  categories: MeatCategory[];
+  packagingType: ExportPackagingType;
+  storageState: ExportStorageState;
+  estimatedVolume: string;
+  frequency: ExportFrequency;
+  specificationNotes: string;
+  channel: DispatchChannel;
+}
+
+export interface ExportInquiryValidationErrors {
+  companyName?: string;
+  contactName?: string;
+  email?: string;
+  internationalPhone?: string;
+  destinationCountry?: string;
+  destinationCityOrPort?: string;
+  categories?: string;
+  estimatedVolume?: string;
+  specificationNotes?: string;
+}
+
 export type ChatStatus = 'open' | 'resolved';
 export type ChatSenderRole = 'customer' | 'admin';
 export type ChatMessageDeliveryStatus = 'sending' | 'sent' | 'failed';

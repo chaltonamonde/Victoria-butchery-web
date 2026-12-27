@@ -8,20 +8,22 @@ import {
   X,
 } from 'lucide-react';
 import { buildWhatsAppInquiryUrl, BUSINESS_INFO } from '../lib/butcheryLogic';
+import type { AppRoute } from '../types';
 import { BrandEmblem } from './BrandEmblem';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface HeaderProps {
-  currentRoute: 'store' | 'products' | 'admin';
+  currentRoute: AppRoute;
   cartCount: number;
-  onNavigate: (route: 'store' | 'products' | 'admin', sectionId?: string) => void;
+  onNavigate: (route: AppRoute, sectionId?: string) => void;
   onOpenCart: () => void;
 }
 
-type NavSectionId = 'products' | 'about' | 'who-we-serve' | 'how-it-works' | 'contact';
+type NavSectionId = 'products' | 'exports' | 'about' | 'who-we-serve' | 'how-it-works' | 'contact';
 
-const NAV_LINKS: { id: NavSectionId; label: string; href: string }[] = [
+const NAV_LINKS: { id: NavSectionId; label: string; href: string; badge?: string }[] = [
   { id: 'products', label: 'Products', href: '/products' },
+  { id: 'exports', label: 'Exports', href: '/exports', badge: 'Soon' },
   { id: 'about', label: 'About', href: '/#about' },
   { id: 'who-we-serve', label: 'Who We Serve', href: '/#who-we-serve' },
   { id: 'how-it-works', label: 'How It Works', href: '/#how-it-works' },
@@ -133,6 +135,10 @@ export function Header({
       onNavigate('products');
       return;
     }
+    if (sectionId === 'exports') {
+      onNavigate('exports');
+      return;
+    }
     onNavigate('store', sectionId);
   };
 
@@ -184,6 +190,8 @@ export function Header({
                 const isActive =
                   currentRoute === 'products'
                     ? link.id === 'products'
+                    : currentRoute === 'exports'
+                    ? link.id === 'exports'
                     : activeSection === link.id;
                 return (
                   <a
@@ -193,16 +201,21 @@ export function Header({
                       e.preventDefault();
                       handleNavClick(link.id);
                     }}
-                    className={`relative px-3.5 py-2 text-[13.5px] font-medium tracking-[0.01em] transition-colors duration-150 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] rounded-md ${
+                    className={`relative inline-flex items-center gap-1.5 px-3 py-2 text-[13.5px] font-medium tracking-[0.01em] transition-colors duration-150 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] rounded-md ${
                       isActive
                         ? 'text-[var(--brand-gold-light)]'
                         : 'text-[var(--brand-cream)]/78 hover:text-white'
                     }`}
                   >
                     <span>{link.label}</span>
+                    {link.badge && (
+                      <span className="px-1.5 py-0.25 rounded-full bg-[var(--brand-gold)]/18 border border-[var(--brand-gold)]/55 text-[9px] font-bold uppercase tracking-wider text-[var(--brand-gold-light)] leading-none">
+                        {link.badge}
+                      </span>
+                    )}
                     <span
                       aria-hidden="true"
-                      className={`absolute bottom-0.5 left-3.5 right-3.5 h-[1.5px] rounded-full bg-[var(--brand-gold)] transition-transform duration-200 origin-center ${
+                      className={`absolute bottom-0.5 left-3 right-3 h-[1.5px] rounded-full bg-[var(--brand-gold)] transition-transform duration-200 origin-center ${
                         isActive
                           ? 'scale-x-100'
                           : 'scale-x-0 group-hover:scale-x-100'
@@ -305,6 +318,8 @@ export function Header({
                 const isActive =
                   currentRoute === 'products'
                     ? link.id === 'products'
+                    : currentRoute === 'exports'
+                    ? link.id === 'exports'
                     : activeSection === link.id;
                 return (
                   <a
@@ -314,13 +329,18 @@ export function Header({
                       e.preventDefault();
                       handleNavClick(link.id);
                     }}
-                    className={`block px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
                       isActive
                         ? 'bg-white/[0.07] text-[var(--brand-gold-light)] font-semibold'
                         : 'text-[var(--brand-cream)]/85 hover:bg-white/[0.05] hover:text-white'
                     }`}
                   >
-                    {link.label}
+                    <span>{link.label}</span>
+                    {link.badge && (
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--brand-gold)]/18 border border-[var(--brand-gold)]/55 text-[10px] font-bold uppercase tracking-wider text-[var(--brand-gold-light)]">
+                        {link.badge}
+                      </span>
+                    )}
                   </a>
                 );
               })}

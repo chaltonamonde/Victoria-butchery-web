@@ -10,6 +10,8 @@ import {
   getProductsForCategory,
   normalizeKenyanPhone,
   validateCheckoutForm,
+  validateExportInquiry,
+  formatExportInquiryText,
 } from './butcheryLogic';
 import type { CartItem, Order, Product } from '../types';
 
@@ -129,4 +131,39 @@ test('checkout validation accepts supported Kenyan numbers and rejects incomplet
   assert.ok(errors.county);
   assert.ok(errors.deliveryAddress);
   assert.ok(errors.deliveryDate);
+});
+
+test('export inquiry validation accepts international phone numbers and formats overseas specs', () => {
+  const validInput = {
+    companyName: 'Al Noor Hospitality Group',
+    contactName: 'Tariq Mansoor',
+    email: 'procurement@alnoor-group.ae',
+    internationalPhone: '+971 50 412 8890',
+    destinationCountry: 'United Arab Emirates',
+    destinationCityOrPort: 'Dubai (DXB)',
+    categories: ['Goat', 'Beef'] as ('Goat' | 'Beef')[],
+    packagingType: 'Whole / Half Carcasses' as const,
+    storageState: 'Chilled (0°C to 4°C Air Freight)' as const,
+    estimatedVolume: '1,500 kg / week',
+    frequency: 'Weekly Air Schedule' as const,
+    specificationNotes: 'Halal slaughter certificate and chilled air-cargo packaging required.',
+    channel: 'whatsapp' as const,
+  };
+  assert.deepEqual(validateExportInquiry(validInput), {});
+  const formatted = formatExportInquiryText(validInput, 'VBL-EXP-20261227-1234');
+  assert.match(formatted, /VBL-EXP-20261227-1234/);
+  assert.match(formatted, /United Arab Emirates/);
+  assert.match(formatted, /Goat, Beef/);
+
+  const invalidErrors = validateExportInquiry({
+    ...validInput,
+    email: 'bad-email',
+    internationalPhone: '123',
+    destinationCountry: '',
+    categories: [],
+  });
+  assert.ok(invalidErrors.email);
+  assert.ok(invalidErrors.internationalPhone);
+  assert.ok(invalidErrors.destinationCountry);
+  assert.ok(invalidErrors.categories);
 });

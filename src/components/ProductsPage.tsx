@@ -21,7 +21,7 @@ import { SITE_IMAGES } from '../lib/images';
 import { BrandEmblem } from './BrandEmblem';
 import { BrandSwoosh } from './BrandSwoosh';
 import { ScrollReveal } from './ScrollReveal';
-import type { MeatCategory, Product } from '../types';
+import type { AppRoute, MeatCategory, Product } from '../types';
 
 interface ProductsPageProps {
   products: Product[];
@@ -31,7 +31,7 @@ interface ProductsPageProps {
   cartTotalKg?: number;
   onOpenOrderPanel: (product: Product, initialCut?: string) => void;
   onOpenCart: () => void;
-  onNavigate: (route: 'store' | 'products' | 'admin', sectionId?: string) => void;
+  onNavigate: (route: AppRoute, sectionId?: string) => void;
 }
 
 const PROCESS_STEPS = [

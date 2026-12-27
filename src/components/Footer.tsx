@@ -1,8 +1,9 @@
 import { BUSINESS_INFO } from '../lib/butcheryLogic';
+import type { AppRoute } from '../types';
 import { BrandEmblem } from './BrandEmblem';
 
 interface FooterProps {
-  onNavigate: (route: 'store' | 'products' | 'admin', sectionId?: string) => void;
+  onNavigate: (route: AppRoute, sectionId?: string) => void;
 }
 
 export function Footer({ onNavigate }: FooterProps) {
@@ -89,6 +90,21 @@ export function Footer({ onNavigate }: FooterProps) {
                   className="hover:text-[var(--brand-gold-light)] hover:underline decoration-[var(--brand-gold)]"
                 >
                   Fresh Cuts Catalog
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/exports"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('exports');
+                  }}
+                  className="inline-flex items-center gap-2 hover:text-[var(--brand-gold-light)] hover:underline decoration-[var(--brand-gold)]"
+                >
+                  <span>International Exports</span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-[var(--brand-gold)]/15 border border-[var(--brand-gold)]/45 text-[9px] font-bold uppercase tracking-wider text-[var(--brand-gold-light)] leading-none">
+                    Coming Soon
+                  </span>
                 </a>
               </li>
               <li>

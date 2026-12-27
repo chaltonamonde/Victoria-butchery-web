@@ -5,6 +5,11 @@ import type {
   ClientOrderValidationErrors,
   ClientType,
   DailySalesSummary,
+  ExportFrequency,
+  ExportInquiryInput,
+  ExportInquiryValidationErrors,
+  ExportPackagingType,
+  ExportStorageState,
   MeatCategory,
   Order,
   OrderItem,
@@ -467,6 +472,131 @@ export function buildClientOrderWhatsAppUrl(
 export function buildClientOrderEmailUrl(input: ClientOrderInquiryInput): string {
   const subject = `${input.clientType} Order Inquiry — ${input.contactName.trim()}`;
   const body = formatClientOrderInquiryText(input).replace(/\*/g, '');
+  return `mailto:${BUSINESS_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export const EXPORT_STORAGE_STATES: ExportStorageState[] = [
+  'Chilled (0°C to 4°C Air Freight)',
+  'Blast Frozen (-18°C)',
+  'Both Chilled & Frozen',
+];
+
+export const EXPORT_PACKAGING_TYPES: ExportPackagingType[] = [
+  'Whole / Half Carcasses',
+  'Vacuum-Packed Primal Cuts',
+  'Portioned Retail / Hospitality Cuts',
+  'Custom Buyer Specification',
+];
+
+export const EXPORT_FREQUENCIES: ExportFrequency[] = [
+  'Trial / One-Off Consignment',
+  'Weekly Air Schedule',
+  'Bi-Weekly',
+  'Monthly Contract',
+];
+
+export function generateExportInquiryReference(now: Date = new Date()): string {
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(now.getUTCDate()).padStart(2, '0');
+  const stamp = String(now.getTime()).slice(-4);
+  return `VBL-EXP-${year}${month}${day}-${stamp}`;
+}
+
+export function validateExportInquiry(
+  input: ExportInquiryInput
+): ExportInquiryValidationErrors {
+  const errors: ExportInquiryValidationErrors = {};
+
+  if (!input.companyName.trim() || input.companyName.trim().length < 2) {
+    errors.companyName = 'Enter your company, hotel, store, or buyer name.';
+  }
+  if (!input.contactName.trim() || input.contactName.trim().length < 2) {
+    errors.contactName = 'Enter the primary contact person’s full name.';
+  }
+  const cleanEmail = input.email.trim();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+    errors.email = 'Enter a valid international business or personal email address.';
+  }
+
+  const digitsOnly = input.internationalPhone.replace(/\D/g, '');
+  if (digitsOnly.length < 7 || digitsOnly.length > 16) {
+    errors.internationalPhone =
+      'Enter a valid international phone / WhatsApp number with country code (e.g. +971 50 123 4567).';
+  }
+
+  if (!input.destinationCountry.trim() || input.destinationCountry.trim().length < 2) {
+    errors.destinationCountry = 'Enter the destination country.';
+  }
+  if (!input.destinationCityOrPort.trim() || input.destinationCityOrPort.trim().length < 2) {
+    errors.destinationCityOrPort = 'Enter the destination city, airport, or port.';
+  }
+  if (!input.categories.length) {
+    errors.categories = 'Select at least one meat line for export.';
+  }
+  if (!input.estimatedVolume.trim() || input.estimatedVolume.trim().length < 2) {
+    errors.estimatedVolume = 'Enter your estimated consignment volume (e.g. 500 kg, 2 Tonnes).';
+  }
+  if (input.specificationNotes.trim().length > 800) {
+    errors.specificationNotes = 'Specification notes must be 800 characters or fewer.';
+  }
+
+  return errors;
+}
+
+export function formatExportInquiryText(
+  input: ExportInquiryInput,
+  referenceCode: string
+): string {
+  const lines: string[] = [
+    `*${BUSINESS_INFO.name.toUpperCase()} — INTERNATIONAL EXPORT DESK*`,
+    `Export Inquiry Ref: ${referenceCode}`,
+    `Program Status: Early Trade Partner Inquiry (Exports Launching Soon)`,
+    `--------------------------------`,
+    `*BUYER & DESTINATION*`,
+    `Company / Buyer: ${input.companyName.trim()}`,
+    `Contact Person: ${input.contactName.trim()}`,
+    `Phone / WhatsApp: ${input.internationalPhone.trim()}`,
+    `Email: ${input.email.trim()}`,
+    `Destination Country: ${input.destinationCountry.trim()}`,
+    `City / Airport / Port: ${input.destinationCityOrPort.trim()}`,
+    ``,
+    `*CONSIGNMENT SPECIFICATIONS*`,
+    `Meat Lines: ${input.categories.join(', ')}`,
+    `Cut & Packaging Format: ${input.packagingType}`,
+    `Temperature Regime: ${input.storageState}`,
+    `Estimated Volume: ${input.estimatedVolume.trim()}`,
+    `Shipment Frequency: ${input.frequency}`,
+  ];
+
+  if (input.specificationNotes.trim()) {
+    lines.push(``, `*CERTIFICATION, HALAL & CUT NOTES*`, input.specificationNotes.trim());
+  }
+
+  lines.push(
+    `--------------------------------`,
+    `Export Desk Contacts: +${BUSINESS_INFO.primaryWhatsApp} / +${BUSINESS_INFO.secondaryWhatsApp}`,
+    `Email: ${BUSINESS_INFO.email}`
+  );
+
+  return lines.join('\n');
+}
+
+export function buildExportWhatsAppUrl(
+  input: ExportInquiryInput,
+  referenceCode: string,
+  whatsappNumber: string = BUSINESS_INFO.primaryWhatsApp
+): string {
+  const text = formatExportInquiryText(input, referenceCode);
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
+}
+
+export function buildExportEmailUrl(
+  input: ExportInquiryInput,
+  referenceCode: string
+): string {
+  const subject = `International Meat Export Inquiry [${referenceCode}] — ${input.companyName.trim()} (${input.destinationCountry.trim()})`;
+  const body = formatExportInquiryText(input, referenceCode).replace(/\*/g, '');
   return `mailto:${BUSINESS_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
