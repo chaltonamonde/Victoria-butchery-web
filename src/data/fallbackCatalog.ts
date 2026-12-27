@@ -20,10 +20,6 @@ export const CATEGORY_EDITORIAL_META: Record<
     badge: 'Farm & Kienyeji',
     subtitle: 'Cleanly dressed whole birds, breast fillets & portioned cuts',
   },
-  Pork: {
-    badge: 'Prime Butcher Cuts',
-    subtitle: 'Evenly portioned chops, spare ribs & crackling pork belly',
-  },
 };
 
 export const FALLBACK_CATALOG_PRODUCTS: Product[] = [
@@ -83,24 +79,6 @@ export const FALLBACK_CATALOG_PRODUCTS: Product[] = [
     visible: true,
     sortOrder: 3,
   },
-  {
-    id: 'pork',
-    name: 'Artisanal Pork Cuts',
-    category: 'Pork',
-    description:
-      'Well-trimmed pork cuts portioned evenly for crispy pan chops, slow-roasted belly, barbecue ribs, and charcoal choma.',
-    cuts: [
-      'Center-Cut Pork Chops',
-      'Pork Spare Ribs',
-      'Pork Belly Strips',
-      'Pork Tenderloin Fillet',
-      'Pork Shoulder Roast',
-      'Boneless Pork Cubes',
-    ],
-    imageUrl: SITE_IMAGES.categories.pork,
-    visible: true,
-    sortOrder: 4,
-  },
 ];
 
 /**
@@ -120,4 +98,3 @@ export function resolveDisplayProducts(
   }
   return FALLBACK_CATALOG_PRODUCTS;
 }
-

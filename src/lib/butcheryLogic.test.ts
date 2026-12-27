@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import {
   applyOrderStatusTransition,
   calculateCartTotals,
+  calculateExportDeliveryEstimate,
   calculateOrderTotalWeightKg,
   canOrderWeight,
+  formatExportInquiryText,
   generatePublicOrderNumber,
   getDefaultCutForCategory,
   getProductsForCategory,
+  MEAT_CATEGORIES,
   normalizeKenyanPhone,
   validateCheckoutForm,
   validateExportInquiry,
-  formatExportInquiryText,
 } from './butcheryLogic';
 import type { CartItem, Order, Product } from '../types';
 
@@ -166,4 +168,48 @@ test('export inquiry validation accepts international phone numbers and formats 
   assert.ok(invalidErrors.internationalPhone);
   assert.ok(invalidErrors.destinationCountry);
   assert.ok(invalidErrors.categories);
+});
+
+test('catalog strictly supports only Beef, Goat, and Chicken', () => {
+  assert.deepEqual(MEAT_CATEGORIES, ['Beef', 'Goat', 'Chicken']);
+  assert.equal(MEAT_CATEGORIES.length, 3);
+});
+
+test('automatic export & online delivery calculator computes freight, cold-chain, packaging, and volume tiers', () => {
+  const gccEstimate = calculateExportDeliveryEstimate({
+    zoneId: 'middle-east-gcc',
+    weightKg: 500,
+    storageState: 'Chilled (0°C to 4°C Air Freight)',
+    packagingType: 'Whole / Half Carcasses',
+    includeOnlineDoorDispatch: true,
+  });
+
+  assert.equal(gccEstimate.chargeableWeightKg, 500);
+  assert.equal(gccEstimate.volumeDiscountPercent, 6);
+  assert.ok(gccEstimate.volumeDiscountKes > 0);
+  assert.ok(gccEstimate.coldChainSurchargeKes > 0);
+  assert.equal(gccEstimate.packagingFeeKes, 500 * 35);
+  assert.equal(gccEstimate.onlineDispatchFeeKes, 9500);
+  assert.equal(
+    gccEstimate.totalExtraChargesKes,
+    gccEstimate.netFreightKes +
+      gccEstimate.coldChainSurchargeKes +
+      gccEstimate.packagingFeeKes +
+      gccEstimate.documentationAndHandlingKes +
+      gccEstimate.onlineDispatchFeeKes
+  );
+  assert.ok(gccEstimate.totalExtraChargesUsd > 0);
+
+  // Enforce minimum chargeable weight when requested weight is below corridor minimum
+  const smallParcelEstimate = calculateExportDeliveryEstimate({
+    zoneId: 'kenya-online',
+    weightKg: 2,
+    storageState: 'Blast Frozen (-18°C)',
+    packagingType: 'Portioned Retail / Hospitality Cuts',
+    includeOnlineDoorDispatch: false,
+  });
+  assert.equal(smallParcelEstimate.requestedWeightKg, 2);
+  assert.equal(smallParcelEstimate.chargeableWeightKg, 5);
+  assert.equal(smallParcelEstimate.coldChainSurchargeKes, 0);
+  assert.equal(smallParcelEstimate.onlineDispatchFeeKes, 0);
 });

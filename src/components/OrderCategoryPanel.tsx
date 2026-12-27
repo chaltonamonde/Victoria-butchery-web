@@ -312,7 +312,7 @@ export function OrderCategoryPanel({
             </button>
           </div>
 
-          {/* Switch Across Beef, Goat, Chicken, Pork Without Leaving the Drawer */}
+          {/* Switch Across Beef, Goat, and Chicken Without Leaving the Drawer */}
           {catalog.length > 1 && (
             <div
               role="tablist"
@@ -618,9 +618,7 @@ export function OrderCategoryPanel({
                           ? 'Ox Tail, Beef Liver, Matumbo'
                           : activeProduct.category === 'Goat'
                           ? 'Goat Ribs Rack, Goat Liver'
-                          : activeProduct.category === 'Chicken'
-                          ? 'Chicken Gizzards, Boneless Thighs'
-                          : 'Pork Sausages, Pork Loin Roast'
+                          : 'Chicken Gizzards, Boneless Thighs'
                       }`}
                       className="vb-input w-full h-10 px-3 text-xs rounded-xl"
                     />

@@ -55,12 +55,10 @@ const PROCESS_STEPS = [
   },
 ] as const;
 
-function getCatalogBentoSpan(index: number, total: number): string {
-  if (total === 1) return 'lg:col-span-12';
-  if (total === 2) return 'lg:col-span-6';
-  const mod = index % 4;
-  if (mod === 0 || mod === 3) return 'lg:col-span-7';
-  return 'lg:col-span-5';
+function getCatalogGridClass(total: number): string {
+  if (total <= 1) return 'grid-cols-1 max-w-3xl mx-auto';
+  if (total === 2) return 'grid-cols-1 md:grid-cols-2';
+  return 'grid-cols-1 md:grid-cols-3';
 }
 
 export function ProductsPage({
@@ -109,9 +107,11 @@ export function ProductsPage({
     return list;
   }, [products, activeFilter, normalizedQuery]);
 
+  const gridColsClass = getCatalogGridClass(filteredProducts.length);
+
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col transition-colors duration-200 pb-24 sm:pb-16">
-      {/* Dark Luxury Page Header Banner */}
+      {/* Executive Page Header Banner */}
       <section className="relative overflow-hidden vb-dark-stage text-white py-12 sm:py-16">
         <div className="absolute inset-0 overflow-hidden opacity-28">
           <img
@@ -122,54 +122,55 @@ export function ProductsPage({
         </div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#161212]/95 via-[#161212]/80 to-[#161212]/45"
+          className="absolute inset-0 bg-gradient-to-r from-[#111317]/96 via-[#111317]/82 to-[#111317]/45"
         />
 
         <BrandSwoosh variant="edge-right" className="hidden lg:block absolute -top-10 -right-10 w-64 h-auto opacity-75" />
 
         <div className="relative z-10 w-full site-container space-y-4">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[var(--brand-cream)]/70">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-white/70">
             <button
               type="button"
               onClick={() => onNavigate('store', 'top')}
-              className="hover:text-[var(--brand-gold-light)] transition-colors cursor-pointer"
+              className="hover:text-white transition-colors cursor-pointer"
             >
               Home
             </button>
             <span aria-hidden="true">/</span>
-            <span className="text-[var(--brand-gold-light)] font-semibold">Fresh Cuts Catalog</span>
+            <span className="text-[#FF6B81] font-semibold">Fresh Cuts Catalog</span>
           </nav>
 
           <div className="flex items-center gap-3.5">
             <BrandEmblem variant="compact" shimmer />
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--brand-gold-light)]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#FF6B81]">
                 CURATED BUTCHER&apos;S CATALOG
               </p>
               <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight">
-                Fresh Cuts &amp; Meats
+                Fresh Beef, Goat &amp; Chicken
               </h1>
             </div>
           </div>
 
-          <p className="text-sm sm:text-base text-[var(--brand-cream)]/85 max-w-xl leading-relaxed">
+          <p className="text-sm sm:text-base text-white/85 max-w-xl leading-relaxed">
             Tap any cut chip below to jump straight into weight &amp; butcher prep customization, or search for your preferred steak, rib, or kitchen cut.
           </p>
 
-          <div className="pt-1 flex flex-wrap items-center gap-4 sm:gap-7 text-xs font-semibold text-[var(--brand-gold-light)]">
+          <div className="pt-1 flex flex-wrap items-center gap-4 sm:gap-7 text-xs font-semibold text-white/90">
             <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-gold)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C8102E]" />
               0.25 kg+ exact weights
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-gold)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C8102E]" />
               Custom butcher prep notes
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-gold)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C8102E]" />
               Phone-confirmed Kenya-wide delivery
             </span>
           </div>
+
           <div className="pt-2 flex flex-wrap items-center gap-3">
             {products.length > 0 && (
               <button
@@ -185,7 +186,7 @@ export function ProductsPage({
               <button
                 type="button"
                 onClick={onOpenCart}
-                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-[var(--brand-gold)]/65 text-xs sm:text-sm font-semibold text-[var(--brand-gold-light)] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-full bg-white text-[#C8102E] hover:bg-[#C8102E] hover:text-white border border-white text-xs sm:text-sm font-bold transition-colors cursor-pointer shadow-sm"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>
@@ -203,7 +204,7 @@ export function ProductsPage({
       {/* Main Catalog Section */}
       <section className="flex-1 w-full site-container py-10 sm:py-14 space-y-10">
         {/* Sticky Filter Tabs & Live Cut Search Bar */}
-        <div className="sticky top-[var(--header-h,65px)] z-20 bg-[var(--bg-canvas)]/94 backdrop-blur-md py-3.5 border-b border-[var(--border-subtle)] transition-colors duration-200">
+        <div className="sticky top-[var(--header-h,68px)] z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-md py-3.5 border-b border-[var(--border-subtle)] transition-colors duration-200">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             {/* Pill Filter Tabs */}
             <div
@@ -222,8 +223,8 @@ export function ProductsPage({
                     onClick={() => setActiveFilter(tab)}
                     className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer border ${
                       isActive
-                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)] shadow-sm'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
+                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-sm'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
                     }`}
                   >
                     {tab}
@@ -256,9 +257,9 @@ export function ProductsPage({
           </div>
         </div>
 
-        {/* Editorial Bento Product Cards Grid */}
+        {/* Balanced 3-Column Executive Product Cards Grid */}
         <div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 w-full"
+          className={`grid ${gridColsClass} gap-6 w-full`}
           data-testid="products-page-grid"
         >
           {loading && products.length === 0 ? (
@@ -287,7 +288,7 @@ export function ProductsPage({
                   setActiveFilter('All');
                   setSearchQuery('');
                 }}
-                className="mt-2 inline-flex items-center justify-center rounded-full border border-[var(--brand-gold)] px-5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-primary)] hover:text-white transition-colors cursor-pointer"
+                className="mt-2 vb-btn-outline px-5 py-2 text-xs cursor-pointer"
               >
                 Reset filters
               </button>
@@ -301,14 +302,13 @@ export function ProductsPage({
                 SITE_IMAGES.categories[
                   category.toLowerCase() as keyof typeof SITE_IMAGES.categories
                 ];
-              const spanClass = getCatalogBentoSpan(idx, filteredProducts.length);
 
               return (
-                <ScrollReveal key={product.id} delayMs={idx * 60} className={`min-w-0 ${spanClass}`}>
+                <ScrollReveal key={product.id} delayMs={idx * 60} className="min-w-0 h-full">
                   <article
                     data-testid={`product-category-card-${category.toLowerCase()}`}
                     onClick={() => canOrder && onOpenOrderPanel(product)}
-                    className={`group relative min-h-[430px] sm:min-h-[460px] w-full min-w-0 rounded-3xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--brand-gold)] bg-[#161212] shadow-[var(--card-shadow)] transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${
+                    className={`group relative h-full min-h-[450px] sm:min-h-[480px] w-full min-w-0 rounded-3xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] bg-[#121316] shadow-[var(--card-shadow)] transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${
                       canOrder ? 'cursor-pointer' : ''
                     }`}
                   >
@@ -323,17 +323,17 @@ export function ProductsPage({
 
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#161212] via-[#161212]/72 to-[#161212]/18"
+                      className="absolute inset-0 bg-gradient-to-t from-[#111317] via-[#111317]/74 to-[#111317]/18"
                     />
 
                     {/* Top Card Badges */}
                     <div className="relative z-10 p-5 sm:p-6 flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#161212]/75 backdrop-blur-md border border-[var(--brand-gold)]/45 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--brand-gold-light)]">
-                        <Sparkles className="w-3 h-3 text-[var(--brand-gold)]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 text-[#C8102E] text-[10px] font-bold uppercase tracking-[0.16em] shadow-sm">
+                        <Sparkles className="w-3 h-3 text-[#C8102E]" aria-hidden="true" />
                         <span>{meta.badge}</span>
                       </span>
 
-                      <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-xs border border-white/12 text-[11px] font-mono text-white/85">
+                      <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-xs border border-white/15 text-[11px] font-mono text-white/90">
                         {product.cuts.length} {product.cuts.length === 1 ? 'cut' : 'cuts'}
                       </span>
                     </div>
@@ -341,13 +341,13 @@ export function ProductsPage({
                     {/* Bottom Details & Full Interactive Quick-Add Cut Pills */}
                     <div className="relative z-10 p-5 sm:p-6 pt-0 space-y-4">
                       <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--brand-gold-light)]">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FF6B81]">
                           {category}
                         </p>
-                        <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
+                        <h2 className="mt-0.5 font-display text-2xl sm:text-[27px] font-bold text-white leading-tight tracking-tight">
                           {product.name || category}
                         </h2>
-                        <p className="mt-2 text-xs sm:text-sm text-[var(--brand-cream)]/88 leading-relaxed max-w-2xl">
+                        <p className="mt-2 text-xs sm:text-sm text-white/85 leading-relaxed">
                           {product.description}
                         </p>
                       </div>
@@ -355,10 +355,10 @@ export function ProductsPage({
                       {/* All Cut Tags — Click any cut to open Order Drawer pre-selected */}
                       {product.cuts.length > 0 && (
                         <div
-                          className="pt-2 border-t border-[var(--brand-gold)]/25"
+                          className="pt-2.5 border-t border-white/15"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--brand-gold-light)]/90 mb-2">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/80 mb-2">
                             Tap a cut to quick-order
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -373,11 +373,11 @@ export function ProductsPage({
                                   onClick={() => onOpenOrderPanel(product, cut)}
                                   className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer border ${
                                     isSearchMatch
-                                      ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold-light)] ring-1 ring-[var(--brand-gold-light)]'
-                                      : 'bg-white/[0.1] hover:bg-[var(--brand-primary)] text-[var(--brand-cream)] hover:text-white border-white/18 hover:border-[var(--brand-gold-light)]'
+                                      ? 'bg-[#C8102E] text-white border-white ring-1 ring-white'
+                                      : 'bg-white/[0.12] hover:bg-[#C8102E] text-white border-white/20 hover:border-[#C8102E]'
                                   }`}
                                 >
-                                  <Plus className="w-3 h-3 text-[var(--brand-gold-light)] shrink-0" aria-hidden="true" />
+                                  <Plus className="w-3 h-3 text-[#FF8597] shrink-0" aria-hidden="true" />
                                   <span>{cut}</span>
                                 </button>
                               );
@@ -395,7 +395,7 @@ export function ProductsPage({
                             onOpenOrderPanel(product);
                           }}
                           aria-label={`Add ${category} to order`}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-full border border-[var(--brand-gold)]/85 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs sm:text-sm font-semibold transition-colors duration-200 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                          className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs sm:text-sm font-semibold transition-colors duration-200 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-md"
                         >
                           <span>{canOrder ? `Customize ${category} Order` : 'Cuts coming soon'}</span>
                           {canOrder && (
@@ -411,11 +411,11 @@ export function ProductsPage({
           )}
         </div>
 
-        {/* Dark Luxury Three-Step Fulfilment Band */}
+        {/* Executive Three-Step Fulfilment Band */}
         <ScrollReveal>
-          <div className="vb-dark-stage rounded-3xl p-6 sm:p-8 lg:p-10 border border-[var(--brand-gold)]/30 shadow-xl">
+          <div className="vb-dark-stage rounded-3xl p-6 sm:p-8 lg:p-10 border border-white/10 shadow-xl">
             <div className="max-w-xl mb-7">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF6B81]">
                 Simple Three-Step Fulfilment
               </p>
               <h3 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
@@ -425,13 +425,13 @@ export function ProductsPage({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {PROCESS_STEPS.map((step) => (
                 <div key={step.step} className="vb-dark-glass-card rounded-2xl p-5 space-y-2.5">
-                  <span className="inline-block font-mono tabular-nums text-xs font-bold px-3 py-1 rounded-full bg-[var(--brand-primary)] text-[var(--brand-gold-light)] border border-[var(--brand-gold)]/45">
+                  <span className="inline-block font-mono tabular-nums text-xs font-bold px-3 py-1 rounded-full bg-[#C8102E] text-white">
                     Step {step.step}
                   </span>
                   <h4 className="font-display text-lg font-bold text-white pt-1">
                     {step.title}
                   </h4>
-                  <p className="text-xs sm:text-sm text-[var(--brand-cream)]/78 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
                     {step.description}
                   </p>
                 </div>
@@ -442,7 +442,7 @@ export function ProductsPage({
 
         {/* Bulk Order Commercial Banner */}
         <ScrollReveal>
-          <div className="vb-card rounded-3xl p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-[var(--brand-gold)]/40">
+          <div className="vb-card rounded-3xl p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-[var(--brand-primary)]/25">
             <div className="max-w-xl min-w-0">
               <p className="vb-eyebrow">Bulk &amp; Commercial Supply</p>
               <h3 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">
@@ -474,43 +474,38 @@ export function ProductsPage({
         </ScrollReveal>
       </section>
 
-      {/* Live Floating Order Basket Bar (Mobile & Desktop when items in basket) */}
-      <div
-        className={`fixed bottom-16 sm:bottom-5 inset-x-0 z-30 px-4 pointer-events-none ${
-          cartCount === 0 ? 'md:hidden' : ''
-        }`}
-      >
-        <div className="max-w-xl mx-auto pointer-events-auto rounded-full p-2 bg-[#161212]/95 backdrop-blur-md text-white border border-[var(--brand-gold)]/65 shadow-2xl flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 pl-3 min-w-0">
-            <ShoppingBag className="w-4 h-4 text-[var(--brand-gold-light)] shrink-0" />
-            <span className="text-xs sm:text-[13px] font-bold truncate">
-              {cartCount > 0
-                ? `${cartCount} ${cartCount === 1 ? 'cut' : 'cuts'}${
-                    cartTotalKg > 0 ? ` · ${formatKg(cartTotalKg)}` : ''
-                  } in your order`
-                : 'Build a multi-cut order'}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {products.length > 0 && (
+      {/* Live Floating Order Basket Bar — Positioned Left on Desktop/Tablet so It Never Collides with Bottom-Right Chat */}
+      {cartCount > 0 && (
+        <div className="fixed bottom-[4.35rem] sm:bottom-5 left-3 right-3 sm:left-5 sm:right-auto z-30 pointer-events-none">
+          <div className="max-w-md pointer-events-auto rounded-full p-2 bg-[#121316]/95 backdrop-blur-md text-white border border-[#C8102E] shadow-2xl flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 pl-3 min-w-0">
+              <ShoppingBag className="w-4 h-4 text-[#FF6B81] shrink-0" />
+              <span className="text-xs sm:text-[13px] font-bold truncate">
+                {cartCount} {cartCount === 1 ? 'cut' : 'cuts'}
+                {cartTotalKg > 0 ? ` · ${formatKg(cartTotalKg)}` : ''}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {products.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onOpenOrderPanel(products[0])}
+                  className="px-3 py-2 min-h-[38px] rounded-full bg-white/[0.09] hover:bg-white/[0.16] border border-white/15 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
+                >
+                  <span>+ Add Cuts</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => onOpenOrderPanel(products[0])}
-                className="px-3.5 py-2 min-h-[38px] rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-xs font-semibold text-[var(--brand-cream)] cursor-pointer whitespace-nowrap"
+                onClick={onOpenCart}
+                className="vb-btn-primary px-4 py-2 min-h-[38px] text-xs cursor-pointer whitespace-nowrap"
               >
-                <span>+ Add Cuts</span>
+                <span>Checkout</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={cartCount > 0 ? onOpenCart : () => products[0] && onOpenOrderPanel(products[0])}
-              className="vb-btn-primary px-4 py-2 min-h-[38px] text-xs cursor-pointer whitespace-nowrap"
-            >
-              <span>{cartCount > 0 ? `Checkout (${cartCount})` : 'Start Order'}</span>
-            </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

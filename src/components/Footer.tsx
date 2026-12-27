@@ -29,7 +29,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </div>
             </div>
             <p className="text-xs sm:text-[13px] text-[var(--brand-cream)]/75 leading-relaxed max-w-sm">
-              Fresh beef, goat, chicken, and pork trimmed to your exact kilogram weight in our chilled butchery and delivered across Kenya.
+              Fresh beef, goat, and chicken trimmed to your exact kilogram weight in our chilled butchery and delivered across Kenya.
             </p>
           </div>
 

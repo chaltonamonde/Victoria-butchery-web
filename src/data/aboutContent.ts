@@ -52,7 +52,7 @@ export const ABOUT_SECTION_CONTENT: AboutSectionContent = {
   eyebrow: 'Our Craft & Facility',
   heading: 'Inside Victoria Butcheries Limited',
   intro:
-    'Built around strict cold-chain hygiene and honest weight precision, Victoria Butcheries Limited prepares fresh beef, goat, chicken, and pork to order. From our enclosed white-tiled cutting room and chilled glass display counters to our dedicated dispatch fleet, every cut is hand-trimmed, digitally weighed, and confirmed with you by phone before leaving our shop.',
+    'Built around strict cold-chain hygiene and honest weight precision, Victoria Butcheries Limited prepares fresh beef, goat, and chicken to order. From our enclosed white-tiled cutting room and chilled glass display counters to our dedicated dispatch fleet, every cut is hand-trimmed, digitally weighed, and confirmed with you by phone before leaving our shop.',
   highlights: [
     {
       id: 'fresh-cuts',

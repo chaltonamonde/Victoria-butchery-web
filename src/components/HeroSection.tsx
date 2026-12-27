@@ -34,7 +34,7 @@ const HERO_SLIDES: HeroSlide[] = [
     alt: 'Fresh marbled beef steaks and butcher cuts prepared at Victoria Butcheries Limited',
     eyebrow: 'Signature Selection',
     title: 'Hand-Trimmed Prime Cuts',
-    caption: 'Fresh beef, goat, chicken, and pork portioned to your exact kilogram weight.',
+    caption: 'Fresh beef, goat, and chicken portioned to your exact kilogram weight.',
     objectPosition: 'object-center',
   },
   {
@@ -43,7 +43,7 @@ const HERO_SLIDES: HeroSlide[] = [
     alt: 'Victoria Butcheries Limited chilled glass display counters and weighing station',
     eyebrow: 'Inside Our Butchery',
     title: 'Temperature-Controlled Counters',
-    caption: 'Chilled glass displays, tiled preparation rooms, and digital precision scales.',
+    caption: 'Chilled glass displays, white-tiled preparation rooms, and digital precision scales.',
     objectPosition: 'object-center',
   },
   {
@@ -70,7 +70,7 @@ const HERO_SLIDE_DURATION_MS = 5800;
 
 const TRUST_PILLARS = [
   { icon: Scale, label: '0.25 kg+ Precision', detail: 'Exact weight & custom prep' },
-  { icon: ShieldCheck, label: 'Chilled Clean Prep', detail: 'Hygienic tiled cutting room' },
+  { icon: ShieldCheck, label: 'Chilled Clean Prep', detail: 'Hygienic white-tiled room' },
   { icon: PhoneCall, label: 'Phone-Confirmed', detail: 'Verified before cutting' },
   { icon: Truck, label: 'Kenya-Wide Dispatch', detail: 'Homes, hotels & retail' },
 ] as const;
@@ -117,7 +117,7 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
       <section
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        className="hero-fullscreen relative overflow-hidden bg-[#161212] flex flex-col justify-between"
+        className="hero-fullscreen relative overflow-hidden bg-[#121316] flex flex-col justify-between"
       >
         {/* Multi-Slide Auto-Crossfading Live Photography Backdrop */}
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -147,35 +147,32 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
           })}
         </div>
 
-        {/* Layered Cinema Gradient Scrims for High-Contrast Editorial Typography */}
+        {/* High-Contrast Executive Scrims with Victoria Crimson Accent */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10 bg-gradient-to-r from-[#161212]/96 via-[#161212]/82 to-[#161212]/42 sm:from-[#161212]/95 sm:via-[#161212]/74 sm:to-[#161212]/30"
+          className="absolute inset-0 z-10 bg-gradient-to-r from-[#111317]/96 via-[#111317]/82 to-[#111317]/38 sm:from-[#111317]/95 sm:via-[#111317]/75 sm:to-[#111317]/26"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10 bg-[radial-gradient(circle_at_18%_35%,rgba(109,16,32,0.28),transparent_52%)]"
+          className="absolute inset-0 z-10 bg-[radial-gradient(circle_at_16%_32%,rgba(200,16,46,0.28),transparent_52%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 z-10 h-44 bg-gradient-to-t from-[#161212] via-[#161212]/75 to-transparent"
+          className="absolute inset-x-0 bottom-0 z-10 h-40 bg-gradient-to-t from-[#111317] via-[#111317]/75 to-transparent"
         />
 
-        {/* Top Spacer for Vertical Balance */}
-        <div className="hidden sm:block h-2 shrink-0" aria-hidden="true" />
-
-        {/* Main Hero Centerpiece */}
-        <div className="relative z-20 w-full site-container pt-7 pb-6 sm:py-10 lg:py-12 my-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10">
+        {/* Main Hero Centerpiece — Balanced Vertically for Laptop & Desktop Viewports */}
+        <div className="relative z-20 w-full site-container py-5 sm:py-7 lg:py-8 my-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-10">
             {/* Left Editorial Column */}
             <div className="lg:col-span-7 max-w-2xl">
               {/* Live Dispatch Operational Pill */}
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-md border border-[var(--brand-gold)]/35 mb-5 animate-in fade-in slide-in-from-bottom-3 duration-500">
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/20 mb-4 animate-in fade-in slide-in-from-bottom-3 duration-500">
                 <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C8102E] opacity-80" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF4D67]" />
                 </span>
-                <span className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.18em] uppercase text-[var(--brand-gold-light)]">
+                <span className="text-[10.5px] sm:text-[11px] font-bold tracking-[0.18em] uppercase text-white">
                   Fresh Meat Dispatch · Across Kenya
                 </span>
               </div>
@@ -184,32 +181,32 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                 <div className="lg:hidden shrink-0">
                   <BrandEmblem variant="badge" glow shimmer fadeIn />
                 </div>
-                <h1 className="font-display font-bold text-[var(--brand-cream)] tracking-tight leading-[1.03] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-75">
-                  <span className="block text-[clamp(2.15rem,5.6vw,4.35rem)] leading-none">
+                <h1 className="font-display font-bold text-white tracking-tight leading-[1.03] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-75">
+                  <span className="block text-[clamp(2.05rem,5.1vw,4.05rem)] leading-none">
                     Victoria Butcheries
                   </span>
-                  <span className="mt-2 inline-flex items-center gap-2.5 text-xs sm:text-sm font-semibold tracking-[0.28em] uppercase text-[var(--brand-gold-light)]">
-                    <span className="h-px w-6 sm:w-8 bg-[var(--brand-gold)]/80" aria-hidden="true" />
+                  <span className="mt-2 inline-flex items-center gap-2.5 text-xs sm:text-sm font-bold tracking-[0.28em] uppercase text-[#FF6B81]">
+                    <span className="h-[2px] w-7 sm:w-9 bg-[#C8102E]" aria-hidden="true" />
                     <span>Limited</span>
                   </span>
                 </h1>
               </div>
 
-              <p className="mt-4 sm:mt-5 text-base sm:text-xl font-medium text-white/95 leading-snug [text-wrap:balance] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
+              <p className="mt-3.5 sm:mt-4 text-base sm:text-xl font-medium text-white/95 leading-snug [text-wrap:balance] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
                 &ldquo;{BUSINESS_INFO.tagline}&rdquo;
               </p>
 
-              <p className="mt-2.5 sm:mt-3.5 text-sm sm:text-base text-[var(--brand-cream)]/82 leading-relaxed max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-                Order fresh beef, goat, chicken, and pork by exact kilogram weight—hand-trimmed to your preparation notes in our chilled shop and delivered promptly.
+              <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/82 leading-relaxed max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+                Order fresh beef, goat, and chicken by exact kilogram weight—hand-trimmed to your preparation notes in our chilled shop and delivered promptly.
               </p>
 
               {/* Primary & Direct Desk CTAs */}
-              <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-3.5 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-300">
+              <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-300">
                 <button
                   type="button"
                   onClick={onOrderNow}
                   data-testid="hero-order-button"
-                  className="vb-btn-primary px-6 sm:px-7 py-3.5 min-h-[48px] text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] whitespace-nowrap shrink-0 cursor-pointer shadow-[0_14px_34px_-10px_rgba(109,16,32,0.85)] hover:-translate-y-0.5"
+                  className="vb-btn-primary px-6 sm:px-7 py-3 min-h-[46px] text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5"
                 >
                   <span>Order Fresh Meat Now</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -217,9 +214,9 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
 
                 <a
                   href={`tel:+${BUSINESS_INFO.primaryPhoneRaw}`}
-                  className="inline-flex items-center gap-2.5 px-5 py-3.5 min-h-[48px] rounded-full bg-white/[0.06] backdrop-blur-md text-[var(--brand-cream)] text-xs sm:text-sm font-semibold border border-[var(--brand-gold)]/55 hover:bg-[var(--brand-primary)] hover:border-[var(--brand-gold-light)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] transition-all duration-200 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2.5 px-5 py-3 min-h-[46px] rounded-full bg-white text-[#111827] text-xs sm:text-sm font-bold border border-white hover:bg-[#C8102E] hover:border-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-all duration-200 whitespace-nowrap shrink-0 shadow-sm"
                 >
-                  <Phone className="w-4 h-4 text-[var(--brand-gold-light)] shrink-0" aria-hidden="true" />
+                  <Phone className="w-4 h-4 text-[#C8102E] group-hover:text-white shrink-0 transition-colors" aria-hidden="true" />
                   <span className="font-mono tabular-nums tracking-wide">
                     {BUSINESS_INFO.primaryPhoneDisplay}
                   </span>
@@ -227,7 +224,7 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
               </div>
 
               {/* Mobile Live Scene Switcher */}
-              <div className="mt-6 lg:hidden flex items-center gap-3">
+              <div className="mt-5 lg:hidden flex items-center gap-3">
                 <div className="flex items-center gap-1.5" role="tablist" aria-label="Hero showcase scenes">
                   {HERO_SLIDES.map((slide, idx) => {
                     const isActive = idx === activeSlide;
@@ -244,7 +241,7 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                         <span
                           className={`block h-1 rounded-full transition-all duration-300 ${
                             isActive
-                              ? 'w-8 bg-[var(--brand-gold-light)]'
+                              ? 'w-8 bg-[#C8102E]'
                               : 'w-3 bg-white/30 hover:bg-white/55'
                           }`}
                         />
@@ -252,39 +249,39 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                     );
                   })}
                 </div>
-                <span className="text-[11px] font-medium text-[var(--brand-cream)]/75 truncate">
+                <span className="text-[11px] font-medium text-white/80 truncate">
                   {currentSlide.title}
                 </span>
               </div>
             </div>
 
-            {/* Right Desktop Column: Crest Emblem + Live Scene Glass Card */}
-            <div className="hidden lg:flex lg:col-span-5 flex-col items-end justify-center gap-6">
-              <div className="w-full max-w-[360px] flex flex-col items-center">
+            {/* Right Desktop Column: Official White-Framed Crest Emblem + Live Scene Glass Card */}
+            <div className="hidden lg:flex lg:col-span-5 flex-col items-end justify-center">
+              <div className="w-full max-w-[340px] flex flex-col items-center">
                 <BrandEmblem variant="hero" glow shimmer fadeIn />
 
                 {/* Floating Live Scene Caption & Interactive Progress Switcher */}
-                <div className="mt-6 w-full rounded-2xl bg-[#161212]/72 backdrop-blur-md border border-[var(--brand-gold)]/35 p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)]">
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
+                <div className="mt-4 w-full rounded-2xl bg-[#111317]/80 backdrop-blur-md border border-white/18 p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)]">
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF6B81]">
                     <span>{currentSlide.eyebrow}</span>
-                    <span className="font-mono tabular-nums text-[var(--brand-cream)]/70">
+                    <span className="font-mono tabular-nums text-white/70">
                       0{activeSlide + 1} / 0{HERO_SLIDES.length}
                     </span>
                   </div>
 
                   <p
                     key={currentSlide.id}
-                    className="mt-1.5 font-display text-lg font-bold text-white leading-snug animate-in fade-in duration-300"
+                    className="mt-1 font-display text-base xl:text-lg font-bold text-white leading-snug animate-in fade-in duration-300"
                   >
                     {currentSlide.title}
                   </p>
-                  <p className="mt-1 text-xs text-[var(--brand-cream)]/78 leading-relaxed">
+                  <p className="mt-1 text-xs text-white/80 leading-relaxed">
                     {currentSlide.caption}
                   </p>
 
                   {/* 4 Progress Bars */}
                   <div
-                    className="mt-3.5 grid grid-cols-4 gap-1.5"
+                    className="mt-3 grid grid-cols-4 gap-1.5"
                     role="tablist"
                     aria-label="Choose hero scene"
                   >
@@ -298,7 +295,7 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                           aria-selected={isActive}
                           aria-label={`Scene ${idx + 1}: ${slide.title}`}
                           onClick={() => handleSelectSlide(idx)}
-                          className="group py-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)] rounded"
+                          className="group py-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded"
                         >
                           <span className="block h-1 w-full rounded-full bg-white/20 overflow-hidden">
                             {isActive ? (
@@ -309,12 +306,12 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                                     ? 'none'
                                     : `progressFill ${HERO_SLIDE_DURATION_MS}ms linear forwards`,
                                 }}
-                                className={`block h-full w-full origin-left rounded-full bg-[var(--brand-gold-light)] ${
+                                className={`block h-full w-full origin-left rounded-full bg-[#C8102E] ${
                                   isPaused ? 'scale-x-100' : ''
                                 }`}
                               />
                             ) : (
-                              <span className="block h-full w-full scale-x-0 group-hover:scale-x-100 bg-white/45 transition-transform origin-left duration-200" />
+                              <span className="block h-full w-full scale-x-0 group-hover:scale-x-100 bg-white/50 transition-transform origin-left duration-200" />
                             )}
                           </span>
                         </button>
@@ -328,22 +325,22 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
         </div>
 
         {/* Bottom Glass Trust & Dispatch Bar + Animated Scroll Cue */}
-        <div className="relative z-20 w-full site-container pb-20 sm:pb-5 pt-2">
+        <div className="relative z-20 w-full site-container pb-4 sm:pb-5 pt-1">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             {/* Frosted Glass Trust Bar */}
-            <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 rounded-2xl bg-white/[0.055] backdrop-blur-md border border-[var(--brand-gold)]/28 px-3.5 py-2.5 sm:px-5 sm:py-3">
+            <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 rounded-2xl bg-white/[0.07] backdrop-blur-md border border-white/15 px-3.5 py-2.5 sm:px-5 sm:py-3">
               {TRUST_PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
                   <div key={pillar.label} className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-xl bg-[var(--brand-primary)]/55 border border-[var(--brand-gold)]/35 text-[var(--brand-gold-light)] inline-flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-xl bg-[#C8102E] text-white inline-flex items-center justify-center shrink-0 shadow-xs">
                       <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
                       <p className="text-[11px] sm:text-xs font-semibold text-white truncate">
                         {pillar.label}
                       </p>
-                      <p className="hidden sm:block text-[10.5px] text-[var(--brand-cream)]/68 truncate">
+                      <p className="hidden sm:block text-[10.5px] text-white/70 truncate">
                         {pillar.detail}
                       </p>
                     </div>
@@ -357,16 +354,13 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
               type="button"
               onClick={handleScrollDown}
               aria-label="Scroll down to explore fresh cuts"
-              className="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] backdrop-blur-md border border-[var(--brand-gold)]/28 hover:border-[var(--brand-gold)]/65 text-xs font-semibold text-[var(--brand-gold-light)] transition-colors cursor-pointer shrink-0"
+              className="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-[#C8102E] text-[#111827] hover:text-white border border-white hover:border-[#C8102E] text-xs font-bold transition-colors cursor-pointer shrink-0 shadow-sm"
             >
               <span className="tracking-wider uppercase text-[10.5px]">Explore Cuts</span>
-              <ChevronDown className="w-4 h-4 animate-scroll-cue" aria-hidden="true" />
+              <ChevronDown className="w-4 h-4 text-[#C8102E] group-hover:text-white animate-scroll-cue" aria-hidden="true" />
             </button>
           </div>
         </div>
-
-        {/* Bottom Animated Gold Hairline */}
-        <div aria-hidden="true" className="relative z-20 vb-gold-hairline" />
       </section>
     </div>
   );

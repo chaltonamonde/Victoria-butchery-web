@@ -5,6 +5,10 @@ import type {
   ClientOrderValidationErrors,
   ClientType,
   DailySalesSummary,
+  ExportDeliveryCalculatorInput,
+  ExportDeliveryEstimate,
+  ExportDeliveryZoneConfig,
+  ExportDeliveryZoneId,
   ExportFrequency,
   ExportInquiryInput,
   ExportInquiryValidationErrors,
@@ -31,7 +35,7 @@ export const BUSINESS_INFO = {
   secondaryWhatsApp: '254115593115',
 } as const;
 
-export const MEAT_CATEGORIES: MeatCategory[] = ['Beef', 'Goat', 'Chicken', 'Pork'];
+export const MEAT_CATEGORIES: MeatCategory[] = ['Beef', 'Goat', 'Chicken'];
 
 export const PRESET_WEIGHTS_KG = [0.5, 1, 2, 5] as const;
 
@@ -246,7 +250,6 @@ export function calculateDailySalesSummary(orders: Order[], referenceDate: Date 
     Beef: 0,
     Goat: 0,
     Chicken: 0,
-    Pork: 0,
   };
 
   let totalOrdersToday = 0;
@@ -495,6 +498,172 @@ export const EXPORT_FREQUENCIES: ExportFrequency[] = [
   'Monthly Contract',
 ];
 
+export const INDICATIVE_KES_PER_USD = 129;
+
+export const EXPORT_DELIVERY_ZONES: ExportDeliveryZoneConfig[] = [
+  {
+    id: 'middle-east-gcc',
+    label: 'Middle East & GCC Air Cargo',
+    regionExamples: 'UAE (DXB/AUH) · Qatar (DOH) · Saudi Arabia · Oman · Kuwait · Bahrain',
+    defaultCountry: 'United Arab Emirates',
+    defaultCityOrPort: 'Dubai International Airport (DXB)',
+    transitLabel: 'Direct NBO chilled / frozen air-cargo flight',
+    baseHandlingKes: 28000,
+    ratePerKgKes: 460,
+    minChargeableKg: 100,
+    onlineDispatchDoorFeeKes: 9500,
+  },
+  {
+    id: 'east-central-africa',
+    label: 'East & Central Africa Cross-Border',
+    regionExamples: 'Uganda · Rwanda · DRC (Goma/Kinshasa) · South Sudan (Juba) · Tanzania',
+    defaultCountry: 'Uganda',
+    defaultCityOrPort: 'Kampala / Entebbe',
+    transitLabel: '24–72 hrs refrigerated truck or regional air freight',
+    baseHandlingKes: 14500,
+    ratePerKgKes: 240,
+    minChargeableKg: 50,
+    onlineDispatchDoorFeeKes: 6500,
+  },
+  {
+    id: 'europe-uk',
+    label: 'Europe & United Kingdom Air Cargo',
+    regionExamples: 'United Kingdom (LHR) · EU Airports · Specialty Wholesale Hubs',
+    defaultCountry: 'United Kingdom',
+    defaultCityOrPort: 'London Heathrow (LHR)',
+    transitLabel: 'Scheduled NBO international cold-chain air cargo',
+    baseHandlingKes: 38000,
+    ratePerKgKes: 640,
+    minChargeableKg: 100,
+    onlineDispatchDoorFeeKes: 11500,
+  },
+  {
+    id: 'asia-global',
+    label: 'Asia & Global International Air Cargo',
+    regionExamples: 'Asia-Pacific · North America · Other International Ports',
+    defaultCountry: 'Singapore',
+    defaultCityOrPort: 'Changi Airfreight Centre (SIN)',
+    transitLabel: 'Long-haul temperature-logged international air freight',
+    baseHandlingKes: 44000,
+    ratePerKgKes: 760,
+    minChargeableKg: 100,
+    onlineDispatchDoorFeeKes: 12500,
+  },
+  {
+    id: 'kenya-online',
+    label: 'Kenya Online & Upcountry Express Delivery',
+    regionExamples: 'Nairobi Metro · Mombasa · Kisumu · Nakuru · Eldoret · Nanyuki',
+    defaultCountry: 'Kenya',
+    defaultCityOrPort: 'Nairobi / Nationwide Express',
+    transitLabel: 'Same-day Nairobi or next-day insulated upcountry dispatch',
+    baseHandlingKes: 650,
+    ratePerKgKes: 45,
+    minChargeableKg: 5,
+    onlineDispatchDoorFeeKes: 450,
+  },
+];
+
+const PACKAGING_RATES_PER_KG_KES: Record<ExportPackagingType, number> = {
+  'Whole / Half Carcasses': 35,
+  'Vacuum-Packed Primal Cuts': 65,
+  'Portioned Retail / Hospitality Cuts': 85,
+  'Custom Buyer Specification': 75,
+};
+
+const COLD_CHAIN_SURCHARGE_RATE: Record<ExportStorageState, number> = {
+  'Chilled (0°C to 4°C Air Freight)': 0.12,
+  'Blast Frozen (-18°C)': 0,
+  'Both Chilled & Frozen': 0.15,
+};
+
+export function formatKes(amount: number): string {
+  const rounded = Math.max(0, Math.round(amount));
+  return `KES ${rounded.toLocaleString('en-KE')}`;
+}
+
+export function formatUsd(amount: number): string {
+  const rounded = Math.max(0, Math.round(amount));
+  return `USD ${rounded.toLocaleString('en-US')}`;
+}
+
+export function getExportDeliveryZone(
+  zoneId: ExportDeliveryZoneId
+): ExportDeliveryZoneConfig {
+  return (
+    EXPORT_DELIVERY_ZONES.find((zone) => zone.id === zoneId) ??
+    EXPORT_DELIVERY_ZONES[0]
+  );
+}
+
+/**
+ * Pure calculator for extra online delivery, cold-chain packaging, export handling, and freight charges.
+ * Base meat prices are quoted separately based on daily market/carcass specification.
+ */
+export function calculateExportDeliveryEstimate(
+  input: ExportDeliveryCalculatorInput
+): ExportDeliveryEstimate {
+  const zone = getExportDeliveryZone(input.zoneId);
+  const safeWeight = Number.isFinite(input.weightKg) && input.weightKg > 0
+    ? roundWeightKg(Math.min(25000, Math.max(1, input.weightKg)))
+    : zone.minChargeableKg;
+
+  const chargeableWeightKg = Math.max(safeWeight, zone.minChargeableKg);
+  const baseFreightKes = Math.round(chargeableWeightKg * zone.ratePerKgKes);
+
+  let volumeDiscountPercent = 0;
+  if (chargeableWeightKg >= 2500) {
+    volumeDiscountPercent = 18;
+  } else if (chargeableWeightKg >= 1000) {
+    volumeDiscountPercent = 12;
+  } else if (chargeableWeightKg >= 250) {
+    volumeDiscountPercent = 6;
+  }
+
+  const volumeDiscountKes = Math.round((baseFreightKes * volumeDiscountPercent) / 100);
+  const netFreightKes = Math.max(0, baseFreightKes - volumeDiscountKes);
+
+  const coldChainRate = COLD_CHAIN_SURCHARGE_RATE[input.storageState] ?? 0;
+  const coldChainSurchargeKes = Math.round(netFreightKes * coldChainRate);
+
+  const packagingRate = PACKAGING_RATES_PER_KG_KES[input.packagingType] ?? 65;
+  const packagingFeeKes = Math.round(chargeableWeightKg * packagingRate);
+
+  const documentationAndHandlingKes = zone.baseHandlingKes;
+  const onlineDispatchFeeKes = input.includeOnlineDoorDispatch
+    ? zone.onlineDispatchDoorFeeKes
+    : 0;
+
+  const totalExtraChargesKes =
+    netFreightKes +
+    coldChainSurchargeKes +
+    packagingFeeKes +
+    documentationAndHandlingKes +
+    onlineDispatchFeeKes;
+
+  const totalExtraChargesUsd = Math.max(
+    1,
+    Math.round(totalExtraChargesKes / INDICATIVE_KES_PER_USD)
+  );
+  const effectivePerKgKes = Math.round(totalExtraChargesKes / chargeableWeightKg);
+
+  return {
+    zone,
+    requestedWeightKg: safeWeight,
+    chargeableWeightKg,
+    baseFreightKes,
+    volumeDiscountPercent,
+    volumeDiscountKes,
+    netFreightKes,
+    coldChainSurchargeKes,
+    packagingFeeKes,
+    documentationAndHandlingKes,
+    onlineDispatchFeeKes,
+    totalExtraChargesKes,
+    totalExtraChargesUsd,
+    effectivePerKgKes,
+  };
+}
+
 export function generateExportInquiryReference(now: Date = new Date()): string {
   const year = now.getUTCFullYear();
   const month = String(now.getUTCMonth() + 1).padStart(2, '0');
@@ -568,6 +737,15 @@ export function formatExportInquiryText(
     `Estimated Volume: ${input.estimatedVolume.trim()}`,
     `Shipment Frequency: ${input.frequency}`,
   ];
+
+  if (input.deliveryEstimateSummary?.trim()) {
+    lines.push(
+      ``,
+      `*ESTIMATED EXTRA ONLINE / EXPORT DELIVERY CHARGES*`,
+      input.deliveryEstimateSummary.trim(),
+      `(Note: Extra delivery, cold-chain packaging & export handling charges apply on top of base meat prices; final carrier rate confirmed prior to dispatch.)`
+    );
+  }
 
   if (input.specificationNotes.trim()) {
     lines.push(``, `*CERTIFICATION, HALAL & CUT NOTES*`, input.specificationNotes.trim());

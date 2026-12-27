@@ -1,19 +1,18 @@
 import { BUSINESS_INFO, calculateOrderTotalWeightKg, formatKg } from './butcheryLogic';
 import type { Order } from '../types';
 
-const EMBLEM_RECEIPT_SRC =
-  '/assets/aistudio/WhatsApp_Image_2026-12-14_at_1.07.19_PM_9d4e737a.jpeg';
+const EMBLEM_RECEIPT_SRC = '/logo.png';
 
 const RECEIPT_PALETTE = {
-  charcoal: '#161212',
-  burgundy: '#6D1020',
-  gold: '#C9A24B',
-  goldLight: '#E3C77A',
-  cream: '#F7EFD9',
-  creamCard: '#FCF8EC',
-  textBody: '#473936',
-  textMuted: '#6C5D55',
-  divider: '#E0D2AF',
+  charcoal: '#121316',
+  burgundy: '#C8102E',
+  gold: '#C8102E',
+  goldLight: '#FF6B81',
+  cream: '#F7F8FA',
+  creamCard: '#FFFFFF',
+  textBody: '#374151',
+  textMuted: '#6B7280',
+  divider: '#E5E7EB',
 } as const;
 
 function wrapText(
@@ -109,7 +108,7 @@ export async function downloadOrderSlipImage(order: Order): Promise<void> {
   const headerTextX = emblemImg ? 180 : 48;
 
   // Header typography
-  ctx.fillStyle = RECEIPT_PALETTE.cream;
+  ctx.fillStyle = '#FFFFFF';
   ctx.font = '700 32px Georgia, serif';
   ctx.fillText(BUSINESS_INFO.name, headerTextX, 66);
 
@@ -117,7 +116,7 @@ export async function downloadOrderSlipImage(order: Order): Promise<void> {
   ctx.font = '600 15px -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.fillText(BUSINESS_INFO.tagline, headerTextX, 98);
 
-  ctx.fillStyle = '#D9CEB4';
+  ctx.fillStyle = '#D1D5DB';
   ctx.font = '500 13px monospace';
   ctx.fillText(
     `Tel / WhatsApp: ${BUSINESS_INFO.primaryPhoneDisplay} / ${BUSINESS_INFO.secondaryPhoneDisplay}  |  ${BUSINESS_INFO.email}`,

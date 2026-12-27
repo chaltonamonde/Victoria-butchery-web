@@ -1,4 +1,4 @@
-export type MeatCategory = 'Beef' | 'Goat' | 'Chicken' | 'Pork';
+export type MeatCategory = 'Beef' | 'Goat' | 'Chicken';
 
 export type OrderStatus =
   | 'New'
@@ -173,6 +173,51 @@ export type ExportFrequency =
   | 'Bi-Weekly'
   | 'Monthly Contract';
 
+export type ExportDeliveryZoneId =
+  | 'kenya-online'
+  | 'east-central-africa'
+  | 'middle-east-gcc'
+  | 'europe-uk'
+  | 'asia-global';
+
+export interface ExportDeliveryZoneConfig {
+  id: ExportDeliveryZoneId;
+  label: string;
+  regionExamples: string;
+  defaultCountry: string;
+  defaultCityOrPort: string;
+  transitLabel: string;
+  baseHandlingKes: number;
+  ratePerKgKes: number;
+  minChargeableKg: number;
+  onlineDispatchDoorFeeKes: number;
+}
+
+export interface ExportDeliveryCalculatorInput {
+  zoneId: ExportDeliveryZoneId;
+  weightKg: number;
+  storageState: ExportStorageState;
+  packagingType: ExportPackagingType;
+  includeOnlineDoorDispatch: boolean;
+}
+
+export interface ExportDeliveryEstimate {
+  zone: ExportDeliveryZoneConfig;
+  requestedWeightKg: number;
+  chargeableWeightKg: number;
+  baseFreightKes: number;
+  volumeDiscountPercent: number;
+  volumeDiscountKes: number;
+  netFreightKes: number;
+  coldChainSurchargeKes: number;
+  packagingFeeKes: number;
+  documentationAndHandlingKes: number;
+  onlineDispatchFeeKes: number;
+  totalExtraChargesKes: number;
+  totalExtraChargesUsd: number;
+  effectivePerKgKes: number;
+}
+
 export interface ExportInquiryInput {
   companyName: string;
   contactName: string;
@@ -186,6 +231,7 @@ export interface ExportInquiryInput {
   estimatedVolume: string;
   frequency: ExportFrequency;
   specificationNotes: string;
+  deliveryEstimateSummary?: string;
   channel: DispatchChannel;
 }
 

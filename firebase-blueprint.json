@@ -35,7 +35,7 @@
         "channel": "whatsapp | email",
         "items": [
           {
-            "meat": "Beef | Goat | Chicken | Pork",
+            "meat": "Beef | Goat | Chicken",
             "cut": "string",
             "kg": "positive number",
             "prepNotes": "string"
@@ -81,7 +81,7 @@
       "fields": {
         "id": "string",
         "name": "string",
-        "category": "Beef | Goat | Chicken | Pork",
+        "category": "Beef | Goat | Chicken",
         "description": "string",
         "cuts": ["string"],
         "imageUrl": "string",

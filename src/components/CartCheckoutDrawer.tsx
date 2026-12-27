@@ -168,7 +168,7 @@ export function CartCheckoutDrawer({
                 Your meat cart is empty
               </p>
               <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                Select beef, goat, chicken, and pork cuts to build your multi-item order.
+                Select beef, goat, and chicken cuts to build your multi-item order.
               </p>
               <button
                 type="button"
@@ -290,7 +290,7 @@ export function CartCheckoutDrawer({
                     className="w-full py-2.5 px-4 rounded-xl border border-dashed border-[var(--brand-gold)]/75 hover:border-[var(--brand-gold)] bg-[var(--bg-surface-muted)]/60 hover:bg-[var(--bg-surface-muted)] text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Add More Cuts (Beef, Goat, Chicken or Pork)</span>
+                    <span>Add More Cuts (Beef, Goat or Chicken)</span>
                   </button>
                 )}
               </div>

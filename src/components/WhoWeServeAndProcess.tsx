@@ -57,7 +57,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     eyebrow: 'Home Kitchens',
     title: 'Households',
     intro:
-      'Fresh beef, goat, chicken, and pork trimmed cleanly for family meals, weekend choma, and weekly stocking.',
+      'Fresh beef, goat, and chicken trimmed cleanly for family meals, weekend choma, and weekly stocking.',
     benefits: [
       {
         icon: Scale,
@@ -95,7 +95,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
       },
       {
         icon: ClipboardList,
-        text: 'Wholesale beef, goat, chicken, and pork',
+        text: 'Wholesale beef, goat, and chicken',
       },
       {
         icon: PhoneCall,
@@ -137,7 +137,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     ctaLabel: 'Discuss retail supply',
     image: SITE_IMAGES.serve.supermarkets,
     imageAlt:
-      'A clean supermarket butcher display counter stocked with neatly arranged beef, goat, chicken, and pork cuts',
+      'A clean supermarket butcher display counter stocked with neatly arranged beef, goat, and chicken cuts',
     imagePositionClass: 'object-[82%_40%]',
   },
 ];

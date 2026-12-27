@@ -85,7 +85,7 @@ function timestampToIso(value: unknown): string | null {
 function mapProductDoc(id: string, d: Record<string, unknown>): Product {
   const rawCategory = d.category;
   const category: MeatCategory =
-    rawCategory === 'Goat' || rawCategory === 'Chicken' || rawCategory === 'Pork'
+    rawCategory === 'Goat' || rawCategory === 'Chicken'
       ? rawCategory
       : 'Beef';
   return {
@@ -144,7 +144,7 @@ function mapOrderDoc(id: string, d: Record<string, unknown>): Order {
         const value = item as Record<string, unknown>;
         const rawMeat = value.meat ?? value.category;
         const category: MeatCategory =
-          rawMeat === 'Goat' || rawMeat === 'Chicken' || rawMeat === 'Pork'
+          rawMeat === 'Goat' || rawMeat === 'Chicken'
             ? rawMeat
             : 'Beef';
         return {

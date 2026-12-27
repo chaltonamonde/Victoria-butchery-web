@@ -164,7 +164,6 @@ export function ClientOrderPanel({
       Beef: [],
       Goat: [],
       Chicken: [],
-      Pork: [],
     };
     for (const prod of products) {
       map[prod.category] = prod.cuts;
@@ -341,7 +340,7 @@ export function ClientOrderPanel({
                     in your shopping cart.
                   </>
                 ) : (
-                  'Prefer browsing cuts visually across Beef, Goat, Chicken & Pork?'
+                  'Prefer browsing cuts visually across Beef, Goat & Chicken?'
                 )}
               </p>
 
@@ -567,7 +566,7 @@ export function ClientOrderPanel({
                       Your Cuts &amp; Quantities
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      Add every cut you need across Beef, Goat, Chicken, and Pork
+                      Add every cut you need across Beef, Goat, and Chicken
                     </p>
                   </div>
                   {resolvedOrderItems.length > 0 && (

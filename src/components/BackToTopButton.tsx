@@ -6,7 +6,7 @@ export function BackToTopButton() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setVisible(window.scrollY > 400);
+      setVisible(window.scrollY > 420);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -30,9 +30,9 @@ export function BackToTopButton() {
       onClick={scrollToTop}
       aria-label="Back to top of page"
       data-testid="back-to-top-button"
-      className="no-print fixed bottom-18 sm:bottom-6 right-3.5 sm:right-6 z-30 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--brand-gold)]/70 shadow-lg hover:bg-[var(--brand-primary)] hover:text-white hover:border-[var(--brand-gold-light)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] transition-all duration-200 cursor-pointer active:scale-95"
+      className="no-print fixed bottom-[7.75rem] sm:bottom-20 right-3.5 sm:right-5 z-30 inline-flex items-center justify-center min-w-[42px] min-h-[42px] rounded-full bg-[var(--bg-surface)] text-[var(--brand-primary)] border border-[var(--brand-primary)]/45 shadow-lg hover:bg-[var(--brand-primary)] hover:text-white hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-all duration-200 cursor-pointer active:scale-95"
     >
-      <ArrowUp className="w-5 h-5" aria-hidden="true" />
+      <ArrowUp className="w-4.5 h-4.5" aria-hidden="true" />
     </button>
   );
 }

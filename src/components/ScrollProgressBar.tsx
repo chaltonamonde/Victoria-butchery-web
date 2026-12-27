@@ -22,10 +22,10 @@ export function ScrollProgressBar() {
   return (
     <div
       aria-hidden="true"
-      className="sticky top-[68px] sm:top-[76px] z-30 w-full h-[3px] bg-transparent pointer-events-none"
+      className="sticky top-[var(--header-h,60px)] z-30 w-full h-[2.5px] bg-transparent pointer-events-none"
     >
       <div
-        className="h-full bg-gradient-to-r from-[var(--brand-gold)] via-[var(--brand-gold-light)] to-[var(--brand-gold)] transition-all duration-100 ease-out"
+        className="h-full bg-gradient-to-r from-[#9E0B22] via-[#C8102E] to-[#FF4D67] transition-all duration-100 ease-out"
         style={{ width: `${scrollProgress}%` }}
       />
     </div>

@@ -44,7 +44,7 @@ service cloud.firestore {
         ])
         && data.id == productId
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
-        && data.category in ['Beef', 'Goat', 'Chicken', 'Pork']
+        && data.category in ['Beef', 'Goat', 'Chicken']
         && data.description is string && data.description.size() <= 280
         && data.cuts is list && data.cuts.size() <= 40
         && data.imageUrl is string && data.imageUrl.size() <= 2048
@@ -57,7 +57,7 @@ service cloud.firestore {
       return item is map
         && item.keys().hasAll(['meat', 'cut', 'kg', 'prepNotes'])
         && item.keys().hasOnly(['meat', 'cut', 'kg', 'prepNotes'])
-        && item.meat in ['Beef', 'Goat', 'Chicken', 'Pork']
+        && item.meat in ['Beef', 'Goat', 'Chicken']
         && item.cut is string && item.cut.size() >= 2 && item.cut.size() <= 100
         && item.kg is number && item.kg > 0 && item.kg <= 10000
         && item.prepNotes is string && item.prepNotes.size() <= 160;

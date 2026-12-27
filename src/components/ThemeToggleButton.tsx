@@ -13,12 +13,12 @@ export function ThemeToggleButton({
   variant = 'surface',
 }: ThemeToggleButtonProps) {
   const { isDark, toggleTheme } = useTheme();
-  const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  const label = isDark ? 'Switch to Red & White light mode' : 'Switch to dark mode';
 
   const variantClasses =
     variant === 'chrome'
-      ? 'border-white/15 bg-white/[0.04] text-[var(--brand-cream)]/85 hover:text-[var(--brand-gold-light)] hover:border-[var(--brand-gold)]/50 hover:bg-white/[0.08]'
-      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--brand-gold)]';
+      ? 'border-[#E5E7EB] dark:border-white/15 bg-[#F7F8FA] dark:bg-white/[0.05] text-[#374151] dark:text-white/85 hover:text-[#C8102E] dark:hover:text-[#FF6B81] hover:border-[#C8102E]/50 hover:bg-[#C8102E]/[0.05]'
+      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)]';
 
   return (
     <button
@@ -27,7 +27,7 @@ export function ThemeToggleButton({
       aria-label={label}
       title={label}
       data-testid={testId}
-      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] cursor-pointer shrink-0 active:scale-95 ${variantClasses} ${className}`}
+      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] cursor-pointer shrink-0 active:scale-95 ${variantClasses} ${className}`}
     >
       {isDark ? (
         <Sun className="w-4 h-4" aria-hidden="true" />
