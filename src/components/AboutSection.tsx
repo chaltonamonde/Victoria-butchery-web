@@ -222,15 +222,14 @@ export function AboutSection() {
       <div aria-hidden="true" className="vb-gold-hairline" />
 
       <div
-        className="relative z-10 w-full site-container space-y-12 sm:space-y-14"
-        style={{ paddingBlock: 'clamp(56px, 7.5vw, 104px)' }}
+        className="relative z-10 w-full site-container py-8 md:py-24 space-y-6 md:space-y-14"
       >
         {/* Top Split: Authentic Brand Story + Highlights on Left, Ambient Live Shop Video on Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-7 space-y-7">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
+          <div className="lg:col-span-7 space-y-5 md:space-y-7">
             <ScrollReveal>
               <div>
-                <div className="flex items-center gap-3.5 sm:gap-4 mb-3">
+                <div className="flex items-center gap-3.5 sm:gap-4 mb-2.5 md:mb-3">
                   <BrandEmblem variant="badge" lazy />
                   <div>
                     <div className="flex items-center gap-2 mb-1">
@@ -249,46 +248,49 @@ export function AboutSection() {
                   </div>
                 </div>
 
-                <p className="mt-4 text-sm sm:text-base lg:text-[17px] text-[var(--brand-cream)]/84 leading-relaxed max-w-2xl">
+                <p className="mt-3 md:mt-4 text-sm sm:text-base lg:text-[17px] text-[var(--brand-cream)]/84 leading-relaxed max-w-2xl">
                   {intro}
                 </p>
               </div>
             </ScrollReveal>
 
-            {/* Three Dark-Glass Craft Pillars */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {highlights.map((item, idx) => {
-                const Icon = HIGHLIGHT_ICONS[item.icon];
-                return (
-                  <ScrollReveal key={item.id} delayMs={idx * 70}>
-                    <div className="vb-dark-glass-card rounded-2xl p-4 sm:p-5 h-full flex flex-col gap-3 hover:border-[var(--brand-gold)]/55 transition-colors duration-200">
+            {/* Three Craft Pillars: Horizontal Snap Row on Phones, 3-Column Grid on Tablet+ */}
+            <ScrollReveal>
+              <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {highlights.map((item) => {
+                  const Icon = HIGHLIGHT_ICONS[item.icon];
+                  return (
+                    <div
+                      key={item.id}
+                      className="vb-dark-glass-card w-[78vw] max-w-[295px] sm:w-auto sm:max-w-none shrink-0 snap-center rounded-2xl p-4 sm:p-5 h-full flex flex-col gap-2.5 sm:gap-3 hover:border-[var(--brand-gold)]/55 transition-colors duration-200"
+                    >
                       <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--brand-primary)]/55 border border-[var(--brand-gold)]/35 text-[var(--brand-gold-light)] shrink-0">
                         <Icon className="w-5 h-5" aria-hidden="true" />
                       </span>
                       <div>
-                        <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
+                        <h3 className="text-base font-bold text-white leading-snug">
                           {item.title}
                         </h3>
-                        <p className="mt-1 text-xs sm:text-[13px] text-[var(--brand-cream)]/75 leading-relaxed">
+                        <p className="mt-1 text-sm sm:text-[13px] text-[var(--brand-cream)]/78 leading-relaxed">
                           {item.description}
                         </p>
                       </div>
                     </div>
-                  </ScrollReveal>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            </ScrollReveal>
           </div>
 
-          {/* Ambient Auto-Playing Live Shop Video Window */}
+          {/* Ambient Auto-Playing Live Shop Video Window (16:9 on Mobile, 3:4 on Desktop) */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <ScrollReveal delayMs={100} className="w-full max-w-[360px] sm:max-w-[390px] lg:max-w-[410px]">
+            <ScrollReveal delayMs={100} className="w-full max-w-full sm:max-w-[420px] lg:max-w-[410px]">
               <div
                 ref={videoWrapperRef}
                 data-testid="about-video-frame"
-                className="vb-dark-glass-card rounded-3xl p-2.5 sm:p-3 border border-[var(--brand-gold)]/55 shadow-[0_26px_60px_-22px_rgba(0,0,0,0.9)]"
+                className="vb-dark-glass-card rounded-3xl p-2 sm:p-3 border border-[var(--brand-gold)]/55 shadow-[0_26px_60px_-22px_rgba(0,0,0,0.9)]"
               >
-                <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#100C0D]">
+                <div className="relative aspect-video md:aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#100C0D]">
                   {youtubeVideoId ? (
                     isYoutubeActivated ? (
                       <iframe
@@ -368,12 +370,12 @@ export function AboutSection() {
                             type="button"
                             onClick={toggleMute}
                             aria-label={isMuted ? 'Unmute walkthrough video' : 'Mute walkthrough video'}
-                            className="w-8 h-8 rounded-full bg-black/60 hover:bg-[var(--brand-primary)] backdrop-blur-md border border-white/20 hover:border-[var(--brand-gold-light)] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-11 h-11 md:w-8 md:h-8 rounded-full bg-black/60 hover:bg-[var(--brand-primary)] backdrop-blur-md border border-white/20 hover:border-[var(--brand-gold-light)] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
                             {isMuted ? (
-                              <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                              <VolumeX className="w-4 h-4 md:w-3.5 md:h-3.5" aria-hidden="true" />
                             ) : (
-                              <Volume2 className="w-3.5 h-3.5 text-[var(--brand-gold-light)]" aria-hidden="true" />
+                              <Volume2 className="w-4 h-4 md:w-3.5 md:h-3.5 text-[var(--brand-gold-light)]" aria-hidden="true" />
                             )}
                           </button>
 
@@ -382,12 +384,12 @@ export function AboutSection() {
                             onClick={toggleLocalPlay}
                             data-testid="about-video-play-button"
                             aria-label={isPlaying ? 'Pause walkthrough video' : 'Play walkthrough video'}
-                            className="w-8 h-8 rounded-full bg-black/60 hover:bg-[var(--brand-primary)] backdrop-blur-md border border-white/20 hover:border-[var(--brand-gold-light)] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-11 h-11 md:w-8 md:h-8 rounded-full bg-black/60 hover:bg-[var(--brand-primary)] backdrop-blur-md border border-white/20 hover:border-[var(--brand-gold-light)] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
                             {isPlaying ? (
-                              <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                              <Pause className="w-4 h-4 md:w-3.5 md:h-3.5" aria-hidden="true" />
                             ) : (
-                              <Play className="w-3.5 h-3.5 fill-white translate-x-0.25" aria-hidden="true" />
+                              <Play className="w-4 h-4 md:w-3.5 md:h-3.5 fill-white translate-x-0.25" aria-hidden="true" />
                             )}
                           </button>
                         </div>
@@ -401,18 +403,18 @@ export function AboutSection() {
                           aria-label={`Play video: ${video.title}`}
                           className="absolute inset-0 flex items-center justify-center cursor-pointer group"
                         >
-                          <span className="w-15 h-15 rounded-full bg-[var(--brand-primary)]/90 group-hover:bg-[var(--brand-primary)] text-white border border-[var(--brand-gold-light)] shadow-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                          <span className="w-14 h-14 md:w-15 md:h-15 rounded-full bg-[var(--brand-primary)]/90 group-hover:bg-[var(--brand-primary)] text-white border border-[var(--brand-gold-light)] shadow-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                             <Play className="w-6 h-6 fill-white translate-x-0.5" aria-hidden="true" />
                           </span>
                         </button>
                       )}
 
                       {/* Bottom Caption */}
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5 md:p-4">
                         <p className="text-sm font-bold text-white leading-snug">
                           {video.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-[var(--brand-cream)]/78 leading-relaxed">
+                        <p className="mt-0.5 text-sm md:text-xs text-[var(--brand-cream)]/82 leading-snug line-clamp-2">
                           {video.caption}
                         </p>
                       </div>
@@ -426,7 +428,7 @@ export function AboutSection() {
 
         {/* Bottom Bento Facility Mosaic & Mobile Swipe Carousel */}
         <div>
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+          <div className="flex flex-wrap items-end justify-between gap-2 mb-3.5 md:mb-5">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
                 Our Shop &amp; Fleet
@@ -435,8 +437,8 @@ export function AboutSection() {
                 A Closer Look Inside
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-[var(--brand-cream)]/68">
-              Tap any frame to inspect in full screen
+            <p className="text-sm text-[var(--brand-cream)]/75">
+              Tap any frame to inspect
             </p>
           </div>
 
@@ -457,7 +459,7 @@ export function AboutSection() {
           </div>
 
           {/* Mobile Native Scroll-Snap Swipe Carousel */}
-          <div className="md:hidden space-y-3" data-testid="about-mobile-carousel">
+          <div className="md:hidden space-y-2.5" data-testid="about-mobile-carousel">
             <div className="relative rounded-2xl overflow-hidden border border-[var(--brand-gold)]/30 bg-[#120E0F]">
               <div
                 ref={mobileCarouselRef}
@@ -469,7 +471,7 @@ export function AboutSection() {
                   return (
                     <div
                       key={photo.id}
-                      className="w-full shrink-0 snap-center aspect-[4/3] relative bg-[#120E0F]"
+                      className="w-full shrink-0 snap-center h-[210px] sm:h-[250px] relative bg-[#120E0F]"
                     >
                       <button
                         type="button"
@@ -480,7 +482,7 @@ export function AboutSection() {
                         {hasFailed ? (
                           <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-white/[0.04] text-[var(--brand-cream)]/75">
                             <UtensilsCrossed className="w-7 h-7 text-[var(--brand-gold-light)] mb-2" aria-hidden="true" />
-                            <span className="text-xs font-semibold">{photo.caption}</span>
+                            <span className="text-sm font-semibold">{photo.caption}</span>
                           </div>
                         ) : (
                           <img
@@ -500,7 +502,7 @@ export function AboutSection() {
                           className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
                         />
                         <div className="absolute inset-x-0 bottom-0 p-3.5 pr-28">
-                          <p className="font-mono tabular-nums text-[10px] font-bold text-[var(--brand-gold-light)]">
+                          <p className="font-mono tabular-nums text-xs font-bold text-[var(--brand-gold-light)]">
                             0{idx + 1} / 0{gallery.length}
                           </p>
                           <p className="text-sm font-semibold text-white truncate">
@@ -520,7 +522,7 @@ export function AboutSection() {
                     scrollToMobileSlide(getNextTabIndex(mobileSlideIndex, gallery.length, 'prev'))
                   }
                   aria-label="Previous gallery photo"
-                  className="w-10 h-10 rounded-full bg-black/65 hover:bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55 inline-flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-black/65 hover:bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55 inline-flex items-center justify-center cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -530,7 +532,7 @@ export function AboutSection() {
                     scrollToMobileSlide(getNextTabIndex(mobileSlideIndex, gallery.length, 'next'))
                   }
                   aria-label="Next gallery photo"
-                  className="w-10 h-10 rounded-full bg-black/65 hover:bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55 inline-flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-black/65 hover:bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55 inline-flex items-center justify-center cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -548,7 +550,7 @@ export function AboutSection() {
                     aria-selected={isSelected}
                     aria-label={`View ${photo.caption}`}
                     onClick={() => scrollToMobileSlide(idx)}
-                    className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center cursor-pointer rounded-full"
+                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center cursor-pointer rounded-full"
                   >
                     <span
                       className={`h-1.5 rounded-full transition-all duration-200 ${

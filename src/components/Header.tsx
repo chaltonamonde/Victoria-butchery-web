@@ -37,13 +37,11 @@ export function Header({
   onOpenCart,
 }: HeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [badgeBounced, setBadgeBounced] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const prevCartCountRef = useRef(cartCount);
-  const lastScrollYRef = useRef(0);
 
   useEffect(() => {
     const el = headerRef.current;
@@ -67,19 +65,7 @@ export function Header({
 
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setIsScrolled(currentScrollY > 16);
-
-      if (window.innerWidth < 1024) {
-        if (currentScrollY > lastScrollYRef.current && currentScrollY > 90) {
-          setHiddenOnScroll(true);
-        } else if (currentScrollY < lastScrollYRef.current || currentScrollY < 20) {
-          setHiddenOnScroll(false);
-        }
-      } else {
-        setHiddenOnScroll(false);
-      }
-      lastScrollYRef.current = currentScrollY;
+      setIsScrolled(window.scrollY > 16);
     };
 
     handleScroll();
@@ -151,8 +137,6 @@ export function Header({
       <header
         ref={headerRef}
         className={`sticky top-0 z-40 w-full transition-all duration-200 ${
-          hiddenOnScroll ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
-        } ${
           isScrolled
             ? 'bg-white/96 dark:bg-[#121316]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-white/10 shadow-[0_8px_24px_-14px_rgba(17,24,39,0.16)]'
             : 'bg-white dark:bg-[#121316] border-b border-[#E5E7EB] dark:border-white/10'
@@ -164,7 +148,7 @@ export function Header({
           className="h-[3px] w-full bg-gradient-to-r from-[#9E0B22] via-[#C8102E] to-[#9E0B22]"
         />
 
-        <div className="site-container h-14 sm:h-16 flex items-center justify-between gap-4">
+        <div className="site-container h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Compact Brand Emblem + Crisp Executive Wordmark */}
           <a
             href="/"
@@ -173,11 +157,11 @@ export function Header({
               handleNavClick(undefined);
             }}
             aria-label="Victoria Butcheries Limited — Home"
-            className="group flex items-center gap-2.5 min-w-0 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] rounded-lg py-1"
+            className="group flex items-center gap-2.5 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] rounded-lg py-1"
           >
             <BrandEmblem variant="header" />
             <div className="min-w-0 leading-none">
-              <span className="block font-display text-[15px] sm:text-[17.5px] font-bold tracking-tight text-[#111827] dark:text-white group-hover:text-[#C8102E] dark:group-hover:text-[#FF6B81] transition-colors duration-150 whitespace-nowrap">
+              <span className="block font-display text-[14px] sm:text-[17.5px] font-bold tracking-tight text-[#111827] dark:text-white group-hover:text-[#C8102E] dark:group-hover:text-[#FF6B81] transition-colors duration-150 whitespace-nowrap truncate">
                 {BUSINESS_INFO.shortName}
               </span>
               <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.24em] text-[#C8102E] dark:text-[#FF6B81]">
@@ -235,7 +219,9 @@ export function Header({
 
           {/* Right: Utility Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <ThemeToggleButton testId="header-theme-toggle" variant="chrome" />
+            <span className="hidden sm:inline-flex">
+              <ThemeToggleButton testId="header-theme-toggle" variant="chrome" />
+            </span>
 
             {currentRoute !== 'admin' ? (
               <button
@@ -243,7 +229,7 @@ export function Header({
                 onClick={onOpenCart}
                 aria-label={`Open order cart (${cartCount} items)`}
                 data-testid="header-cart-button"
-                className={`inline-flex items-center gap-2 h-9 px-3.5 sm:px-4 rounded-full border text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-2 h-11 sm:h-9 min-w-11 px-2.5 sm:px-4 justify-center rounded-full border text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] whitespace-nowrap shrink-0 ${
                   cartCount > 0
                     ? 'bg-[#C8102E] hover:bg-[#9E0B22] border-[#C8102E] text-white shadow-sm'
                     : 'bg-[#F7F8FA] dark:bg-white/[0.05] hover:bg-[#C8102E] border-[#C8102E]/45 hover:border-[#C8102E] text-[#111827] dark:text-white hover:text-white'
@@ -253,7 +239,7 @@ export function Header({
                   className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
                   aria-hidden="true"
                 />
-                <span>Cart</span>
+                <span className="hidden sm:inline">Cart</span>
                 {cartCount > 0 && (
                   <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-white text-[#C8102E] text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center">
                     {cartCount}
@@ -276,7 +262,7 @@ export function Header({
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open mobile menu"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-white/15 bg-[#F7F8FA] dark:bg-white/[0.05] text-[#111827] dark:text-white hover:border-[#C8102E] hover:text-[#C8102E] focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] cursor-pointer shrink-0 transition-colors"
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-white/15 bg-[#F7F8FA] dark:bg-white/[0.05] text-[#111827] dark:text-white hover:border-[#C8102E] hover:text-[#C8102E] focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] cursor-pointer shrink-0 transition-colors"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -299,7 +285,7 @@ export function Header({
           />
 
           <div className="relative w-full max-w-xs bg-white dark:bg-[#121316] text-[#111827] dark:text-white h-full shadow-2xl flex flex-col justify-between border-l border-[#E5E7EB] dark:border-white/10 z-10 animate-in slide-in-from-right duration-200">
-            <div className="h-15 px-4 border-b border-[#E5E7EB] dark:border-white/10 flex items-center justify-between gap-3">
+            <div className="h-16 px-4 border-b border-[#E5E7EB] dark:border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <BrandEmblem variant="header" />
                 <div className="min-w-0">
@@ -315,7 +301,7 @@ export function Header({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="w-9 h-9 rounded-full border border-[#E5E7EB] dark:border-white/15 text-[#374151] dark:text-white/80 hover:text-[#C8102E] hover:border-[#C8102E]/45 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+                className="w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-white/15 text-[#374151] dark:text-white/80 hover:text-[#C8102E] hover:border-[#C8102E]/45 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -340,7 +326,7 @@ export function Header({
                       e.preventDefault();
                       handleNavClick(link.id);
                     }}
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
+                    className={`flex items-center justify-between min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
                       isActive
                         ? 'bg-[#C8102E]/10 dark:bg-[#C8102E]/25 text-[#C8102E] dark:text-[#FF8597] font-semibold'
                         : 'text-[#374151] dark:text-white/85 hover:bg-[#F7F8FA] dark:hover:bg-white/[0.05] hover:text-[#C8102E]'
@@ -356,14 +342,18 @@ export function Header({
                 );
               })}
 
-              <div className="pt-4 mt-4 border-t border-[#E5E7EB] dark:border-white/10">
+              <div className="pt-4 mt-4 border-t border-[#E5E7EB] dark:border-white/10 space-y-1">
+                <div className="flex items-center justify-between min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#374151] dark:text-white/85">
+                  <span>Dark mode</span>
+                  <ThemeToggleButton testId="drawer-theme-toggle" variant="chrome" size="md" />
+                </div>
                 <button
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     onNavigate('admin');
                   }}
-                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium text-[#6B7280] dark:text-white/70 hover:bg-[#F7F8FA] dark:hover:bg-white/[0.05] hover:text-[#C8102E] flex items-center justify-between cursor-pointer transition-colors"
+                  className="w-full min-h-11 text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#6B7280] dark:text-white/70 hover:bg-[#F7F8FA] dark:hover:bg-white/[0.05] hover:text-[#C8102E] flex items-center justify-between cursor-pointer transition-colors"
                 >
                   <span>Admin Portal</span>
                   <ExternalLink className="w-3.5 h-3.5 text-[#C8102E]" aria-hidden="true" />
@@ -374,7 +364,7 @@ export function Header({
             <div className="p-4 border-t border-[#E5E7EB] dark:border-white/10 bg-[#F7F8FA] dark:bg-black/25 space-y-2.5">
               <a
                 href={phoneHotline}
-                className="vb-btn-primary w-full min-h-[42px] px-4 py-2 text-xs cursor-pointer"
+                className="vb-btn-primary w-full min-h-[44px] px-4 py-2 text-sm cursor-pointer"
               >
                 <Phone className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                 <span>Call Us ({phoneDisplay})</span>
@@ -384,7 +374,7 @@ export function Header({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[42px] px-4 py-2 rounded-full bg-white dark:bg-white/[0.05] text-[#111827] dark:text-white text-xs font-semibold hover:border-[#C8102E] inline-flex items-center justify-center gap-2 border border-[#D1D5DB] dark:border-white/15 transition-colors duration-150 cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-white/[0.05] text-[#111827] dark:text-white text-sm font-semibold hover:border-[#C8102E] inline-flex items-center justify-center gap-2 border border-[#D1D5DB] dark:border-white/15 transition-colors duration-150 cursor-pointer"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" aria-hidden="true" />
                 <span>WhatsApp Desk</span>

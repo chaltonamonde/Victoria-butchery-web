@@ -97,21 +97,21 @@ export function AdminCustomersPanel({
                 className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 hover:bg-[var(--bg-surface-muted)] transition-colors"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-[var(--text-primary)]">{customer.customerName}</p>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  <p className="truncate text-base sm:text-sm font-semibold text-[var(--text-primary)]">{customer.customerName}</p>
+                  <p className="mt-1 text-sm sm:text-xs text-[var(--text-secondary)]">
                     {customer.clientType} · {customer.orderCount} {customer.orderCount === 1 ? 'order' : 'orders'}
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
-                  <div className="text-right">
+                  <div className="sm:text-right">
                     <a
                       href={`tel:${customer.customerPhone.replace(/\s+/g, '')}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand-accent-ink)] hover:underline"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand-accent-ink)] hover:underline"
                     >
-                      <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Phone className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                       {customer.customerPhone}
                     </a>
-                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                    <p className="mt-0.5 text-sm sm:text-xs text-[var(--text-muted)]">
                       Last order {formatDate(customer.lastOrderAt)}
                     </p>
                   </div>

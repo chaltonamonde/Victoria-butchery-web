@@ -254,7 +254,7 @@ export function WhoWeServeAndProcess({
         aria-labelledby="who-we-serve-heading"
         onMouseEnter={() => setIsCyclePaused(true)}
         onMouseLeave={() => setIsCyclePaused(false)}
-        className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] py-14 sm:py-20 transition-colors duration-200"
+        className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] py-8 md:py-20 transition-colors duration-200"
       >
         <BrandSwoosh
           variant="edge-right"
@@ -276,17 +276,17 @@ export function WhoWeServeAndProcess({
 
             <h2
               id="who-we-serve-heading"
-              className="mt-2 font-display text-[clamp(1.65rem,3.6vw,2.65rem)] font-bold text-[var(--text-primary)] leading-tight tracking-tight"
+              className="mt-1.5 md:mt-2 font-display text-[clamp(1.55rem,3.6vw,2.65rem)] font-bold text-[var(--text-primary)] leading-tight tracking-tight"
             >
               From Home Kitchens to Commercial Counters
             </h2>
 
-            <div className="mt-5 sm:mt-7 flex justify-center">
+            <div className="mt-4 sm:mt-7 flex justify-center">
               <div
                 role="tablist"
                 aria-label="Who we serve"
                 data-testid="serve-tablist"
-                className="grid grid-cols-3 sm:inline-flex w-full max-w-[390px] sm:w-auto sm:max-w-none items-center gap-1 p-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm"
+                className="grid grid-cols-3 sm:inline-flex w-full max-w-[390px] sm:w-auto sm:max-w-none items-center gap-1 p-1 sm:p-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm"
               >
                 {AUDIENCE_TABS.map((tab, idx) => {
                   const isSelected = idx === activeIndex;
@@ -304,11 +304,10 @@ export function WhoWeServeAndProcess({
                       tabIndex={isSelected ? 0 : -1}
                       onClick={() => selectTab(idx, false)}
                       onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                      className={`relative overflow-hidden min-h-[40px] sm:min-h-[42px] px-3 sm:px-6 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer ${
-                        isSelected
-                          ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/70 shadow-sm'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                      }`}
+                      className={`relative overflow-hidden min-h-[44px] sm:min-h-[42px] px-1.5 sm:px-6 rounded-full text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer ${isSelected
+                        ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/70 shadow-sm'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
                     >
                       <span className="relative z-10">{tab.tabLabel}</span>
                       {isSelected && (
@@ -320,9 +319,8 @@ export function WhoWeServeAndProcess({
                               ? 'none'
                               : `progressFill ${AUDIENCE_CYCLE_MS}ms linear forwards`,
                           }}
-                          className={`absolute bottom-0 inset-x-0 h-[2.5px] origin-left bg-[var(--brand-gold-light)] ${
-                            shouldPause ? 'scale-x-100 opacity-60' : ''
-                          }`}
+                          className={`absolute bottom-0 inset-x-0 h-[2.5px] origin-left bg-[var(--brand-gold-light)] ${shouldPause ? 'scale-x-100 opacity-60' : ''
+                            }`}
                         />
                       )}
                     </button>
@@ -344,7 +342,7 @@ export function WhoWeServeAndProcess({
             onTouchEnd={handleTouchEnd}
             onFocus={() => setIsCyclePaused(true)}
             onBlur={() => setIsCyclePaused(false)}
-            className="mt-6 sm:mt-8 relative group vb-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]"
+            className="mt-4 sm:mt-8 relative group vb-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]"
           >
             {/* Top Full-Card Live Cycle Progress Hairline */}
             <div
@@ -358,16 +356,15 @@ export function WhoWeServeAndProcess({
                     ? 'none'
                     : `progressFill ${AUDIENCE_CYCLE_MS}ms linear forwards`,
                 }}
-                className={`h-full w-full origin-left bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-gold)] to-[var(--brand-gold-light)] ${
-                  shouldPause ? 'scale-x-100 opacity-50' : ''
-                }`}
+                className={`h-full w-full origin-left bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-gold)] to-[var(--brand-gold-light)] ${shouldPause ? 'scale-x-100 opacity-50' : ''
+                  }`}
               />
             </div>
 
             {/* Left (Desktop) / Top (Phones): Live Crossfading + Zooming Photo */}
             <div
               data-testid="serve-photo-stage"
-              className="relative h-[220px] sm:h-[280px] lg:h-full lg:min-h-[440px] lg:col-span-6 overflow-hidden bg-[#161212]"
+              className="relative h-[185px] sm:h-[260px] lg:h-full lg:min-h-[440px] lg:col-span-6 overflow-hidden bg-[#161212]"
             >
               {AUDIENCE_TABS.map((tab, idx) => {
                 const isActive = idx === activeIndex;
@@ -380,11 +377,10 @@ export function WhoWeServeAndProcess({
                     loading="lazy"
                     decoding="async"
                     aria-hidden={!isActive}
-                    className={`absolute inset-0 w-full h-full object-cover ${tab.imagePositionClass} transition-opacity duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
-                      isActive
-                        ? 'opacity-100 animate-live-slide-zoom'
-                        : 'opacity-0 pointer-events-none scale-105'
-                    }`}
+                    className={`absolute inset-0 w-full h-full object-cover ${tab.imagePositionClass} transition-opacity duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none ${isActive
+                      ? 'opacity-100 animate-live-slide-zoom'
+                      : 'opacity-0 pointer-events-none scale-105'
+                      }`}
                   />
                 );
               })}
@@ -412,7 +408,7 @@ export function WhoWeServeAndProcess({
             <div
               key={activeAudience.id}
               data-testid="serve-content-card"
-              className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5 serve-panel-crossfade"
+              className="lg:col-span-6 p-4 sm:p-8 lg:p-10 flex flex-col justify-between gap-4 sm:gap-5 serve-panel-crossfade"
             >
               <div>
                 <div className="hidden lg:block">
@@ -432,7 +428,7 @@ export function WhoWeServeAndProcess({
                   </p>
                 </div>
 
-                <ul className="space-y-3 lg:mt-6">
+                <ul className="space-y-2.5 sm:space-y-3 lg:mt-6">
                   {activeAudience.benefits.map((benefit) => {
                     const Icon = benefit.icon;
                     return (
@@ -443,7 +439,7 @@ export function WhoWeServeAndProcess({
                         <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl vb-surface-muted text-[var(--brand-red-ink)] shrink-0">
                           <Icon className="w-4 h-4" aria-hidden="true" />
                         </span>
-                        <span className="text-xs sm:text-sm font-medium text-[var(--text-primary)] leading-snug">
+                        <span className="text-sm font-medium text-[var(--text-primary)] leading-snug">
                           {benefit.text}
                         </span>
                       </li>
@@ -451,19 +447,18 @@ export function WhoWeServeAndProcess({
                   })}
                 </ul>
 
-                <div className="mt-5 pt-3.5 border-t border-[var(--border-subtle)]">
+                <div className="mt-4 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-[var(--border-subtle)]">
                   <button
                     type="button"
                     aria-expanded={isHowOpen}
                     aria-controls="serve-how-ordering-panel"
                     onClick={() => setIsHowOpen((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[var(--brand-accent-ink)] hover:underline decoration-[var(--brand-gold)] underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-sm sm:text-[13px] font-semibold text-[var(--brand-accent-ink)] hover:underline decoration-[var(--brand-gold)] underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer"
                   >
                     <span>How ordering works</span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none ${
-                        isHowOpen ? 'rotate-180' : ''
-                      }`}
+                      className={`w-4 h-4 sm:w-3.5 sm:h-3.5 transition-transform duration-200 motion-reduce:transition-none ${isHowOpen ? 'rotate-180' : ''
+                        }`}
                       aria-hidden="true"
                     />
                   </button>
@@ -472,7 +467,7 @@ export function WhoWeServeAndProcess({
                     <div
                       id="serve-how-ordering-panel"
                       data-testid="serve-how-ordering-panel"
-                      className="mt-2.5 rounded-xl vb-surface-muted px-4 py-3 text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed"
+                      className="mt-2 rounded-xl vb-surface-muted px-4 py-3 text-sm sm:text-[13px] text-[var(--text-secondary)] leading-relaxed"
                     >
                       {activeAudience.howOrderingWorks}
                     </div>
@@ -495,11 +490,10 @@ export function WhoWeServeAndProcess({
                   {AUDIENCE_TABS.map((tab, idx) => (
                     <span
                       key={tab.id}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
-                        idx === activeIndex
-                          ? 'w-6 bg-[var(--brand-primary)] dark:bg-[var(--brand-gold-light)]'
-                          : 'w-1.5 bg-[var(--border-strong)]'
-                      }`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${idx === activeIndex
+                        ? 'w-6 bg-[var(--brand-primary)] dark:bg-[var(--brand-gold-light)]'
+                        : 'w-1.5 bg-[var(--border-strong)]'
+                        }`}
                     />
                   ))}
                 </div>
@@ -516,9 +510,9 @@ export function WhoWeServeAndProcess({
       >
         <div aria-hidden="true" className="vb-gold-hairline" />
 
-        <div className="w-full site-container py-14 sm:py-20">
+        <div className="w-full site-container py-8 md:py-20">
           <ScrollReveal>
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[var(--brand-gold)]/22">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 md:gap-6 pb-6 md:pb-10 border-b border-[var(--brand-gold)]/22">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-2.5 mb-2">
                   <span className="h-px w-6 bg-[var(--brand-gold)]" aria-hidden="true" />
@@ -526,46 +520,52 @@ export function WhoWeServeAndProcess({
                     Simple Three-Step Fulfilment
                   </p>
                 </div>
-                <h2 className="font-display text-[clamp(1.65rem,3.6vw,2.65rem)] font-bold text-white tracking-tight leading-tight">
+                <h2 className="font-display text-[clamp(1.6rem,3.6vw,2.65rem)] font-bold text-white tracking-tight leading-tight">
                   How Ordering Works
                 </h2>
-                <p className="mt-2.5 text-sm sm:text-base text-[var(--brand-cream)]/80 leading-relaxed">
+                <p className="mt-2 text-sm sm:text-base text-[var(--brand-cream)]/80 leading-relaxed">
                   From selecting your cuts to doorstep delivery across Kenya, every order is personally confirmed by phone before cutting begins.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={onOrderNow}
-                  className="vb-btn-primary px-6 py-3 min-h-[46px] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="vb-btn-primary px-5 sm:px-6 py-3 min-h-[46px] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Start Your Order</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
                 <a
                   href={`tel:+${BUSINESS_INFO.primaryPhoneRaw}`}
-                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[46px] rounded-full border border-[var(--brand-gold)]/65 bg-white/[0.04] hover:bg-[var(--brand-primary)] text-[var(--brand-cream)] hover:text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-4 sm:px-5 py-3 min-h-[46px] rounded-full border border-[var(--brand-gold)]/65 bg-white/[0.04] hover:bg-[var(--brand-primary)] text-[var(--brand-cream)] hover:text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
                 >
                   <Phone className="w-4 h-4 text-[var(--brand-gold-light)] shrink-0" aria-hidden="true" />
                   <span className="font-mono tabular-nums">{BUSINESS_INFO.primaryPhoneDisplay}</span>
                 </a>
+                <span className="md:hidden ml-auto text-sm font-medium text-[var(--brand-cream)]/70">
+                  Swipe steps →
+                </span>
               </div>
             </div>
           </ScrollReveal>
 
-          <ol className="relative mt-10 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7">
-            {/* Desktop Connecting Gold Track */}
-            <div
-              aria-hidden="true"
-              className="hidden md:block absolute top-11 left-[16%] right-[16%] h-px bg-gradient-to-r from-[var(--brand-gold)]/20 via-[var(--brand-gold)]/65 to-[var(--brand-gold)]/20 pointer-events-none"
-            />
+          <ScrollReveal>
+            <ol className="relative mt-6 md:mt-10 flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-1 md:pb-0 md:grid md:grid-cols-3 md:gap-7 md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {/* Desktop Connecting Gold Track */}
+              <div
+                aria-hidden="true"
+                className="hidden md:block absolute top-11 left-[16%] right-[16%] h-px bg-gradient-to-r from-[var(--brand-gold)]/20 via-[var(--brand-gold)]/65 to-[var(--brand-gold)]/20 pointer-events-none"
+              />
 
-            {PROCESS_STEPS.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <ScrollReveal key={item.step} delayMs={idx * 85}>
-                  <li className="relative vb-dark-glass-card rounded-2xl p-6 sm:p-7 h-full flex flex-col hover:border-[var(--brand-gold)]/55 transition-colors duration-200">
+              {PROCESS_STEPS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li
+                    key={item.step}
+                    className="relative w-[80vw] max-w-[305px] md:w-auto md:max-w-none shrink-0 snap-center vb-dark-glass-card rounded-2xl p-5 sm:p-7 flex flex-col hover:border-[var(--brand-gold)]/55 transition-colors duration-200"
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[var(--brand-primary)]/70 border border-[var(--brand-gold)]/50 text-[var(--brand-gold-light)] shadow-md">
                         <Icon className="w-5 h-5" aria-hidden="true" />
@@ -575,17 +575,17 @@ export function WhoWeServeAndProcess({
                       </span>
                     </div>
 
-                    <h3 className="mt-5 font-display text-xl sm:text-2xl font-bold text-white">
+                    <h3 className="mt-4 md:mt-5 font-display text-xl sm:text-2xl font-bold text-white">
                       {item.title}
                     </h3>
-                    <p className="mt-2.5 text-sm text-[var(--brand-cream)]/78 leading-relaxed">
+                    <p className="mt-2 md:mt-2.5 text-sm text-[var(--brand-cream)]/82 leading-relaxed">
                       {item.description}
                     </p>
                   </li>
-                </ScrollReveal>
-              );
-            })}
-          </ol>
+                );
+              })}
+            </ol>
+          </ScrollReveal>
         </div>
 
         <div aria-hidden="true" className="vb-gold-hairline" />

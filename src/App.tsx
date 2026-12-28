@@ -211,17 +211,17 @@ export function App() {
   if (route === 'exports') {
     return (
       <ErrorBoundary>
-        <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
-          <BrandedLoader />
-          <ScrollProgressBar />
-          <Header
-            currentRoute="exports"
-            cartCount={cart.length}
-            onNavigate={navigate}
-            onOpenCart={() => setCartOpen(true)}
-          />
+      <div className="min-h-screen flex flex-col pb-16 sm:pb-0 bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+        <BrandedLoader />
+        <ScrollProgressBar />
+        <Header
+          currentRoute="exports"
+          cartCount={cart.length}
+          onNavigate={navigate}
+          onOpenCart={() => setCartOpen(true)}
+        />
 
-          <main className="flex-1 pb-16 sm:pb-0 animate-route-enter">
+        <main className="flex-1 animate-route-enter">
             <ExportsPage onNavigate={navigate} onNotify={showToast} />
           </main>
 
@@ -270,17 +270,17 @@ export function App() {
   if (route === 'products') {
     return (
       <ErrorBoundary>
-        <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
-          <BrandedLoader />
-          <ScrollProgressBar />
-          <Header
-            currentRoute="products"
-            cartCount={cart.length}
-            onNavigate={navigate}
-            onOpenCart={() => setCartOpen(true)}
-          />
+      <div className="min-h-screen flex flex-col pb-16 sm:pb-0 bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+        <BrandedLoader />
+        <ScrollProgressBar />
+        <Header
+          currentRoute="products"
+          cartCount={cart.length}
+          onNavigate={navigate}
+          onOpenCart={() => setCartOpen(true)}
+        />
 
-          <main className="flex-1 pb-16 sm:pb-0 animate-route-enter">
+        <main className="flex-1 animate-route-enter">
             <ProductsPage
               products={displayProducts}
               loading={productsLoading}
@@ -349,7 +349,7 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+      <div className="min-h-screen flex flex-col pb-16 sm:pb-0 bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
         <BrandedLoader />
         <ScrollProgressBar />
         <Header
@@ -359,7 +359,7 @@ export function App() {
           onOpenCart={() => setCartOpen(true)}
         />
 
-        <main className="flex-1 pb-16 sm:pb-0 animate-route-enter">
+        <main className="flex-1 animate-route-enter">
           <HeroSection onOrderNow={() => navigate('products')} />
           <TickerStrip />
           <ProductsTeaser

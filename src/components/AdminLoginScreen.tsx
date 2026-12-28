@@ -174,15 +174,21 @@ export function AdminLoginScreen({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <ThemeToggleButton testId="admin-login-theme-toggle" />
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="sm:hidden">
+              <ThemeToggleButton testId="admin-login-theme-toggle-mobile" size="md" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <ThemeToggleButton testId="admin-login-theme-toggle" />
+            </span>
             <button
               type="button"
               onClick={onBackToStore}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--brand-gold)] text-xs font-semibold text-white hover:bg-[var(--brand-primary)] transition-colors duration-200 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 sm:px-3.5 py-2 rounded-full border border-[var(--brand-gold)] text-sm sm:text-xs font-semibold text-white hover:bg-[var(--brand-primary)] transition-colors duration-200 cursor-pointer whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Back to Storefront</span>
+              <ArrowLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Back to Storefront</span>
+              <span className="sm:hidden">Storefront</span>
             </button>
           </div>
         </div>
@@ -203,7 +209,7 @@ export function AdminLoginScreen({
         <div className="w-full max-w-md vb-card rounded-2xl sm:rounded-3xl overflow-hidden">
           <div className="h-1.5 bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-gold)] to-[var(--brand-primary)]" />
 
-          <div className="p-6 sm:p-8">
+          <div className="p-5 sm:p-8">
             <div className="flex items-center gap-2 text-[var(--brand-accent-ink)]">
               {mode === 'signin' ? (
                 <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -228,7 +234,7 @@ export function AdminLoginScreen({
               <div
                 role="alert"
                 data-testid="admin-auth-error"
-                className="mt-5 rounded-2xl bg-[var(--brand-surface-tint)] border border-[var(--brand-primary)]/35 px-3.5 py-3 flex items-start gap-2.5 text-xs text-[var(--text-error)]"
+                className="mt-5 rounded-2xl bg-[var(--brand-surface-tint)] border border-[var(--brand-primary)]/35 px-3.5 py-3 flex items-start gap-2.5 text-sm sm:text-xs text-[var(--text-error)]"
               >
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="leading-relaxed">{errorMessage}</p>
@@ -291,7 +297,7 @@ export function AdminLoginScreen({
                     setVerificationSent(false);
                     setErrorMessage(null);
                   }}
-                  className="vb-btn-outline w-full min-h-[42px] px-4 py-2 text-xs cursor-pointer"
+                  className="vb-btn-outline w-full min-h-[44px] sm:min-h-[42px] px-4 py-2 text-sm sm:text-xs cursor-pointer"
                 >
                   Back to Sign In
                 </button>
@@ -306,7 +312,7 @@ export function AdminLoginScreen({
                 <div>
                   <label
                     htmlFor="admin-email"
-                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5"
+                    className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1.5"
                   >
                     Staff Email
                   </label>
@@ -333,10 +339,10 @@ export function AdminLoginScreen({
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <div className="flex items-center justify-between gap-2 mb-1">
                     <label
                       htmlFor="admin-password"
-                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                      className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)]"
                     >
                       Password
                     </label>
@@ -348,7 +354,7 @@ export function AdminLoginScreen({
                         setResetSentEmail(null);
                       }}
                       data-testid="admin-forgot-password-button"
-                      className="text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center text-sm sm:text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -366,13 +372,13 @@ export function AdminLoginScreen({
                         if (errorMessage) setErrorMessage(null);
                       }}
                       placeholder="Enter your password"
-                      className="vb-input w-full min-h-[44px] pl-3.5 pr-11 py-2 text-sm rounded-xl"
+                      className="vb-input w-full min-h-[44px] pl-3.5 pr-12 py-2 text-sm rounded-xl"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                      className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -402,7 +408,7 @@ export function AdminLoginScreen({
                 <div>
                   <label
                     htmlFor="admin-reset-email"
-                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5"
+                    className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1.5"
                   >
                     Approved Staff Email
                   </label>
@@ -445,14 +451,14 @@ export function AdminLoginScreen({
                     setResetSentEmail(null);
                   }}
                   data-testid="admin-back-to-signin"
-                  className="vb-btn-outline w-full min-h-[42px] px-4 py-2 text-xs cursor-pointer"
+                  className="vb-btn-outline w-full min-h-[44px] sm:min-h-[42px] px-4 py-2 text-sm sm:text-xs cursor-pointer"
                 >
                   Back to Sign In
                 </button>
               </form>
             )}
 
-            <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)] leading-relaxed">
+            <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] text-sm sm:text-xs text-[var(--text-muted)] leading-relaxed">
               Public sign-up is disabled. Only accounts provisioned and approved by{' '}
               {BUSINESS_INFO.name} can access this panel.
             </div>

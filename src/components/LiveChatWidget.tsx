@@ -192,7 +192,7 @@ export function LiveChatWidget() {
       {!isChatOpen && (
         <div
           ref={menuContainerRef}
-          className="no-print fixed bottom-[4.35rem] right-3 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5"
+          className="no-print fixed bottom-5 right-5 z-40 hidden sm:flex flex-col items-end gap-2.5"
         >
           {/* Channel Picker Popover */}
           {view === 'menu' && (

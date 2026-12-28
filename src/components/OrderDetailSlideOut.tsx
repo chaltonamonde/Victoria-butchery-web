@@ -210,7 +210,7 @@ export function OrderDetailSlideOut({
 
       <div className="w-full max-w-xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl border-l border-[var(--border-subtle)] overflow-hidden transition-colors duration-200">
         {/* Top Header */}
-        <div className="px-6 py-4 bg-[var(--chrome-dark)] text-white border-b border-[var(--brand-gold)]/30 flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[var(--chrome-dark)] text-white border-b border-[var(--brand-gold)]/30 flex items-center justify-between gap-3 sm:gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2
@@ -241,16 +241,16 @@ export function OrderDetailSlideOut({
               type="button"
               onClick={() => onViewOrderSlip(order)}
               aria-label="View printable slip"
-              className="h-9 px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 sm:h-9 px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] text-sm sm:text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+              <Eye className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Slip</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close details"
-              className="w-9 h-9 rounded-full inline-flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              className="w-11 h-11 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -258,7 +258,7 @@ export function OrderDetailSlideOut({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 bg-[var(--bg-canvas)] transition-colors duration-200">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5 bg-[var(--bg-canvas)] transition-colors duration-200">
           {/* Quick Communication Actions */}
           <div className="vb-card rounded-2xl p-4">
             <p className="vb-eyebrow mb-2.5">Contact &amp; Dispatch Shortcuts</p>
@@ -266,7 +266,7 @@ export function OrderDetailSlideOut({
               <a
                 href={telHref}
                 data-testid="order-call-button"
-                className="vb-btn-outline min-h-[44px] px-4 py-2.5 text-xs sm:text-sm whitespace-nowrap"
+                className="vb-btn-outline min-h-[44px] px-4 py-2.5 text-sm text-center sm:whitespace-nowrap"
               >
                 <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Call ({order.customerPhone})</span>
@@ -277,7 +277,7 @@ export function OrderDetailSlideOut({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="order-whatsapp-button"
-                className="vb-btn-primary min-h-[44px] px-4 py-2.5 text-xs sm:text-sm whitespace-nowrap"
+                className="vb-btn-primary min-h-[44px] px-4 py-2.5 text-sm text-center sm:whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
                 <span>Chat on WhatsApp</span>
@@ -296,8 +296,8 @@ export function OrderDetailSlideOut({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5" role="group" aria-label="Update order status">
-              {ORDER_STATUS_WORKFLOW.map((statusOption) => {
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-1.5" role="group" aria-label="Update order status">
+              {ORDER_STATUS_WORKFLOW.map((statusOption, idx) => {
                 const isSelected = order.status === statusOption;
                 const meta = ORDER_STATUS_META[statusOption];
                 return (
@@ -307,7 +307,9 @@ export function OrderDetailSlideOut({
                     disabled={updatingStatus}
                     onClick={() => void handleStatusChange(statusOption)}
                     data-testid={`status-button-${statusOption.toLowerCase()}`}
-                    className={`min-h-[38px] px-2 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${isSelected
+                    className={`${
+                      idx === ORDER_STATUS_WORKFLOW.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+                    } min-h-[44px] sm:min-h-[38px] px-2 py-1.5 rounded-full text-sm sm:text-xs font-semibold border transition-all cursor-pointer ${isSelected
                       ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-[var(--text-primary)]/35`
                       : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                       }`}
@@ -320,29 +322,29 @@ export function OrderDetailSlideOut({
           </div>
 
           {/* Customer & Delivery Schedule */}
-          <div className="vb-card rounded-2xl p-5 space-y-4">
+          <div className="vb-card rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">{order.customerName}</h3>
-                <p className="text-xs font-mono text-[var(--text-secondary)] mt-0.5">{order.customerPhone}</p>
+                <h3 className="text-base sm:text-sm font-bold text-[var(--text-primary)]">{order.customerName}</h3>
+                <p className="text-sm sm:text-xs font-mono text-[var(--text-secondary)] mt-0.5">{order.customerPhone}</p>
               </div>
-              <span className="text-xs font-medium text-[var(--text-muted)]">
+              <span className="text-sm sm:text-xs font-medium text-[var(--text-muted)]">
                 {order.clientType} Delivery
               </span>
             </div>
 
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                <span className="text-sm sm:text-xs font-semibold text-[var(--text-primary)]">
                   Delivery Location &amp; Instructions
                 </span>
                 {!isEditingAddress ? (
                   <button
                     type="button"
                     onClick={() => setIsEditingAddress(true)}
-                    className="text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 px-2 text-sm sm:text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Edit2 className="w-3 h-3" />
+                    <Edit2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                     <span>Edit</span>
                   </button>
                 ) : (
@@ -350,7 +352,7 @@ export function OrderDetailSlideOut({
                     <button
                       type="button"
                       onClick={() => setIsEditingAddress(false)}
-                      className="text-xs text-[var(--text-secondary)] hover:underline cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 px-2 text-sm sm:text-xs text-[var(--text-secondary)] hover:underline cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -358,7 +360,7 @@ export function OrderDetailSlideOut({
                       type="button"
                       disabled={savingAddress}
                       onClick={() => void handleSaveAddress()}
-                      className="vb-btn-primary px-3 py-1 text-xs cursor-pointer"
+                      className="vb-btn-primary min-h-[44px] sm:min-h-0 px-3.5 sm:px-3 py-1 text-sm sm:text-xs cursor-pointer"
                     >
                       {savingAddress ? 'Saving...' : 'Save'}
                     </button>
@@ -367,7 +369,7 @@ export function OrderDetailSlideOut({
               </div>
 
               {!isEditingAddress ? (
-                <div className="rounded-xl vb-surface-muted p-3 text-xs space-y-1 text-[var(--text-secondary)]">
+                <div className="rounded-xl vb-surface-muted p-3 text-sm sm:text-xs space-y-1 text-[var(--text-secondary)]">
                   <p className="font-semibold text-[var(--text-primary)]">
                     {order.county ? `${order.county} County · ` : ''}
                     {order.deliveryZone}
@@ -383,32 +385,32 @@ export function OrderDetailSlideOut({
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2 pt-1 text-xs">
+                <div className="space-y-2.5 pt-1 text-sm sm:text-xs">
                   <div>
-                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Region</label>
+                    <label className="block text-sm sm:text-[11px] font-medium text-[var(--text-secondary)] mb-1">Region</label>
                     <input
                       type="text"
                       value={editZone}
                       onChange={(e) => setEditZone(e.target.value)}
-                      className="vb-input w-full px-3 py-1.5 rounded-xl text-sm"
+                      className="vb-input w-full min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-xl text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Address / Landmark</label>
+                    <label className="block text-sm sm:text-[11px] font-medium text-[var(--text-secondary)] mb-1">Address / Landmark</label>
                     <input
                       type="text"
                       value={editAddress}
                       onChange={(e) => setEditAddress(e.target.value)}
-                      className="vb-input w-full px-3 py-1.5 rounded-xl text-sm"
+                      className="vb-input w-full min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-xl text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Drop-off Instructions</label>
+                    <label className="block text-sm sm:text-[11px] font-medium text-[var(--text-secondary)] mb-1">Drop-off Instructions</label>
                     <input
                       type="text"
                       value={editInstructions}
                       onChange={(e) => setEditInstructions(e.target.value)}
-                      className="vb-input w-full px-3 py-1.5 rounded-xl text-sm"
+                      className="vb-input w-full min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-xl text-sm"
                     />
                   </div>
                 </div>
@@ -417,11 +419,11 @@ export function OrderDetailSlideOut({
           </div>
 
           {/* Ordered Cuts & Weights */}
-          <div className="vb-card rounded-2xl p-5 space-y-3">
+          <div className="vb-card rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">Ordered Cuts &amp; Weights</h3>
-                <p className="text-xs text-[var(--text-muted)]">
+                <h3 className="text-base sm:text-sm font-bold text-[var(--text-primary)]">Ordered Cuts &amp; Weights</h3>
+                <p className="text-sm sm:text-xs text-[var(--text-muted)]">
                   Total Weight: <span className="font-mono font-bold text-[var(--brand-accent-ink)]">{formatKg(totalWeightKg)}</span>
                 </p>
               </div>
@@ -430,9 +432,9 @@ export function OrderDetailSlideOut({
                 <button
                   type="button"
                   onClick={() => setIsEditingWeights(true)}
-                  className="text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 px-2 text-sm sm:text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Edit2 className="w-3 h-3" />
+                  <Edit2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   <span>Adjust kg</span>
                 </button>
               ) : (
@@ -443,7 +445,7 @@ export function OrderDetailSlideOut({
                       setItemsDraft(order.items.map((it) => ({ ...it })));
                       setIsEditingWeights(false);
                     }}
-                    className="text-xs text-[var(--text-secondary)] hover:underline cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 px-2 text-sm sm:text-xs text-[var(--text-secondary)] hover:underline cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -451,7 +453,7 @@ export function OrderDetailSlideOut({
                     type="button"
                     disabled={savingWeights}
                     onClick={() => void handleSaveWeights()}
-                    className="vb-btn-primary px-3 py-1 text-xs cursor-pointer"
+                    className="vb-btn-primary min-h-[44px] sm:min-h-0 px-3.5 sm:px-3 py-1 text-sm sm:text-xs cursor-pointer"
                   >
                     {savingWeights ? 'Saving...' : 'Save'}
                   </button>
@@ -461,7 +463,7 @@ export function OrderDetailSlideOut({
 
             <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] pt-1">
               {(isEditingWeights ? itemsDraft : order.items).map((item, idx) => (
-                <li key={`${item.productId}-${idx}`} className="py-2.5 flex items-start justify-between gap-3 text-xs">
+                <li key={`${item.productId}-${idx}`} className="py-2.5 flex items-center justify-between gap-3 text-sm sm:text-xs">
                   <div className="min-w-0">
                     <p className="font-semibold text-[var(--text-primary)] truncate">{item.productName}</p>
                     <p className="text-[var(--text-muted)]">{item.category}</p>
@@ -479,9 +481,10 @@ export function OrderDetailSlideOut({
                           next[idx] = { ...next[idx], weightKg: Math.max(0.25, roundWeightKg(next[idx].weightKg - 0.5)) };
                           setItemsDraft(next);
                         }}
-                        className="w-7 h-7 inline-flex items-center justify-center hover:bg-[var(--border-subtle)] cursor-pointer"
+                        aria-label={`Decrease weight for ${item.productName}`}
+                        className="w-11 h-11 sm:w-7 sm:h-7 inline-flex items-center justify-center hover:bg-[var(--border-subtle)] cursor-pointer"
                       >
-                        <Minus className="w-3 h-3" />
+                        <Minus className="w-4 h-4 sm:w-3 sm:h-3" />
                       </button>
                       <span className="px-2 font-mono tabular-nums font-semibold text-[var(--text-primary)]">
                         {formatKg(item.weightKg)}
@@ -493,9 +496,10 @@ export function OrderDetailSlideOut({
                           next[idx] = { ...next[idx], weightKg: roundWeightKg(next[idx].weightKg + 0.5) };
                           setItemsDraft(next);
                         }}
-                        className="w-7 h-7 inline-flex items-center justify-center hover:bg-[var(--border-subtle)] cursor-pointer"
+                        aria-label={`Increase weight for ${item.productName}`}
+                        className="w-11 h-11 sm:w-7 sm:h-7 inline-flex items-center justify-center hover:bg-[var(--border-subtle)] cursor-pointer"
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus className="w-4 h-4 sm:w-3 sm:h-3" />
                       </button>
                     </div>
                   ) : (
@@ -508,7 +512,7 @@ export function OrderDetailSlideOut({
             </ul>
 
             {order.orderNotes && (
-              <div className="rounded-xl vb-surface-muted p-3 text-xs text-[var(--text-secondary)]">
+              <div className="rounded-xl vb-surface-muted p-3 text-sm sm:text-xs text-[var(--text-secondary)]">
                 <p className="font-semibold text-[var(--text-primary)] mb-0.5">Customer Inquiry Notes</p>
                 <p className="whitespace-pre-wrap">{order.orderNotes}</p>
               </div>
@@ -516,20 +520,20 @@ export function OrderDetailSlideOut({
           </div>
 
           {/* Internal Staff Notes Card */}
-          <div className="vb-card rounded-2xl p-5 space-y-3">
+          <div className="vb-card rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[var(--brand-accent-ink)]">
                 <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="vb-eyebrow">Internal Staff Notes (Private)</span>
               </div>
               {internalNotesMeta && (
-                <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                <span className="text-xs sm:text-[10px] text-[var(--text-muted)] font-mono">
                   Updated by {internalNotesMeta.updatedByName}
                 </span>
               )}
             </div>
 
-            <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+            <p className="text-sm sm:text-[11px] text-[var(--text-muted)] leading-relaxed">
               These notes are strictly private to approved Victoria Butcheries staff. Customers never see this section.
             </p>
 
@@ -542,11 +546,11 @@ export function OrderDetailSlideOut({
                 setNotesDirty(true);
               }}
               placeholder="e.g. Called customer at 10:15 AM. Wants beef bone-in cut into 2-inch chunks. Rider will drop off at back kitchen entrance. Confirmed cash on delivery."
-              className="vb-input w-full px-3.5 py-2.5 text-xs rounded-xl resize-none"
+              className="vb-input w-full px-3.5 py-2.5 text-sm sm:text-xs rounded-xl resize-none"
             />
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-xs sm:text-[10px] text-[var(--text-muted)]">
                 {2000 - internalNotesText.length} characters remaining
               </span>
 
@@ -555,9 +559,9 @@ export function OrderDetailSlideOut({
                 disabled={savingNotes || !notesDirty}
                 onClick={() => void handleSaveNotes()}
                 data-testid="save-internal-notes-button"
-                className="vb-btn-primary min-h-[36px] px-4 py-1.5 text-xs disabled:opacity-40 cursor-pointer"
+                className="vb-btn-primary min-h-[44px] sm:min-h-[36px] px-4 py-1.5 text-sm sm:text-xs disabled:opacity-40 cursor-pointer"
               >
-                <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                <Save className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
                 <span>{savingNotes ? 'Saving...' : 'Save Notes'}</span>
               </button>
             </div>

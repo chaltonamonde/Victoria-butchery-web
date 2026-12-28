@@ -280,8 +280,8 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col transition-colors duration-200">
-      {/* 1. Executive Charcoal & Crimson Hero with "Coming Soon · Overseas Inquiries Open" Status */}
-      <section className="relative overflow-hidden vb-dark-stage text-white py-12 sm:py-18 lg:py-20">
+      {/* 1. Executive Charcoal & Crimson Hero */}
+      <section className="relative overflow-hidden vb-dark-stage text-white py-7 sm:py-18 lg:py-20">
         <div className="absolute inset-0 overflow-hidden opacity-26" aria-hidden="true">
           <img
             src={SITE_IMAGES.hero}
@@ -299,16 +299,16 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
           className="hidden lg:block absolute -top-10 -right-10 w-64 h-auto opacity-75"
         />
 
-        <div className="relative z-10 w-full site-container space-y-5">
+        <div className="relative z-10 w-full site-container space-y-3.5 sm:space-y-5">
           {/* Breadcrumb */}
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center gap-2 text-xs text-white/70"
+            className="flex items-center gap-2 text-sm sm:text-xs text-white/75"
           >
             <button
               type="button"
               onClick={() => onNavigate('store', 'top')}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-white transition-colors cursor-pointer"
             >
               Home
             </button>
@@ -319,7 +319,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
           </nav>
 
           {/* Dual Status Badges */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <span
               data-testid="exports-coming-soon-badge"
               className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#C8102E] text-[11px] font-bold uppercase tracking-[0.2em] text-white shadow-sm"
@@ -328,19 +328,19 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
               <span>Export Division · Coming Soon</span>
             </span>
 
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/16 border border-emerald-400/45 text-[11px] font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/16 border border-emerald-400/45 text-xs sm:text-[11px] font-semibold text-emerald-300">
               <span className="relative flex h-2 w-2" aria-hidden="true">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
               </span>
-              <span>Early Inquiries from Abroad Open Now</span>
+              <span>Early Inquiries Open</span>
             </span>
           </div>
 
           <div className="flex items-start sm:items-center gap-4 max-w-3xl">
             <BrandEmblem variant="badge" shimmer className="hidden sm:inline-flex" />
             <div>
-              <h1 className="font-display text-[clamp(2rem,4.8vw,3.5rem)] font-bold text-white tracking-tight leading-[1.08]">
+              <h1 className="font-display text-[clamp(1.75rem,4.8vw,3.5rem)] font-bold text-white tracking-tight leading-[1.08]">
                 Kenyan Prime Beef, Goat &amp; Chicken for Global Markets
               </h1>
             </div>
@@ -350,12 +350,12 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
             Victoria Butcheries Limited is preparing to launch dedicated international meat exports from Kenya. While full commercial export shipments are <strong className="text-[#FF8597]">coming soon</strong>, buyers abroad can estimate extra online &amp; export delivery charges below and register early trade specifications today.
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-3.5">
+          <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-3.5">
             <button
               type="button"
               onClick={() => scrollToSection('export-delivery-calculator')}
               data-testid="exports-hero-calculator-btn"
-              className="vb-btn-primary px-6 sm:px-7 py-3.5 min-h-[48px] text-xs sm:text-sm cursor-pointer shadow-lg"
+              className="vb-btn-primary w-full sm:w-auto px-5 sm:px-7 py-3.5 min-h-[48px] text-sm cursor-pointer shadow-lg text-center"
             >
               <Calculator className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Calculate Extra Delivery Charges</span>
@@ -365,7 +365,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
               type="button"
               onClick={() => scrollToSection('export-inquiry-form')}
               data-testid="exports-hero-enquire-btn"
-              className="inline-flex items-center gap-2 px-6 py-3.5 min-h-[48px] rounded-full bg-white text-[#111827] hover:bg-[#C8102E] hover:text-white border border-white hover:border-[#C8102E] text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 min-h-[48px] rounded-full bg-white text-[#111827] hover:bg-[#C8102E] hover:text-white border border-white hover:border-[#C8102E] text-sm font-bold transition-colors cursor-pointer sm:whitespace-nowrap shadow-sm"
             >
               <span>Submit Overseas Inquiry</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -375,7 +375,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
               href={directExportWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3.5 min-h-[48px] rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 min-h-[48px] rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-sm font-semibold text-white transition-colors sm:whitespace-nowrap"
             >
               <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" aria-hidden="true" />
               <span>WhatsApp (+{BUSINESS_INFO.primaryWhatsApp})</span>
@@ -386,20 +386,20 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
         <div aria-hidden="true" className="absolute bottom-0 inset-x-0 vb-gold-hairline" />
       </section>
 
-      {/* 2. Prominent Online & Export Delivery Extra Charges Notice + Automatic Calculator */}
+      {/* 2. Extra Online & Export Delivery Charges Notice + Automatic Calculator */}
       <section
         id="export-delivery-calculator"
         aria-labelledby="delivery-calculator-heading"
-        className="scroll-mt-20 py-12 sm:py-16 lg:py-20 bg-[var(--bg-surface-muted)] border-b border-[var(--border-subtle)] transition-colors duration-200"
+        className="scroll-mt-20 py-8 sm:py-16 lg:py-20 bg-[var(--bg-surface-muted)] border-b border-[var(--border-subtle)] transition-colors duration-200"
       >
-        <div className="w-full site-container space-y-8">
+        <div className="w-full site-container space-y-6 sm:space-y-8">
           {/* Mandatory Transparent Extra Delivery Charges Policy Notice */}
           <ScrollReveal>
             <div
               data-testid="online-delivery-extra-charges-notice"
-              className="rounded-3xl bg-[var(--bg-surface)] border-l-4 border-l-[#C8102E] border border-[var(--border-subtle)] p-5 sm:p-6 shadow-[var(--card-shadow)] flex flex-col md:flex-row md:items-center justify-between gap-4"
+              className="rounded-3xl bg-[var(--bg-surface)] border-l-4 border-l-[#C8102E] border border-[var(--border-subtle)] p-4 sm:p-6 shadow-[var(--card-shadow)] flex flex-col md:flex-row md:items-center justify-between gap-4"
             >
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3 sm:gap-3.5">
                 <span className="w-10 h-10 rounded-2xl bg-[#C8102E]/10 text-[#C8102E] dark:text-[#FF6B81] inline-flex items-center justify-center shrink-0 mt-0.5">
                   <AlertCircle className="w-5 h-5" aria-hidden="true" />
                 </span>
@@ -415,13 +415,13 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)]">
                     Extra Charges Apply for Online &amp; Export Deliveries
                   </h2>
-                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-3xl">
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-3xl">
                     All online orders and international export consignments carry <strong className="text-[var(--text-primary)]">additional delivery, insulated cold-chain packaging, documentation, and freight charges</strong> separate from base meat prices. Use the automatic calculator below for an instant transparent estimate before submitting your inquiry.
                   </p>
                 </div>
               </div>
 
-              <div className="shrink-0 flex items-center gap-2 text-xs font-semibold text-[#C8102E] dark:text-[#FF6B81] bg-[#C8102E]/[0.06] dark:bg-[#C8102E]/20 px-4 py-2.5 rounded-2xl border border-[#C8102E]/25">
+              <div className="shrink-0 flex items-center gap-2 text-sm sm:text-xs font-semibold text-[#C8102E] dark:text-[#FF6B81] bg-[#C8102E]/[0.06] dark:bg-[#C8102E]/20 px-4 py-2.5 rounded-2xl border border-[#C8102E]/25">
                 <Truck className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Live Automatic Rate Estimator</span>
               </div>
@@ -437,7 +437,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
               </div>
               <h3
                 id="delivery-calculator-heading"
-                className="mt-2 font-display text-[clamp(1.65rem,3.4vw,2.45rem)] font-bold text-[var(--text-primary)] tracking-tight"
+                className="mt-1.5 sm:mt-2 font-display text-[clamp(1.5rem,3.4vw,2.45rem)] font-bold text-[var(--text-primary)] tracking-tight"
               >
                 Estimate Extra Online &amp; Export Delivery Charges
               </h3>
@@ -447,15 +447,15 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
             </div>
           </ScrollReveal>
 
-          {/* Calculator Split Grid: Controls on Left (7 cols), Live Executive Receipt Breakdown on Right (5 cols) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* Calculator Split Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-stretch">
             {/* Left Interactive Calculator Controls */}
-            <div className="lg:col-span-7 vb-card rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="lg:col-span-7 vb-card rounded-3xl p-4 sm:p-8 space-y-5 sm:space-y-6">
               {/* Step 1: Destination Zone / Online Corridor */}
               <div>
                 <label
                   htmlFor="calc-zone-select"
-                  className="block text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] mb-2"
+                  className="block text-sm sm:text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] mb-2"
                 >
                   1. Delivery Destination / Export Corridor
                 </label>
@@ -472,8 +472,8 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1.5 text-xs text-[var(--text-muted)] flex items-center gap-1.5">
-                  <Plane className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
+                <p className="mt-2 text-sm sm:text-xs text-[var(--text-muted)] flex items-start gap-1.5 leading-snug">
+                  <Plane className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--brand-primary)] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
                     {deliveryEstimate.zone.regionExamples} · {deliveryEstimate.zone.transitLabel}
                   </span>
@@ -485,16 +485,16 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="calc-weight-input"
-                    className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]"
+                    className="text-sm sm:text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]"
                   >
                     2. Consignment / Order Weight (kg)
                   </label>
                   {deliveryEstimate.volumeDiscountPercent > 0 ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-600/12 border border-emerald-600/30 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-600/12 border border-emerald-600/30 text-xs sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                       {deliveryEstimate.volumeDiscountPercent}% Volume Freight Discount Applied
                     </span>
                   ) : (
-                    <span className="text-[11px] text-[var(--text-muted)]">
+                    <span className="text-sm sm:text-[11px] text-[var(--text-muted)]">
                       250 kg+ unlocks 6%–18% freight discounts
                     </span>
                   )}
@@ -510,7 +510,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       aria-label="Slide to adjust consignment weight in kilograms"
                       value={Math.min(5000, Math.max(5, Math.round(parsedCalcWeight)))}
                       onChange={(e) => setCalcWeightInput(e.target.value)}
-                      className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-[#E5E7EB] dark:bg-white/15 accent-[#C8102E]"
+                      className="w-full h-3 sm:h-2 rounded-lg appearance-none cursor-pointer bg-[#E5E7EB] dark:bg-white/15 accent-[#C8102E]"
                     />
                   </div>
                   <div className="sm:col-span-4 relative">
@@ -532,10 +532,10 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   </div>
                 </div>
 
-                {/* Quick Weight Presets */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-[var(--text-muted)] mr-1">
-                    Quick weight:
+                {/* Quick Weight Presets (44px+ scrollable row on phones) */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <span className="text-sm sm:text-[11px] font-medium text-[var(--text-muted)] mr-1 shrink-0">
+                    Quick:
                   </span>
                   {WEIGHT_PRESETS_KG.map((preset) => {
                     const active = Math.round(parsedCalcWeight) === preset;
@@ -544,11 +544,10 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                         key={preset}
                         type="button"
                         onClick={() => setCalcWeightInput(String(preset))}
-                        className={`px-3 py-1 rounded-full text-xs font-mono tabular-nums font-semibold border transition-colors cursor-pointer ${
-                          active
+                        className={`min-h-[44px] sm:min-h-0 px-3.5 sm:px-3 py-2 sm:py-1 rounded-full text-sm sm:text-xs font-mono tabular-nums font-semibold border transition-colors cursor-pointer shrink-0 ${active
                             ? 'bg-[#C8102E] text-white border-[#C8102E]'
                             : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[#C8102E]'
-                        }`}
+                          }`}
                       >
                         {preset.toLocaleString()} kg
                       </button>
@@ -557,8 +556,8 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                 </div>
 
                 {deliveryEstimate.requestedWeightKg < deliveryEstimate.zone.minChargeableKg && (
-                  <p className="text-xs text-[#C8102E] dark:text-[#FF8597] flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <p className="text-sm sm:text-xs text-[#C8102E] dark:text-[#FF8597] flex items-start gap-1.5">
+                    <Info className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
                       Minimum chargeable consignment for {deliveryEstimate.zone.label} is{' '}
                       <strong>{deliveryEstimate.zone.minChargeableKg} kg</strong>.
@@ -572,7 +571,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                 <div>
                   <label
                     htmlFor="calc-storage-select"
-                    className="block text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] mb-1.5"
+                    className="block text-sm sm:text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] mb-1.5"
                   >
                     3. Cold-Chain Regime
                   </label>
@@ -580,7 +579,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     id="calc-storage-select"
                     value={calcStorage}
                     onChange={(e) => setCalcStorage(e.target.value as ExportStorageState)}
-                    className="vb-input w-full min-h-[44px] px-3 py-2 text-xs sm:text-sm rounded-xl"
+                    className="vb-input w-full min-h-[44px] px-3 py-2 text-sm rounded-xl"
                   >
                     {EXPORT_STORAGE_STATES.map((opt) => (
                       <option key={opt} value={opt}>
@@ -593,7 +592,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                 <div>
                   <label
                     htmlFor="calc-packaging-select"
-                    className="block text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] mb-1.5"
+                    className="block text-sm sm:text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] mb-1.5"
                   >
                     4. Insulated Packaging Format
                   </label>
@@ -601,7 +600,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     id="calc-packaging-select"
                     value={calcPackaging}
                     onChange={(e) => setCalcPackaging(e.target.value as ExportPackagingType)}
-                    className="vb-input w-full min-h-[44px] px-3 py-2 text-xs sm:text-sm rounded-xl"
+                    className="vb-input w-full min-h-[44px] px-3 py-2 text-sm rounded-xl"
                   >
                     {EXPORT_PACKAGING_TYPES.map((opt) => (
                       <option key={opt} value={opt}>
@@ -619,9 +618,9 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     type="checkbox"
                     checked={calcIncludeOnlineDoor}
                     onChange={(e) => setCalcIncludeOnlineDoor(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#C8102E] rounded cursor-pointer"
+                    className="mt-1 h-5 w-5 sm:h-4 sm:w-4 accent-[#C8102E] rounded cursor-pointer shrink-0"
                   />
-                  <span className="text-xs sm:text-[13px] leading-snug">
+                  <span className="text-sm sm:text-[13px] leading-snug">
                     <strong className="block text-[var(--text-primary)]">
                       Include Online Dispatch &amp; Refrigerated Transfer (+{formatKes(deliveryEstimate.zone.onlineDispatchDoorFeeKes)})
                     </strong>
@@ -633,19 +632,19 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
               </div>
             </div>
 
-            {/* Right Live Automatic Breakdown Receipt Card (Red, White & Charcoal Executive Card) */}
+            {/* Right Live Automatic Breakdown Receipt Card */}
             <div
               data-testid="export-delivery-estimate-card"
               className="lg:col-span-5 rounded-3xl overflow-hidden border border-[#C8102E]/35 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] flex flex-col justify-between"
             >
               {/* Crimson & Charcoal Receipt Header */}
-              <div className="bg-[#121316] text-white p-6 border-b-4 border-[#C8102E]">
+              <div className="bg-[#121316] text-white p-4 sm:p-6 border-b-4 border-[#C8102E]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF6B81]">
                     <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Live Extra Delivery Estimate</span>
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10.5px] font-mono text-white/90">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-xs sm:text-[10.5px] font-mono text-white/90">
                     {formatKg(deliveryEstimate.chargeableWeightKg)} chargeable
                   </span>
                 </div>
@@ -653,17 +652,17 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                 <p className="mt-2 font-display text-xl font-bold text-white leading-snug">
                   {deliveryEstimate.zone.label}
                 </p>
-                <p className="mt-0.5 text-xs text-white/75">
+                <p className="mt-0.5 text-sm sm:text-xs text-white/75">
                   Extra online &amp; export delivery charges (excluding base meat cost)
                 </p>
               </div>
 
               {/* Itemized Breakdown Lines */}
-              <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
-                <dl className="space-y-3 text-xs sm:text-[13px]">
+              <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-4 sm:space-y-5">
+                <dl className="space-y-2.5 sm:space-y-3 text-sm sm:text-[13px]">
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-[var(--text-secondary)]">
-                      Freight / Dispatch ({formatKg(deliveryEstimate.chargeableWeightKg)} ×{' '}
+                      Freight ({formatKg(deliveryEstimate.chargeableWeightKg)} ×{' '}
                       {formatKes(deliveryEstimate.zone.ratePerKgKes)}/kg)
                     </dt>
                     <dd className="font-mono tabular-nums font-semibold text-[var(--text-primary)] shrink-0">
@@ -674,7 +673,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   {deliveryEstimate.volumeDiscountKes > 0 && (
                     <div className="flex items-baseline justify-between gap-3 text-emerald-700 dark:text-emerald-400">
                       <dt className="font-medium">
-                        Volume Tier Discount ({deliveryEstimate.volumeDiscountPercent}% off freight)
+                        Volume Discount ({deliveryEstimate.volumeDiscountPercent}% off)
                       </dt>
                       <dd className="font-mono tabular-nums font-bold shrink-0">
                         -{formatKes(deliveryEstimate.volumeDiscountKes)}
@@ -684,7 +683,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
 
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-[var(--text-secondary)]">
-                      Cold-Chain Regime Surcharge ({calcStorage.split(' ')[0]})
+                      Cold-Chain Surcharge ({calcStorage.split(' ')[0]})
                     </dt>
                     <dd className="font-mono tabular-nums font-semibold text-[var(--text-primary)] shrink-0">
                       {deliveryEstimate.coldChainSurchargeKes > 0
@@ -695,7 +694,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
 
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-[var(--text-secondary)]">
-                      Insulated Thermal Packaging &amp; Liners
+                      Insulated Thermal Packaging
                     </dt>
                     <dd className="font-mono tabular-nums font-semibold text-[var(--text-primary)] shrink-0">
                       {formatKes(deliveryEstimate.packagingFeeKes)}
@@ -704,7 +703,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
 
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-[var(--text-secondary)]">
-                      Export Documentation, Health Cert &amp; Handling
+                      Export Docs, Health Cert &amp; Handling
                     </dt>
                     <dd className="font-mono tabular-nums font-semibold text-[var(--text-primary)] shrink-0">
                       {formatKes(deliveryEstimate.documentationAndHandlingKes)}
@@ -714,7 +713,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   {deliveryEstimate.onlineDispatchFeeKes > 0 && (
                     <div className="flex items-baseline justify-between gap-3">
                       <dt className="text-[var(--text-secondary)]">
-                        Online Booking &amp; Refrigerated Transfer
+                        Online Booking &amp; Cold Transfer
                       </dt>
                       <dd className="font-mono tabular-nums font-semibold text-[var(--text-primary)] shrink-0">
                         {formatKes(deliveryEstimate.onlineDispatchFeeKes)}
@@ -724,8 +723,8 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                 </dl>
 
                 {/* Total Extra Delivery Charges Box */}
-                <div className="pt-4 border-t-2 border-[#C8102E]/25 space-y-4">
-                  <div className="rounded-2xl bg-[#C8102E]/[0.06] dark:bg-[#C8102E]/20 border border-[#C8102E]/30 p-4">
+                <div className="pt-3.5 sm:pt-4 border-t-2 border-[#C8102E]/25 space-y-3.5 sm:space-y-4">
+                  <div className="rounded-2xl bg-[#C8102E]/[0.06] dark:bg-[#C8102E]/20 border border-[#C8102E]/30 p-3.5 sm:p-4">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                         Est. Extra Delivery Total
@@ -738,14 +737,14 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-sm sm:text-xs text-[var(--text-secondary)]">
                       <span>
-                        Indicative USD (~{INDICATIVE_KES_PER_USD} KES/USD):{' '}
+                        Indicative USD (~{INDICATIVE_KES_PER_USD}):{' '}
                         <strong className="font-mono text-[var(--text-primary)]">
                           ~{formatUsd(deliveryEstimate.totalExtraChargesUsd)}
                         </strong>
                       </span>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      <span className="font-mono text-xs sm:text-[11px] text-[var(--text-muted)]">
                         ~{formatKes(deliveryEstimate.effectivePerKgKes)}/kg
                       </span>
                     </div>
@@ -755,13 +754,13 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     type="button"
                     onClick={handleApplyEstimateToInquiry}
                     data-testid="apply-estimate-to-inquiry-btn"
-                    className="vb-btn-primary w-full min-h-[46px] px-5 py-3 text-xs sm:text-sm cursor-pointer"
+                    className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm cursor-pointer text-center"
                   >
                     <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Attach Estimate to My Export Inquiry</span>
                   </button>
 
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                  <p className="text-sm sm:text-[11px] text-[var(--text-muted)] leading-relaxed">
                     * Estimates cover extra online/export logistics, cold-chain packaging &amp; handling only. Base meat cut/carcass prices and live airline AWB rates are confirmed on your formal proforma quote.
                   </p>
                 </div>
@@ -771,30 +770,38 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
         </div>
       </section>
 
-      {/* 3. Cold-Chain & Export Readiness Standards */}
-      <section className="py-14 sm:py-18 bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
-        <div className="w-full site-container space-y-10">
+      {/* 3. Cold-Chain & Export Readiness Standards (Horizontal Swipe on Phones, 4 Columns on lg:+) */}
+      <section className="py-8 sm:py-18 bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
+        <div className="w-full site-container space-y-6 sm:space-y-10">
           <ScrollReveal>
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2.5">
-                <span className="h-[2px] w-7 bg-[var(--brand-primary)]" aria-hidden="true" />
-                <p className="vb-eyebrow">EXPORT INFRASTRUCTURE &amp; STANDARDS</p>
+            <div className="flex items-end justify-between gap-3">
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-2.5">
+                  <span className="h-[2px] w-7 bg-[var(--brand-primary)]" aria-hidden="true" />
+                  <p className="vb-eyebrow">EXPORT INFRASTRUCTURE &amp; STANDARDS</p>
+                </div>
+                <h2 className="mt-1.5 sm:mt-2 font-display text-[clamp(1.55rem,3.6vw,2.6rem)] font-bold text-[var(--text-primary)] tracking-tight">
+                  Built for International Cold-Chain Trade
+                </h2>
+                <p className="mt-2 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                  Our upcoming export program extends our temperature-controlled Kenyan butchery operations to regional and international buyers requiring consistent quality, carcass grading, and dependable dispatch.
+                </p>
               </div>
-              <h2 className="mt-2 font-display text-[clamp(1.7rem,3.6vw,2.6rem)] font-bold text-[var(--text-primary)] tracking-tight">
-                Built for International Cold-Chain Trade
-              </h2>
-              <p className="mt-2.5 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                Our upcoming export program extends our temperature-controlled Kenyan butchery operations to regional and international buyers requiring consistent quality, carcass grading, and dependable dispatch.
-              </p>
+              <span className="sm:hidden text-sm font-medium text-[var(--text-muted)] shrink-0">
+                Swipe →
+              </span>
             </div>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {READINESS_PILLARS.map((pillar, idx) => {
-              const Icon = pillar.icon;
-              return (
-                <ScrollReveal key={pillar.title} delayMs={idx * 65}>
-                  <div className="vb-card rounded-2xl p-5 sm:p-6 h-full flex flex-col gap-3.5 hover:border-[var(--brand-primary)] transition-colors">
+          <ScrollReveal>
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-1 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {READINESS_PILLARS.map((pillar) => {
+                const Icon = pillar.icon;
+                return (
+                  <div
+                    key={pillar.title}
+                    className="w-[78vw] max-w-[300px] sm:w-auto sm:max-w-none shrink-0 snap-center vb-card rounded-2xl p-4 sm:p-6 flex flex-col gap-3 hover:border-[var(--brand-primary)] transition-colors"
+                  >
                     <span className="w-11 h-11 rounded-2xl bg-[#C8102E]/10 text-[#C8102E] dark:text-[#FF6B81] inline-flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>
@@ -802,25 +809,25 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       <h3 className="font-display text-lg font-bold text-[var(--text-primary)] leading-snug">
                         {pillar.title}
                       </h3>
-                      <p className="mt-2 text-xs sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                      <p className="mt-1.5 sm:mt-2 text-sm sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
                         {pillar.description}
                       </p>
                     </div>
                   </div>
-                </ScrollReveal>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
-      {/* 4. Target International Corridors (Executive Charcoal & Crimson Contrast Stage) */}
+      {/* 4. Target International Corridors (Horizontal Swipe on Mobile, 3 Columns on md:+) */}
       <section className="relative vb-dark-stage text-white">
         <div aria-hidden="true" className="vb-gold-hairline" />
 
-        <div className="w-full site-container py-14 sm:py-18 space-y-8">
+        <div className="w-full site-container py-8 sm:py-18 space-y-6 sm:space-y-8">
           <ScrollReveal>
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
               <div className="max-w-2xl">
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF6B81]">
                   UPCOMING TRADE CORRIDORS
@@ -829,18 +836,26 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   Regions We Are Preparing to Serve
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/18 text-xs font-semibold text-white self-start lg:self-auto">
-                <Plane className="w-3.5 h-3.5 text-[#FF6B81]" aria-hidden="true" />
-                <span>Origin: Nairobi, Kenya (NBO)</span>
-              </span>
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/18 text-xs font-semibold text-white">
+                  <Plane className="w-3.5 h-3.5 text-[#FF6B81]" aria-hidden="true" />
+                  <span>Origin: Nairobi, Kenya (NBO)</span>
+                </span>
+                <span className="md:hidden text-sm font-medium text-white/75 shrink-0">
+                  Swipe →
+                </span>
+              </div>
             </div>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
-            {EXPORT_CORRIDORS.map((corridor, idx) => (
-              <ScrollReveal key={corridor.region} delayMs={idx * 75}>
-                <div className="vb-dark-glass-card rounded-2xl p-6 h-full flex flex-col justify-between gap-4 hover:border-[#C8102E] transition-colors">
-                  <div className="space-y-2.5">
+          <ScrollReveal>
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-1 md:pb-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {EXPORT_CORRIDORS.map((corridor, idx) => (
+                <div
+                  key={corridor.region}
+                  className="w-[82vw] max-w-[320px] md:w-auto md:max-w-none shrink-0 snap-center vb-dark-glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-[#C8102E] transition-colors"
+                >
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF6B81]">
                         Corridor 0{idx + 1}
@@ -852,55 +867,55 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <h3 className="font-display text-xl font-bold text-white">
                       {corridor.region}
                     </h3>
-                    <p className="text-xs font-semibold text-white/90">
+                    <p className="text-sm sm:text-xs font-semibold text-white/90">
                       {corridor.markets}
                     </p>
-                    <p className="text-xs sm:text-sm text-white/75 leading-relaxed pt-1">
+                    <p className="text-sm text-white/78 leading-relaxed pt-0.5">
                       {corridor.focus}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-white/12 flex items-center justify-between gap-2">
+                  <div className="pt-2.5 border-t border-white/12 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         setCalcZoneId(corridor.zoneId);
                         scrollToSection('export-delivery-calculator');
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8597] hover:text-white transition-colors cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 text-sm sm:text-xs font-semibold text-[#FF8597] hover:text-white transition-colors cursor-pointer"
                     >
-                      <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Calculator className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
                       <span>Estimate freight</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => scrollToSection('export-inquiry-form')}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-[#FF8597] transition-colors cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-sm sm:text-xs font-semibold text-white hover:text-[#FF8597] transition-colors cursor-pointer"
                     >
                       <span>Enquire</span>
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      <ArrowRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
-              </ScrollReveal>
-            ))}
-          </div>
+              ))}
+            </div>
+          </ScrollReveal>
         </div>
 
         <div aria-hidden="true" className="vb-gold-hairline" />
       </section>
 
-      {/* 5. International Buyer Inquiry Form + Sticky Trade Desk Brief */}
+      {/* 5. International Buyer Inquiry Form (First on Mobile!) + Trade Desk Info */}
       <section
         id="export-inquiry-form"
-        className="scroll-mt-20 py-14 sm:py-20 bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200"
+        className="scroll-mt-20 py-8 sm:py-20 bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200"
       >
         <div className="w-full site-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* Left Sticky Export Trade Desk Column */}
-            <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
-              <div className="vb-card rounded-3xl p-6 space-y-4 border border-[var(--brand-primary)]/30">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+            {/* Export Trade Desk Column — Second on Mobile (order-2), Sticky Left Column on Desktop (lg:order-1) */}
+            <div className="order-2 lg:order-1 lg:col-span-4 lg:sticky lg:top-24 space-y-5">
+              <div className="vb-card rounded-3xl p-5 sm:p-6 space-y-4 border border-[var(--brand-primary)]/30">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C8102E]/10 border border-[#C8102E]/30 text-[10px] font-bold uppercase tracking-[0.18em] text-[#C8102E] dark:text-[#FF6B81]">
                   <span>Launching Soon · Early Access</span>
                 </span>
@@ -909,11 +924,11 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   Enquire From Abroad
                 </h2>
 
-                <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                   Whether you are sourcing chilled goat carcasses for the Gulf, prime beef cuts for regional hospitality, or dressed chicken for wholesale distribution, submit your inquiry early so our export team can align specifications and freight ahead of launch.
                 </p>
 
-                <ul className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
+                <ul className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)] text-sm sm:text-xs text-[var(--text-primary)]">
                   <li className="flex items-start gap-2">
                     <FileCheck2 className="w-4 h-4 text-[var(--brand-primary)] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>Priority partner allocation upon export launch</span>
@@ -928,40 +943,45 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   </li>
                 </ul>
 
-                <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2 text-xs">
-                  <p className="font-bold uppercase tracking-wider text-[10px] text-[var(--text-muted)]">
+                <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2 text-sm sm:text-xs">
+                  <p className="font-bold uppercase tracking-wider text-xs sm:text-[10px] text-[var(--text-muted)]">
                     Direct International Export Desk
                   </p>
-                  <p className="font-mono tabular-nums text-[var(--text-primary)] flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
-                    <a href={`tel:+${BUSINESS_INFO.primaryWhatsApp}`} className="hover:underline">
-                      +{BUSINESS_INFO.primaryWhatsApp}
+                  <div className="flex flex-col gap-1.5">
+                    <a
+                      href={`tel:+${BUSINESS_INFO.primaryWhatsApp}`}
+                      className="min-h-[44px] sm:min-h-0 px-3 sm:px-0 rounded-xl sm:rounded-none bg-[var(--bg-surface-muted)] sm:bg-transparent font-mono tabular-nums text-[var(--text-primary)] flex items-center gap-2 hover:underline"
+                    >
+                      <Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
+                      <span>+{BUSINESS_INFO.primaryWhatsApp}</span>
                     </a>
-                  </p>
-                  <p className="font-mono tabular-nums text-[var(--text-primary)] flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
-                    <a href={`tel:+${BUSINESS_INFO.secondaryWhatsApp}`} className="hover:underline">
-                      +{BUSINESS_INFO.secondaryWhatsApp}
+                    <a
+                      href={`tel:+${BUSINESS_INFO.secondaryWhatsApp}`}
+                      className="min-h-[44px] sm:min-h-0 px-3 sm:px-0 rounded-xl sm:rounded-none bg-[var(--bg-surface-muted)] sm:bg-transparent font-mono tabular-nums text-[var(--text-primary)] flex items-center gap-2 hover:underline"
+                    >
+                      <Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
+                      <span>+{BUSINESS_INFO.secondaryWhatsApp}</span>
                     </a>
-                  </p>
-                  <p className="text-[var(--text-primary)] flex items-center gap-2 break-all">
-                    <Mail className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
-                    <a href={`mailto:${BUSINESS_INFO.email}`} className="hover:underline">
-                      {BUSINESS_INFO.email}
+                    <a
+                      href={`mailto:${BUSINESS_INFO.email}`}
+                      className="min-h-[44px] sm:min-h-0 px-3 sm:px-0 rounded-xl sm:rounded-none bg-[var(--bg-surface-muted)] sm:bg-transparent text-[var(--text-primary)] flex items-center gap-2 hover:underline break-all"
+                    >
+                      <Mail className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
+                      <span className="truncate sm:whitespace-normal">{BUSINESS_INFO.email}</span>
                     </a>
-                  </p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Right International Export Inquiry Form / Confirmation Card */}
-            <div className="lg:col-span-8">
+            {/* International Export Inquiry Form — First on Mobile (order-1), Right Column on Desktop (lg:order-2) */}
+            <div className="order-1 lg:order-2 lg:col-span-8">
               {submittedBrief ? (
                 <div
                   data-testid="export-inquiry-confirmation"
-                  className="vb-card rounded-3xl p-6 sm:p-8 space-y-6 border border-[var(--brand-primary)]/45"
+                  className="vb-card rounded-3xl p-4 sm:p-8 space-y-5 sm:space-y-6 border border-[var(--brand-primary)]/45"
                 >
-                  <div className="flex items-start gap-3.5">
+                  <div className="flex items-start gap-3 sm:gap-3.5">
                     <CheckCircle2
                       className="w-6 h-6 text-[#15803D] dark:text-[#86EFAC] shrink-0 mt-0.5"
                       aria-hidden="true"
@@ -982,7 +1002,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   </div>
 
                   {/* Structured Brief Summary */}
-                  <dl className="rounded-2xl vb-surface-muted p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                  <dl className="rounded-2xl vb-surface-muted p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm sm:text-xs">
                     <div>
                       <dt className="text-[var(--text-muted)]">Inquiry Reference</dt>
                       <dd className="font-mono font-bold text-sm text-[var(--brand-red-ink)] mt-0.5">
@@ -1037,11 +1057,10 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       href={submittedWaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`min-h-[48px] px-5 py-3 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
-                        submittedBrief.payload.channel === 'whatsapp'
+                      className={`min-h-[48px] px-4 sm:px-5 py-3 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors text-center sm:whitespace-nowrap ${submittedBrief.payload.channel === 'whatsapp'
                           ? 'vb-btn-primary'
                           : 'vb-btn-outline'
-                      }`}
+                        }`}
                     >
                       <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>Send to Export Desk on WhatsApp</span>
@@ -1049,27 +1068,26 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
 
                     <a
                       href={submittedEmailUrl}
-                      className={`min-h-[48px] px-5 py-3 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
-                        submittedBrief.payload.channel === 'email'
+                      className={`min-h-[48px] px-4 sm:px-5 py-3 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors text-center sm:whitespace-nowrap ${submittedBrief.payload.channel === 'email'
                           ? 'vb-btn-primary'
                           : 'vb-btn-outline'
-                      }`}
+                        }`}
                     >
                       <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>Send Formal Export Email</span>
                     </a>
                   </div>
 
-                  <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-sm sm:text-xs">
                     <button
                       type="button"
                       onClick={() => void handleCopyBrief()}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
                     >
                       {copied ? (
-                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
                       )}
                       <span>{copied ? 'Copied Brief' : 'Copy Inquiry Brief Text'}</span>
                     </button>
@@ -1077,7 +1095,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <button
                       type="button"
                       onClick={() => setSubmittedBrief(null)}
-                      className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer"
                     >
                       Edit inquiry specifications
                     </button>
@@ -1088,7 +1106,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   onSubmit={handleSubmit}
                   noValidate
                   data-testid="export-inquiry-form-element"
-                  className="vb-card rounded-3xl p-6 sm:p-8 space-y-6"
+                  className="vb-card rounded-3xl p-4 sm:p-8 space-y-5 sm:space-y-6"
                 >
                   {/* Honeypot */}
                   <div className="absolute -left-[10000px]" aria-hidden="true">
@@ -1103,19 +1121,19 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     />
                   </div>
 
-                  <div className="border-b border-[var(--border-subtle)] pb-4">
+                  <div className="border-b border-[var(--border-subtle)] pb-3.5 sm:pb-4">
                     <p className="vb-eyebrow">International Trade Registration</p>
                     <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)] mt-1">
                       Overseas Meat Export Inquiry Form
                     </h3>
-                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+                    <p className="text-sm text-[var(--text-secondary)] mt-1">
                       Complete your destination and product details below—international phone numbers from all countries are supported. Note that extra cold-chain delivery and freight charges apply on online &amp; export orders.
                     </p>
                   </div>
 
-                  {/* Attached Calculator Estimate Banner (if user clicked Attach Estimate) */}
+                  {/* Attached Calculator Estimate Banner */}
                   {appliedEstimateSummary && (
-                    <div className="rounded-2xl bg-[#C8102E]/[0.06] dark:bg-[#C8102E]/20 border border-[#C8102E]/35 p-3.5 flex items-start justify-between gap-3 text-xs">
+                    <div className="rounded-2xl bg-[#C8102E]/[0.06] dark:bg-[#C8102E]/20 border border-[#C8102E]/35 p-3.5 flex items-start justify-between gap-3 text-sm sm:text-xs">
                       <div className="flex items-start gap-2.5">
                         <Calculator className="w-4 h-4 text-[#C8102E] dark:text-[#FF8597] shrink-0 mt-0.5" aria-hidden="true" />
                         <div>
@@ -1130,7 +1148,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       <button
                         type="button"
                         onClick={() => setAppliedEstimateSummary('')}
-                        className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] underline shrink-0 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-0 px-2 text-sm sm:text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] underline shrink-0 cursor-pointer"
                       >
                         Remove
                       </button>
@@ -1138,11 +1156,11 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   )}
 
                   {/* Buyer & Contact Info */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     <div>
                       <label
                         htmlFor="export-company"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
                         Company, Hotel, Supermarket, or Buyer Name
                       </label>
@@ -1157,7 +1175,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                         className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                       />
                       {errors.companyName && (
-                        <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                           {errors.companyName}
                         </p>
                       )}
@@ -1166,7 +1184,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <div>
                       <label
                         htmlFor="export-contact"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
                         Contact Person Full Name
                       </label>
@@ -1181,7 +1199,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                         className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                       />
                       {errors.contactName && (
-                        <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                           {errors.contactName}
                         </p>
                       )}
@@ -1190,7 +1208,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <div>
                       <label
                         htmlFor="export-email"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
                         Business or Contact Email
                       </label>
@@ -1205,7 +1223,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                         className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                       />
                       {errors.email && (
-                        <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                           {errors.email}
                         </p>
                       )}
@@ -1214,9 +1232,9 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <div>
                       <label
                         htmlFor="export-phone"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
-                        International Phone / WhatsApp (with + Country Code)
+                        International Phone / WhatsApp (with + Code)
                       </label>
                       <input
                         id="export-phone"
@@ -1229,44 +1247,45 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                         className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl"
                       />
                       {errors.internationalPhone && (
-                        <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                           {errors.internationalPhone}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  {/* Destination Country & Port / Airport */}
+                  {/* Destination Country & Port / Airport (Horizontal Scroll Quick-Select Strip on Phones) */}
                   <div className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-[var(--text-muted)] mr-1">
+                    <div>
+                      <span className="block text-sm sm:text-[11px] font-semibold text-[var(--text-muted)] mb-1.5">
                         Quick-select country:
                       </span>
-                      {POPULAR_DESTINATIONS.map((country) => {
-                        const active =
-                          destinationCountry.trim().toLowerCase() === country.toLowerCase();
-                        return (
-                          <button
-                            key={country}
-                            type="button"
-                            onClick={() => setDestinationCountry(country)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-[#C8102E] text-white border-[#C8102E]'
-                                : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[#C8102E]'
-                            }`}
-                          >
-                            {country}
-                          </button>
-                        );
-                      })}
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {POPULAR_DESTINATIONS.map((country) => {
+                          const active =
+                            destinationCountry.trim().toLowerCase() === country.toLowerCase();
+                          return (
+                            <button
+                              key={country}
+                              type="button"
+                              onClick={() => setDestinationCountry(country)}
+                              className={`min-h-[44px] sm:min-h-0 px-3.5 sm:px-2.5 py-2 sm:py-1 rounded-full text-sm sm:text-[11px] font-medium border transition-colors cursor-pointer shrink-0 ${active
+                                  ? 'bg-[#C8102E] text-white border-[#C8102E]'
+                                  : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[#C8102E]'
+                                }`}
+                            >
+                              {country}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                       <div>
                         <label
                           htmlFor="export-country"
-                          className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                          className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                         >
                           Destination Country
                         </label>
@@ -1281,7 +1300,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                           className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                         />
                         {errors.destinationCountry && (
-                          <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                          <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                             {errors.destinationCountry}
                           </p>
                         )}
@@ -1290,7 +1309,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       <div>
                         <label
                           htmlFor="export-city-port"
-                          className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                          className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                         >
                           Destination City, Airport, or Port
                         </label>
@@ -1305,7 +1324,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                           className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                         />
                         {errors.destinationCityOrPort && (
-                          <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                          <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                             {errors.destinationCityOrPort}
                           </p>
                         )}
@@ -1315,10 +1334,10 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
 
                   {/* Balanced 3-Column Meat Lines Multi-Select (Beef, Goat, Chicken) */}
                   <fieldset className="pt-2 border-t border-[var(--border-subtle)]">
-                    <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
+                    <legend className="text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-2">
                       Meat Lines Required for Export (Select one or more)
                     </legend>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                       {MEAT_CATEGORIES.map((cat) => {
                         const checked = categories.includes(cat);
                         return (
@@ -1327,11 +1346,10 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                             type="button"
                             onClick={() => toggleCategory(cat)}
                             aria-pressed={checked}
-                            className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                              checked
+                            className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer ${checked
                                 ? 'bg-[#C8102E] text-white border-[#C8102E] shadow-xs'
                                 : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[#C8102E]'
-                            }`}
+                              }`}
                           >
                             {checked && <Check className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />}
                             <span>{cat}</span>
@@ -1340,18 +1358,18 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       })}
                     </div>
                     {errors.categories && (
-                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                      <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                         {errors.categories}
                       </p>
                     )}
                   </fieldset>
 
                   {/* Cut Format, Temperature Regime, Volume & Frequency */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     <div>
                       <label
                         htmlFor="export-packaging"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
                         Carcass / Cut &amp; Packaging Format
                       </label>
@@ -1372,7 +1390,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <div>
                       <label
                         htmlFor="export-storage"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
                         Cold-Chain Temperature Regime
                       </label>
@@ -1393,7 +1411,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <div>
                       <label
                         htmlFor="export-volume"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
                         Estimated Order Volume (kg / Tonnes / Carcasses)
                       </label>
@@ -1408,7 +1426,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                         className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                       />
                       {errors.estimatedVolume && (
-                        <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                        <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                           {errors.estimatedVolume}
                         </p>
                       )}
@@ -1417,7 +1435,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     <div>
                       <label
                         htmlFor="export-frequency"
-                        className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                        className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                       >
                         Expected Shipment Frequency
                       </label>
@@ -1440,7 +1458,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   <div>
                     <label
                       htmlFor="export-notes"
-                      className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
+                      className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-1"
                     >
                       Halal, Import Certification, Carcass Weight Range &amp; Custom Notes (optional)
                     </label>
@@ -1454,7 +1472,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                       className="vb-input w-full px-3.5 py-2.5 text-sm rounded-xl resize-y"
                     />
                     {errors.specificationNotes && (
-                      <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
+                      <p className="mt-1 text-sm sm:text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                         {errors.specificationNotes}
                       </p>
                     )}
@@ -1462,7 +1480,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
 
                   {/* Preferred Response Channel */}
                   <fieldset>
-                    <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
+                    <legend className="text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-2">
                       Preferred Export Desk Response Channel
                     </legend>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -1470,28 +1488,32 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                         type="button"
                         onClick={() => setChannel('whatsapp')}
                         aria-pressed={channel === 'whatsapp'}
-                        className={`min-h-[46px] px-3 py-2.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                          channel === 'whatsapp'
+                        className={`min-h-[46px] px-2.5 sm:px-3 py-2.5 rounded-full border text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer text-center ${channel === 'whatsapp'
                             ? 'bg-[#C8102E] text-white border-[#C8102E]'
                             : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[#C8102E]'
-                        }`}
+                          }`}
                       >
                         <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>WhatsApp Export Desk</span>
+                        <span>
+                          <span className="sm:hidden">WhatsApp</span>
+                          <span className="hidden sm:inline">WhatsApp Export Desk</span>
+                        </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setChannel('email')}
                         aria-pressed={channel === 'email'}
-                        className={`min-h-[46px] px-3 py-2.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                          channel === 'email'
+                        className={`min-h-[46px] px-2.5 sm:px-3 py-2.5 rounded-full border text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer text-center ${channel === 'email'
                             ? 'bg-[#C8102E] text-white border-[#C8102E]'
                             : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[#C8102E]'
-                        }`}
+                          }`}
                       >
                         <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Formal Email Quote</span>
+                        <span>
+                          <span className="sm:hidden">Email</span>
+                          <span className="hidden sm:inline">Formal Email Quote</span>
+                        </span>
                       </button>
                     </div>
                   </fieldset>
@@ -1499,7 +1521,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   <button
                     type="submit"
                     data-testid="export-inquiry-submit"
-                    className="vb-btn-primary w-full min-h-[50px] px-6 py-3.5 text-sm cursor-pointer shadow-md"
+                    className="vb-btn-primary w-full min-h-[50px] px-5 sm:px-6 py-3.5 text-sm cursor-pointer shadow-md text-center"
                   >
                     <span>Prepare International Export Inquiry</span>
                     <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />

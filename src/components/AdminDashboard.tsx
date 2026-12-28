@@ -133,6 +133,8 @@ export function AdminDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [actionInProgressOrderId, setActionInProgressOrderId] = useState<string | null>(null);
+  const [showAllAttention, setShowAllAttention] = useState(false);
+  const [showAllMobileOrders, setShowAllMobileOrders] = useState(false);
 
   const adminChats = useAdminChats({
     isFirebaseAdmin,
@@ -366,7 +368,7 @@ export function AdminDashboard({
                       {ordersLoading ? '—' : needsAttentionOrders.length}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-sm sm:text-[11px] text-[var(--text-muted)]">
                     Orders marked <strong className="text-[var(--text-primary)]">New</strong> or{' '}
                     <strong className="text-[var(--text-primary)]">Called</strong> requiring telephone contact before cutting.
                   </p>
@@ -375,129 +377,148 @@ export function AdminDashboard({
             </div>
 
             {ordersLoading ? (
-              <div className="p-5 flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
+              <div className="p-5 flex items-center gap-2.5 text-sm sm:text-xs text-[var(--text-secondary)]">
                 <Loader2 className="w-4 h-4 animate-spin text-[var(--brand-accent-ink)]" aria-hidden="true" />
                 <span>Loading orders needing attention...</span>
               </div>
             ) : needsAttentionOrders.length === 0 ? (
-              <div className="p-5 flex items-center gap-3 text-xs text-[#15803D] dark:text-[#86EFAC] bg-[#F0FDF4]/50 dark:bg-[#14532D]/20">
+              <div className="p-5 flex items-center gap-3 text-sm sm:text-xs text-[#15803D] dark:text-[#86EFAC] bg-[#F0FDF4]/50 dark:bg-[#14532D]/20">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A34A] dark:text-[#4ADE80]" aria-hidden="true" />
                 <p className="font-medium">
                   All customer orders have been contacted and confirmed. No urgent follow-ups pending right now.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[var(--border-subtle)] max-h-80 overflow-y-auto">
-                {needsAttentionOrders.slice(0, 6).map((order) => {
-                  const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
-                  const relativeTime = formatRelativeTime(order.createdAt);
-                  const isUpdating = actionInProgressOrderId === order.id;
+              <>
+                <div className="divide-y divide-[var(--border-subtle)] max-h-96 md:max-h-80 overflow-y-auto">
+                  {needsAttentionOrders.slice(0, 6).map((order, idx) => {
+                    const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
+                    const relativeTime = formatRelativeTime(order.createdAt);
+                    const isUpdating = actionInProgressOrderId === order.id;
+                    const hideOnCollapsedMobile = !showAllAttention && idx >= 2;
 
-                  return (
-                    <div
-                      key={order.id}
-                      onClick={() => setSelectedOrderId(order.id)}
-                      className="p-3.5 sm:px-5 sm:py-3 hover:bg-[var(--bg-surface-muted)] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
-                    >
-                      <div className="flex items-start sm:items-center gap-3 min-w-0">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 mt-1.5 sm:mt-0 ${
-                            order.status === 'New' ? 'bg-blue-600 dark:bg-blue-400' : 'bg-amber-600 dark:bg-amber-400'
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-bold text-xs text-[var(--text-primary)] group-hover:text-[var(--brand-accent-ink)]">
-                              {order.orderNumber}
-                            </span>
-                            <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
-                              {relativeTime}
-                            </span>
-                            <span
-                              className={`text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
-                                order.status === 'New'
-                                  ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-                                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                              }`}
-                            >
-                              {order.status}
-                            </span>
-                          </div>
-                          <p className="text-xs font-semibold text-[var(--text-primary)] truncate mt-0.5">
-                            {order.customerName}{' '}
-                            <span className="font-mono font-normal text-[var(--text-secondary)]">
-                              ({order.customerPhone})
-                            </span>
-                            <span className="font-normal text-[var(--text-muted)]">
-                              {' '}· {order.county ? `${order.county} County, ` : ''}{order.deliveryZone}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-
+                    return (
                       <div
-                        className="flex items-center gap-2 shrink-0 self-end sm:self-auto"
-                        onClick={(e) => e.stopPropagation()}
+                        key={order.id}
+                        onClick={() => setSelectedOrderId(order.id)}
+                        className={`${
+                          hideOnCollapsedMobile ? 'hidden md:flex' : 'flex'
+                        } p-4 sm:px-5 sm:py-3 hover:bg-[var(--bg-surface-muted)] transition-colors flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group`}
                       >
-                        <a
-                          href={cleanTel}
-                          className="vb-btn-primary min-h-[36px] px-3.5 text-xs shadow-2xs cursor-pointer"
-                        >
-                          <Phone className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-                          <span>Call now</span>
-                        </a>
+                        <div className="flex items-start sm:items-center gap-3 min-w-0">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 mt-1.5 sm:mt-0 ${
+                              order.status === 'New' ? 'bg-blue-600 dark:bg-blue-400' : 'bg-amber-600 dark:bg-amber-400'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-bold text-sm sm:text-xs text-[var(--text-primary)] group-hover:text-[var(--brand-accent-ink)]">
+                                {order.orderNumber}
+                              </span>
+                              <span className="text-xs sm:text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
+                                {relativeTime}
+                              </span>
+                              <span
+                                className={`text-[10px] sm:text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
+                                  order.status === 'New'
+                                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                                }`}
+                              >
+                                {order.status}
+                              </span>
+                            </div>
+                            <p className="text-sm sm:text-xs font-semibold text-[var(--text-primary)] truncate mt-0.5">
+                              {order.customerName}{' '}
+                              <span className="font-mono font-normal text-[var(--text-secondary)]">
+                                ({order.customerPhone})
+                              </span>
+                              <span className="font-normal text-[var(--text-muted)]">
+                                {' '}· {order.county ? `${order.county} County, ` : ''}{order.deliveryZone}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
 
-                        {order.status === 'New' && (
+                        <div
+                          className="flex flex-wrap items-center gap-2 shrink-0 sm:self-auto"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <a
+                            href={cleanTel}
+                            className="vb-btn-primary min-h-[44px] sm:min-h-[36px] px-4 sm:px-3.5 text-sm sm:text-xs shadow-2xs cursor-pointer"
+                          >
+                            <Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-white" aria-hidden="true" />
+                            <span>Call now</span>
+                          </a>
+
+                          {order.status === 'New' && (
+                            <button
+                              type="button"
+                              disabled={isUpdating}
+                              onClick={(e) => handleQuickMarkCalled(e, order)}
+                              className="min-h-[44px] sm:min-h-[36px] px-3.5 sm:px-3 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] hover:border-amber-500 text-sm sm:text-xs font-semibold text-[var(--text-primary)] hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <PhoneCall className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                              <span>Mark called</span>
+                            </button>
+                          )}
+
                           <button
                             type="button"
-                            disabled={isUpdating}
-                            onClick={(e) => handleQuickMarkCalled(e, order)}
-                            className="min-h-[36px] px-3 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] hover:border-amber-500 text-xs font-semibold text-[var(--text-primary)] hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                            onClick={() => setSelectedOrderId(order.id)}
+                            className="min-h-[44px] sm:min-h-[36px] px-3.5 sm:px-3 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] hover:text-white text-sm sm:text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer"
                           >
-                            <PhoneCall className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                            <span>Mark as called</span>
+                            <span>Details</span>
+                            <ChevronRight className="w-4 h-4 sm:w-3 sm:h-3" aria-hidden="true" />
                           </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => setSelectedOrderId(order.id)}
-                          className="min-h-[36px] px-3 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] hover:text-white text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <span>Details</span>
-                          <ChevronRight className="w-3 h-3" aria-hidden="true" />
-                        </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+
+                {needsAttentionOrders.length > 2 && (
+                  <div className="md:hidden px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllAttention((prev) => !prev)}
+                      className="w-full min-h-[44px] text-sm font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
+                    >
+                      {showAllAttention
+                        ? 'Show fewer pending orders'
+                        : `Show all ${Math.min(6, needsAttentionOrders.length)} pending orders`}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
-          {/* 2. SUMMARY METRIC CARDS */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          {/* 2. SUMMARY METRIC CARDS: Horizontal Swipe Strip on Mobile (< md), 3/5-Column Grid on md:+ */}
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 md:pb-0 md:grid md:grid-cols-3 lg:grid-cols-5 md:gap-3.5 md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => handleKpiCardClick('new')}
               data-testid="kpi-card-new"
-              className={`p-4 vb-card rounded-2xl border-t-4 border-t-blue-600 dark:border-t-blue-400 hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+              className={`w-[46vw] min-w-[155px] max-w-[185px] md:w-auto md:min-w-0 md:max-w-none shrink-0 snap-start p-3.5 md:p-4 vb-card rounded-2xl border-t-4 border-t-blue-600 dark:border-t-blue-400 md:hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
                 dashboardStatusFilter === 'New' ? 'ring-2 ring-blue-600 dark:ring-blue-400' : ''
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs md:text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">
                   New Orders
                 </span>
-                <div className="w-7 h-7 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
                   <Package className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
               <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)] group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
                 {ordersLoading ? '—' : newOrdersCount}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)] line-clamp-1">
+              <p className="mt-1 text-xs md:text-[11px] text-[var(--text-muted)] line-clamp-1">
                 Awaiting review
               </p>
             </button>
@@ -506,22 +527,22 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('called')}
               data-testid="kpi-card-called"
-              className={`p-4 vb-card rounded-2xl border-t-4 border-t-amber-500 dark:border-t-amber-400 hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+              className={`w-[46vw] min-w-[155px] max-w-[185px] md:w-auto md:min-w-0 md:max-w-none shrink-0 snap-start p-3.5 md:p-4 vb-card rounded-2xl border-t-4 border-t-amber-500 dark:border-t-amber-400 md:hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
                 dashboardStatusFilter === 'Called' ? 'ring-2 ring-amber-500 dark:ring-amber-400' : ''
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs md:text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                   Called
                 </span>
-                <div className="w-7 h-7 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                   <PhoneCall className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
               <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)] group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
                 {ordersLoading ? '—' : calledOrdersCount}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)] line-clamp-1">
+              <p className="mt-1 text-xs md:text-[11px] text-[var(--text-muted)] line-clamp-1">
                 Phone contacted
               </p>
             </button>
@@ -530,22 +551,22 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('confirmed')}
               data-testid="kpi-card-confirmed"
-              className={`p-4 vb-card rounded-2xl border-t-4 border-t-purple-600 dark:border-t-purple-400 hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+              className={`w-[46vw] min-w-[155px] max-w-[185px] md:w-auto md:min-w-0 md:max-w-none shrink-0 snap-start p-3.5 md:p-4 vb-card rounded-2xl border-t-4 border-t-purple-600 dark:border-t-purple-400 md:hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
                 dashboardStatusFilter === 'Confirmed' ? 'ring-2 ring-purple-600 dark:ring-purple-400' : ''
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-300">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs md:text-[11px] font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-300">
                   Confirmed
                 </span>
-                <div className="w-7 h-7 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
               <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)] group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">
                 {ordersLoading ? '—' : confirmedCount}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)] line-clamp-1">
+              <p className="mt-1 text-xs md:text-[11px] text-[var(--text-muted)] line-clamp-1">
                 Being cut &amp; packed
               </p>
             </button>
@@ -554,22 +575,22 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('delivered')}
               data-testid="kpi-card-delivered"
-              className={`p-4 vb-card rounded-2xl border-t-4 border-t-emerald-600 dark:border-t-emerald-400 hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+              className={`w-[46vw] min-w-[155px] max-w-[185px] md:w-auto md:min-w-0 md:max-w-none shrink-0 snap-start p-3.5 md:p-4 vb-card rounded-2xl border-t-4 border-t-emerald-600 dark:border-t-emerald-400 md:hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
                 dashboardStatusFilter === 'Delivered' ? 'ring-2 ring-emerald-600 dark:ring-emerald-400' : ''
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                  Delivered Today
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs md:text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  Delivered
                 </span>
-                <div className="w-7 h-7 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
                   <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
               <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)] group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
                 {ordersLoading ? '—' : deliveredTodayCount}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)] line-clamp-1">
+              <p className="mt-1 text-xs md:text-[11px] text-[var(--text-muted)] line-clamp-1">
                 Completed today
               </p>
             </button>
@@ -578,21 +599,21 @@ export function AdminDashboard({
               type="button"
               onClick={() => handleKpiCardClick('messages')}
               data-testid="kpi-card-unread-messages"
-              className="col-span-2 sm:col-span-1 p-4 vb-card rounded-2xl border-t-4 border-t-[var(--brand-primary)] hover:-translate-y-0.5 transition-all text-left group cursor-pointer"
+              className="w-[46vw] min-w-[155px] max-w-[185px] md:w-auto md:min-w-0 md:max-w-none shrink-0 snap-start p-3.5 md:p-4 vb-card rounded-2xl border-t-4 border-t-[var(--brand-primary)] md:hover:-translate-y-0.5 transition-all text-left group cursor-pointer"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-accent-ink)]">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs md:text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-accent-ink)]">
                   Unread Chats
                 </span>
-                <div className="w-7 h-7 rounded-xl bg-[var(--brand-surface-tint)] text-[var(--brand-accent-ink)] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-xl bg-[var(--brand-surface-tint)] text-[var(--brand-accent-ink)] flex items-center justify-center shrink-0">
                   <MessageSquareText className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
               <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-accent-ink)] transition-colors">
                 {adminChats.loadingConversations ? '—' : adminChats.totalUnreadCount}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)] line-clamp-1">
-                Open live chat inbox &rarr;
+              <p className="mt-1 text-xs md:text-[11px] text-[var(--text-muted)] line-clamp-1">
+                Open live chat &rarr;
               </p>
             </button>
           </div>
@@ -611,28 +632,28 @@ export function AdminDashboard({
                       {filteredLatestOrders.length} {filteredLatestOrders.length === 1 ? 'order' : 'orders'}
                     </span>
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Click any order row to inspect cuts, update status, and print order slips.
+                  <p className="text-sm sm:text-xs text-[var(--text-muted)] mt-0.5">
+                    Tap any order row to inspect cuts, update status, and print order slips.
                   </p>
                 </div>
 
-                <div className="relative min-w-[240px]">
+                <div className="relative min-w-0 sm:min-w-[240px]">
                   <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search order #, customer, phone..."
-                    className="vb-input w-full pl-9 pr-8 py-2 text-xs rounded-full"
+                    className="vb-input w-full h-11 md:h-auto pl-9 pr-11 md:pr-8 py-2 text-sm md:text-xs rounded-full"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                      className="w-11 h-11 md:w-auto md:h-auto inline-flex items-center justify-center absolute right-0 md:right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4 md:w-3.5 md:h-3.5" />
                     </button>
                   )}
                 </div>
@@ -651,7 +672,7 @@ export function AdminDashboard({
                       type="button"
                       onClick={() => setDashboardStatusFilter(status)}
                       data-testid={`filter-tab-${status.toLowerCase()}`}
-                      className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`min-h-[44px] md:min-h-[34px] px-3.5 py-1 rounded-full text-sm md:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         isActive
                           ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55 shadow-xs'
                           : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
@@ -700,7 +721,7 @@ export function AdminDashboard({
                       setSearchQuery('');
                       setDashboardStatusFilter('All');
                     }}
-                    className="mt-3 text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
+                    className="mt-3 min-h-[44px] md:min-h-0 px-4 text-sm md:text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
                   >
                     Reset filters
                   </button>
@@ -859,88 +880,89 @@ export function AdminDashboard({
                   </table>
                 </div>
 
-                {/* Mobile Stacked Cards View */}
+                {/* Mobile Stacked Cards View (First 8 + "Show all" toggle to reduce scroll) */}
                 <div className="md:hidden divide-y divide-[var(--border-subtle)]" data-testid="latest-orders-mobile-list">
-                  {filteredLatestOrders.slice(0, 20).map((order) => {
-                    const statusMeta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
-                    const totalKg = calculateOrderTotalWeightKg(order.items);
-                    const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
-                    const whatsappLink = buildWhatsAppOrderUrl(order);
-                    const relativeTime = formatRelativeTime(order.createdAt);
-                    const leftBorderClass = STATUS_LEFT_BORDER[order.status] ?? 'border-l-4 border-l-stone-300';
-                    const isUpdating = actionInProgressOrderId === order.id;
+                  {filteredLatestOrders
+                    .slice(0, showAllMobileOrders ? 20 : 8)
+                    .map((order) => {
+                      const statusMeta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
+                      const totalKg = calculateOrderTotalWeightKg(order.items);
+                      const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
+                      const whatsappLink = buildWhatsAppOrderUrl(order);
+                      const relativeTime = formatRelativeTime(order.createdAt);
+                      const leftBorderClass = STATUS_LEFT_BORDER[order.status] ?? 'border-l-4 border-l-stone-300';
+                      const isUpdating = actionInProgressOrderId === order.id;
 
-                    return (
-                      <div
-                        key={order.id}
-                        onClick={() => setSelectedOrderId(order.id)}
-                        className={`${leftBorderClass} p-4 hover:bg-[var(--bg-surface-muted)] transition-colors cursor-pointer space-y-2.5`}
-                        data-testid={`order-mobile-card-${order.orderNumber}`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-sm text-[var(--text-primary)]">
-                              {order.orderNumber}
-                            </span>
-                            <time
-                              dateTime={order.createdAt}
-                              title={new Date(order.createdAt).toLocaleString('en-KE')}
-                              className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]"
-                            >
-                              {relativeTime}
-                            </time>
-                          </div>
-
-                          <span
-                            className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
-                          >
-                            {order.status}
-                          </span>
-                        </div>
-
-                        <div className="text-xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="font-semibold text-[var(--text-primary)]">{order.customerName}</p>
-                            <span
-                              className={`text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full ${
-                                order.clientType === 'Hotel'
-                                  ? 'bg-[var(--brand-surface-tint)] text-[var(--brand-accent-ink)] border border-[var(--brand-gold)]/40'
-                                  : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]'
-                              }`}
-                            >
-                              {order.clientType}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">
-                            {order.customerPhone}
-                            {order.county ? ` · ${order.county} County` : ''} · {order.deliveryZone}
-                          </p>
-                          {(order.area || order.deliveryAddress) && (
-                            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 truncate">
-                              {order.area || order.deliveryAddress}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="vb-surface-muted rounded-xl px-3 py-2 text-xs flex items-center justify-between">
-                          <span className="text-[var(--text-secondary)]">
-                            {order.items.length} {order.items.length === 1 ? 'cut' : 'cuts'}
-                          </span>
-                          <span className="font-mono font-bold text-[var(--text-primary)]">
-                            {formatKg(totalKg)}
-                          </span>
-                        </div>
-
+                      return (
                         <div
-                          className="pt-1.5 flex items-center justify-between gap-2 flex-wrap"
-                          onClick={(e) => e.stopPropagation()}
+                          key={order.id}
+                          onClick={() => setSelectedOrderId(order.id)}
+                          className={`${leftBorderClass} p-4 hover:bg-[var(--bg-surface-muted)] transition-colors cursor-pointer space-y-2.5`}
+                          data-testid={`order-mobile-card-${order.orderNumber}`}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-bold text-sm text-[var(--text-primary)]">
+                                {order.orderNumber}
+                              </span>
+                              <time
+                                dateTime={order.createdAt}
+                                title={new Date(order.createdAt).toLocaleString('en-KE')}
+                                className="text-xs font-mono tabular-nums text-[var(--text-muted)]"
+                              >
+                                {relativeTime}
+                              </time>
+                            </div>
+
+                            <span
+                              className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                            >
+                              {order.status}
+                            </span>
+                          </div>
+
+                          <div className="text-sm">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="font-semibold text-[var(--text-primary)]">{order.customerName}</p>
+                              <span
+                                className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full shrink-0 ${
+                                  order.clientType === 'Hotel'
+                                    ? 'bg-[var(--brand-surface-tint)] text-[var(--brand-accent-ink)] border border-[var(--brand-gold)]/40'
+                                    : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]'
+                                }`}
+                              >
+                                {order.clientType}
+                              </span>
+                            </div>
+                            <p className="text-sm text-[var(--text-secondary)] font-mono mt-0.5">
+                              {order.customerPhone}
+                              {order.county ? ` · ${order.county}` : ''} · {order.deliveryZone}
+                            </p>
+                            {(order.area || order.deliveryAddress) && (
+                              <p className="text-sm text-[var(--text-muted)] mt-0.5 truncate">
+                                {order.area || order.deliveryAddress}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="vb-surface-muted rounded-xl px-3 py-2 text-sm flex items-center justify-between">
+                            <span className="text-[var(--text-secondary)]">
+                              {order.items.length} {order.items.length === 1 ? 'cut' : 'cuts'}
+                            </span>
+                            <span className="font-mono font-bold text-[var(--text-primary)]">
+                              {formatKg(totalKg)}
+                            </span>
+                          </div>
+
+                          <div
+                            className="pt-1 grid grid-cols-2 gap-2"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <a
                               href={cleanTel}
-                              className="min-h-[40px] px-3 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-semibold inline-flex items-center gap-1.5"
+                              className="min-h-[44px] px-3 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[var(--text-primary)] text-sm font-semibold inline-flex items-center justify-center gap-1.5"
                             >
-                              <Phone className="w-3.5 h-3.5 text-[var(--brand-accent-ink)]" aria-hidden="true" />
+                              <Phone className="w-4 h-4 text-[var(--brand-accent-ink)] shrink-0" aria-hidden="true" />
                               <span>Call</span>
                             </a>
 
@@ -948,9 +970,9 @@ export function AdminDashboard({
                               href={whatsappLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="vb-btn-primary min-h-[40px] px-3 text-xs"
+                              className="vb-btn-primary min-h-[44px] px-3 text-sm text-center"
                             >
-                              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>WhatsApp</span>
                             </a>
 
@@ -959,26 +981,41 @@ export function AdminDashboard({
                                 type="button"
                                 disabled={isUpdating}
                                 onClick={(e) => handleQuickMarkCalled(e, order)}
-                                className="min-h-[40px] px-2.5 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-xs font-semibold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                className="min-h-[44px] px-3 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-sm font-semibold text-amber-700 dark:text-amber-300 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                               >
-                                <PhoneCall className="w-3 h-3" aria-hidden="true" />
-                                <span>Called</span>
+                                <PhoneCall className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Mark called</span>
                               </button>
                             )}
-                          </div>
 
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOrderId(order.id)}
-                            className="min-h-[40px] px-3 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] text-xs font-semibold text-[var(--brand-accent-ink)] hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
-                          >
-                            <span>Details</span>
-                            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedOrderId(order.id)}
+                              className={`${
+                                order.status === 'New' ? '' : 'col-span-2'
+                              } min-h-[44px] px-3 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] text-sm font-semibold text-[var(--brand-accent-ink)] hover:text-white inline-flex items-center justify-center gap-1 cursor-pointer transition-colors`}
+                            >
+                              <span>Details</span>
+                              <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+
+                  {filteredLatestOrders.length > 8 && (
+                    <div className="p-3 bg-[var(--bg-surface-muted)]/60">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllMobileOrders((prev) => !prev)}
+                        className="w-full min-h-[44px] rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm font-semibold text-[var(--brand-accent-ink)] cursor-pointer"
+                      >
+                        {showAllMobileOrders
+                          ? 'Show fewer orders'
+                          : `Show more orders (${Math.min(20, filteredLatestOrders.length) - 8} more)`}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </>
             )}

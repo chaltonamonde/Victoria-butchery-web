@@ -126,9 +126,8 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
             return (
               <div
                 key={slide.id}
-                className={`absolute inset-0 transition-opacity duration-1000 ease-out ${
-                  isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-                }`}
+                className={`absolute inset-0 transition-opacity duration-1000 ease-out ${isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                  }`}
               >
                 <img
                   key={isActive ? `${slide.id}-${cycleTick}` : slide.id}
@@ -138,9 +137,8 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   decoding="async"
-                  className={`w-full h-full object-cover ${slide.objectPosition} will-change-transform ${
-                    isActive ? 'animate-live-slide-zoom' : 'scale-105'
-                  }`}
+                  className={`w-full h-full object-cover ${slide.objectPosition} will-change-transform ${isActive ? 'animate-live-slide-zoom' : 'scale-105'
+                    }`}
                 />
               </div>
             );
@@ -224,8 +222,8 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
               </div>
 
               {/* Mobile Live Scene Switcher */}
-              <div className="mt-5 lg:hidden flex items-center gap-3">
-                <div className="flex items-center gap-1.5" role="tablist" aria-label="Hero showcase scenes">
+              <div className="mt-4 lg:hidden flex items-center gap-2">
+                <div className="flex items-center gap-0.5" role="tablist" aria-label="Hero showcase scenes">
                   {HERO_SLIDES.map((slide, idx) => {
                     const isActive = idx === activeSlide;
                     return (
@@ -236,20 +234,19 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                         aria-selected={isActive}
                         aria-label={`Show scene: ${slide.title}`}
                         onClick={() => handleSelectSlide(idx)}
-                        className="py-2 cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center cursor-pointer"
                       >
                         <span
-                          className={`block h-1 rounded-full transition-all duration-300 ${
-                            isActive
-                              ? 'w-8 bg-[#C8102E]'
-                              : 'w-3 bg-white/30 hover:bg-white/55'
-                          }`}
+                          className={`block h-1.5 rounded-full transition-all duration-300 ${isActive
+                              ? 'w-7 bg-[#C8102E]'
+                              : 'w-2.5 bg-white/35 hover:bg-white/60'
+                            }`}
                         />
                       </button>
                     );
                   })}
                 </div>
-                <span className="text-[11px] font-medium text-white/80 truncate">
+                <span className="text-sm font-medium text-white/85 truncate">
                   {currentSlide.title}
                 </span>
               </div>
@@ -306,9 +303,8 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                                     ? 'none'
                                     : `progressFill ${HERO_SLIDE_DURATION_MS}ms linear forwards`,
                                 }}
-                                className={`block h-full w-full origin-left rounded-full bg-[#C8102E] ${
-                                  isPaused ? 'scale-x-100' : ''
-                                }`}
+                                className={`block h-full w-full origin-left rounded-full bg-[#C8102E] ${isPaused ? 'scale-x-100' : ''
+                                  }`}
                               />
                             ) : (
                               <span className="block h-full w-full scale-x-0 group-hover:scale-x-100 bg-white/50 transition-transform origin-left duration-200" />
@@ -337,7 +333,7 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
                       <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[11px] sm:text-xs font-semibold text-white truncate">
+                      <p className="text-sm sm:text-xs font-semibold text-white leading-tight">
                         {pillar.label}
                       </p>
                       <p className="hidden sm:block text-[10.5px] text-white/70 truncate">

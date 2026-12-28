@@ -165,9 +165,9 @@ export function AdminProductsPanel({
               type="button"
               disabled={!unusedCategory || loading}
               onClick={beginNewProduct}
-              className="vb-btn-primary inline-flex min-h-9 items-center gap-1.5 px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              className="vb-btn-primary inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 px-4 sm:px-3.5 text-sm sm:text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               Add
             </button>
           </div>
@@ -198,7 +198,7 @@ export function AdminProductsPanel({
                     }`}
                   >
                     <span className="font-semibold text-[var(--text-primary)]">{product.name}</span>
-                    <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+                    <span className="inline-flex items-center gap-1 text-sm sm:text-xs text-[var(--text-secondary)]">
                       {product.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                       {product.visible ? 'Visible' : 'Hidden'}
                     </span>
@@ -210,20 +210,20 @@ export function AdminProductsPanel({
         </div>
 
         <form onSubmit={handleSave} className="vb-card space-y-4 rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold text-[var(--text-primary)]">{isNew ? 'Add product category' : `Edit ${name}`}</h2>
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
+            <label className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 text-sm sm:text-xs font-medium text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={visible}
                 onChange={(event) => setVisible(event.target.checked)}
-                className="h-4 w-4 accent-[var(--brand-primary)]"
+                className="h-5 w-5 sm:h-4 sm:w-4 accent-[var(--brand-primary)]"
               />
               Visible on storefront
             </label>
           </div>
 
-          <label className="block text-xs font-semibold text-[var(--text-primary)]">
+          <label className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)]">
             Category
             <select
               value={category}
@@ -247,7 +247,7 @@ export function AdminProductsPanel({
             </select>
           </label>
 
-          <label className="block text-xs font-semibold text-[var(--text-primary)]">
+          <label className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)]">
             Product name
             <input
               value={name}
@@ -258,7 +258,7 @@ export function AdminProductsPanel({
             />
           </label>
 
-          <label className="block text-xs font-semibold text-[var(--text-primary)]">
+          <label className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)]">
             Description
             <textarea
               value={description}
@@ -270,7 +270,7 @@ export function AdminProductsPanel({
             />
           </label>
 
-          <label className="block text-xs font-semibold text-[var(--text-primary)]">
+          <label className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)]">
             Cuts (one per line)
             <textarea
               value={cutsText}
@@ -283,7 +283,7 @@ export function AdminProductsPanel({
             />
           </label>
 
-          <label className="block text-xs font-semibold text-[var(--text-primary)]">
+          <label className="block text-sm sm:text-xs font-semibold text-[var(--text-primary)]">
             Image URL
             <input
               type="url"
@@ -302,18 +302,18 @@ export function AdminProductsPanel({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleDelete()}
-                className="mr-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-red-300 dark:border-red-800/70 px-3.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 cursor-pointer"
+                className="mr-auto inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-full border border-red-300 dark:border-red-800/70 px-4 sm:px-3.5 text-sm sm:text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 cursor-pointer"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                 Delete
               </button>
             )}
             <button
               type="submit"
               disabled={saving}
-              className="vb-btn-primary inline-flex min-h-10 items-center gap-1.5 px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="vb-btn-primary inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 px-5 sm:px-4 text-sm sm:text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              {saving ? <Loader2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 animate-spin" /> : <Save className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
               {saving ? 'Saving...' : 'Save product'}
             </button>
           </div>

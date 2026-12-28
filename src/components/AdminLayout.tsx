@@ -174,21 +174,21 @@ export function AdminLayout({
 
       {/* Mobile Compact Top Header */}
       <header className="lg:hidden sticky top-0 z-30 bg-[var(--chrome-dark)] text-white border-b border-[var(--brand-gold)]/25">
-        <div className="px-3.5 h-14 flex items-center justify-between gap-2">
-          <div className="min-w-0 flex items-center gap-2.5">
+        <div className="px-3 h-15 flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center gap-2">
             <BrandEmblem variant="compact" />
-            <h1 className="font-display text-sm font-bold text-white truncate">
+            <h1 className="font-display text-base font-bold text-white truncate">
               {SECTION_TITLES[activeSection]}
             </h1>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <ThemeToggleButton testId="admin-mobile-theme-toggle" variant="chrome" />
+            <ThemeToggleButton testId="admin-mobile-theme-toggle" variant="chrome" size="md" />
             <button
               type="button"
               onClick={onBackToStore}
               aria-label="View public storefront"
-              className="w-9 h-9 rounded-full border border-[var(--brand-gold)]/40 inline-flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
+              className="w-11 h-11 rounded-full border border-[var(--brand-gold)]/40 inline-flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
             >
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -196,9 +196,9 @@ export function AdminLayout({
               type="button"
               onClick={() => void onSignOut()}
               data-testid="admin-signout-mobile"
-              className="min-h-[36px] px-3 rounded-full bg-white/10 text-xs font-semibold text-white hover:bg-[var(--brand-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-3 rounded-full bg-white/10 text-sm font-semibold text-white hover:bg-[var(--brand-primary)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
@@ -334,10 +334,10 @@ export function AdminLayout({
                 onClick={() => onSelectSection(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`admin-mobile-nav-${item.id}`}
-                className={`relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                className={`relative min-h-[50px] px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55'
-                    : 'text-white/70 hover:text-white'
+                    : 'text-white/75 hover:text-white'
                 }`}
               >
                 <Icon
@@ -346,7 +346,7 @@ export function AdminLayout({
                   }`}
                   aria-hidden="true"
                 />
-                <span className="leading-none">{item.label}</span>
+                <span className="leading-none truncate max-w-full">{item.label}</span>
                 {badgeCount > 0 && (
                   <span className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--brand-cream)] text-[var(--chrome-dark)] text-[10px] font-mono font-bold inline-flex items-center justify-center">
                     {badgeCount > 9 ? '9+' : badgeCount}
