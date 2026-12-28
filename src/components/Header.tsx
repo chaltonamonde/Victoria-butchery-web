@@ -180,6 +180,8 @@ export function Header({
                 const isActive =
                   currentRoute === 'products'
                     ? link.id === 'products'
+                    : currentRoute === 'catalogue'
+                    ? link.id === 'about'
                     : currentRoute === 'exports'
                     ? link.id === 'exports'
                     : activeSection === link.id;
@@ -315,6 +317,8 @@ export function Header({
                 const isActive =
                   currentRoute === 'products'
                     ? link.id === 'products'
+                    : currentRoute === 'catalogue'
+                    ? link.id === 'about'
                     : currentRoute === 'exports'
                     ? link.id === 'exports'
                     : activeSection === link.id;

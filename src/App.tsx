@@ -4,6 +4,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { BackToTopButton } from './components/BackToTopButton';
 import { BrandedLoader } from './components/BrandedLoader';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
+import { CataloguePage } from './components/CataloguePage';
 import { ClientOrderPanel } from './components/ClientOrderPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExportsPage } from './components/ExportsPage';
@@ -31,6 +32,7 @@ function getRouteFromPath(): AppRoute {
   const path = window.location.pathname;
   if (path.startsWith('/admin')) return 'admin';
   if (path.startsWith('/products')) return 'products';
+  if (path.startsWith('/catalogue')) return 'catalogue';
   if (path.startsWith('/exports')) return 'exports';
   return 'store';
 }
@@ -120,6 +122,8 @@ export function App() {
         ? '/admin'
         : nextRoute === 'products'
         ? '/products'
+        : nextRoute === 'catalogue'
+        ? '/catalogue'
         : nextRoute === 'exports'
         ? '/exports'
         : '/';
@@ -195,6 +199,65 @@ export function App() {
             onDeleteProduct={deleteProduct}
             onBackToStore={() => navigate('store', 'top')}
             onNotify={showToast}
+          />
+
+          <OrderSlipModal
+            order={activeSlipOrder}
+            onClose={() => setActiveSlipOrder(null)}
+          />
+
+          <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
+  if (route === 'catalogue') {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen flex flex-col pb-16 sm:pb-0 bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+          <BrandedLoader />
+          <ScrollProgressBar />
+          <Header
+            currentRoute="catalogue"
+            cartCount={cart.length}
+            onNavigate={navigate}
+            onOpenCart={() => setCartOpen(true)}
+          />
+
+          <main className="flex-1 animate-route-enter">
+            <CataloguePage onNavigate={navigate} />
+          </main>
+
+          <Footer onNavigate={navigate} />
+
+          <MobileStorefrontBottomBar onOrderNow={() => navigate('products')} />
+
+          <BackToTopButton />
+
+          <LiveChatWidget />
+
+          <OrderCategoryPanel
+            product={orderPanelSelection?.product ?? null}
+            allProducts={displayProducts}
+            initialCut={orderPanelSelection?.initialCut}
+            cart={cart}
+            onClose={() => setOrderPanelSelection(null)}
+            onAddToCart={handleAddToCart}
+            onUpdateCartWeight={updateCartItemWeight}
+            onRemoveCartItem={removeFromCart}
+            onProceedToCheckout={() => setCartOpen(true)}
+          />
+
+          <CartCheckoutDrawer
+            isOpen={cartOpen}
+            cart={cart}
+            onClose={() => setCartOpen(false)}
+            onAddMoreCuts={handleAddMoreCutsFromCart}
+            onUpdateWeight={updateCartItemWeight}
+            onUpdatePrepNotes={updateCartItemPrepNotes}
+            onRemoveItem={removeFromCart}
+            onSubmitOrder={handleCheckoutSubmit}
           />
 
           <OrderSlipModal
@@ -367,7 +430,7 @@ export function App() {
             onViewAllProducts={() => navigate('products')}
             onOpenOrderPanel={openOrderPanel}
           />
-          <AboutSection />
+          <AboutSection onOpenCatalogue={() => navigate('catalogue')} />
           <WhoWeServeAndProcess
             onOrderNow={() => navigate('products')}
             onSelectClientType={(type) => setClientOrderType(type)}

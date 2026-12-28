@@ -154,7 +154,7 @@ export interface ClientOrderValidationErrors {
   orderNotes?: string;
 }
 
-export type AppRoute = 'store' | 'products' | 'exports' | 'admin';
+export type AppRoute = 'store' | 'products' | 'catalogue' | 'exports' | 'admin';
 
 export type ExportStorageState =
   | 'Chilled (0°C to 4°C Air Freight)'

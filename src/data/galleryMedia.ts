@@ -1,5 +1,6 @@
 export type GalleryPhotoCategory = 'products' | 'shop';
-export type GalleryFilterTab = 'all' | 'products' | 'shop' | 'videos';
+export type CatalogueFilterTab = 'all' | 'products' | 'shop';
+export type AboutSectionTab = 'photos' | 'videos';
 export type VideoOrientation = 'vertical' | 'landscape';
 
 export interface GalleryPhotoItem {
@@ -12,6 +13,8 @@ export interface GalleryPhotoItem {
   height: number;
   /** Tailwind object-position class for smart thumbnail cropping */
   objectPositionClass: string;
+  /** Marks up to 5 photos shown in the Home page 5-highlight collage */
+  featuredHighlight?: boolean;
 }
 
 export interface GalleryVideoItem {
@@ -31,9 +34,10 @@ export interface GalleryVideoItem {
  * 1. Drop compressed photos into `public/new-media/photos/products/` or `public/new-media/photos/shop/`,
  *    or compressed MP4 + poster JPG into `public/new-media/videos/` and `public/new-media/posters/`.
  * 2. Append one item to `GALLERY_PHOTOS` or `GALLERY_VIDEOS` below.
+ *    Set `featuredHighlight: true` on the 5 photos you want featured in the Home collage (first one is the large tile).
  */
 export const GALLERY_PHOTOS: GalleryPhotoItem[] = [
-  // Products & Fresh Cuts
+  // Highlight #1 (Large Home Collage Slot) + Products
   {
     id: 'chilled-counter-steaks-ribs',
     src: '/new-media/photos/products/chilled-counter-steaks-ribs.jpg',
@@ -43,7 +47,9 @@ export const GALLERY_PHOTOS: GalleryPhotoItem[] = [
     width: 900,
     height: 1200,
     objectPositionClass: 'object-[50%_62%]',
+    featuredHighlight: true,
   },
+  // Highlight #2
   {
     id: 'counter-chicken-mince-liver',
     src: '/new-media/photos/products/counter-chicken-mince-liver.jpg',
@@ -53,17 +59,21 @@ export const GALLERY_PHOTOS: GalleryPhotoItem[] = [
     width: 900,
     height: 1200,
     objectPositionClass: 'object-[50%_58%]',
+    featuredHighlight: true,
   },
+  // Highlight #3
   {
-    id: 'beef-shanks-marrow-prep',
-    src: '/new-media/photos/products/beef-shanks-marrow-prep.jpg',
-    category: 'products',
-    caption: 'Sliced Beef Shanks & Marrow',
-    alt: 'Freshly sliced marrow bones and bone-in beef shanks arranged on the prep counter',
+    id: 'butchers-preparing-cuts',
+    src: '/new-media/photos/shop/butchers-preparing-cuts.jpg',
+    category: 'shop',
+    caption: 'Uniformed Butcher Team',
+    alt: 'Victoria Butcheries staff in branded coats cutting fresh orders inside the tiled prep room',
     width: 900,
     height: 1200,
-    objectPositionClass: 'object-[45%_58%]',
+    objectPositionClass: 'object-[50%_34%]',
+    featuredHighlight: true,
   },
+  // Highlight #4
   {
     id: 'hanging-goat-meat-carcasses',
     src: '/new-media/photos/products/hanging-goat-meat-carcasses.jpg',
@@ -73,6 +83,31 @@ export const GALLERY_PHOTOS: GalleryPhotoItem[] = [
     width: 900,
     height: 1200,
     objectPositionClass: 'object-[50%_42%]',
+    featuredHighlight: true,
+  },
+  // Highlight #5
+  {
+    id: 'cold-chain-delivery-truck',
+    src: '/new-media/photos/shop/cold-chain-delivery-truck.jpg',
+    category: 'shop',
+    caption: 'Compartment Delivery Truck',
+    alt: 'Victoria Butcheries Limited white Mercedes compartment meat delivery truck ready for dispatch',
+    width: 1200,
+    height: 900,
+    objectPositionClass: 'object-center',
+    featuredHighlight: true,
+  },
+
+  // Remaining Products & Shop Photos (shown in Full Catalogue)
+  {
+    id: 'beef-shanks-marrow-prep',
+    src: '/new-media/photos/products/beef-shanks-marrow-prep.jpg',
+    category: 'products',
+    caption: 'Sliced Beef Shanks & Marrow',
+    alt: 'Freshly sliced marrow bones and bone-in beef shanks arranged on the prep counter',
+    width: 900,
+    height: 1200,
+    objectPositionClass: 'object-[45%_58%]',
   },
   {
     id: 'inspected-halved-beef-carcasses',
@@ -93,18 +128,6 @@ export const GALLERY_PHOTOS: GalleryPhotoItem[] = [
     width: 900,
     height: 1200,
     objectPositionClass: 'object-[50%_55%]',
-  },
-
-  // Our Shop, Team & Fleet
-  {
-    id: 'butchers-preparing-cuts',
-    src: '/new-media/photos/shop/butchers-preparing-cuts.jpg',
-    category: 'shop',
-    caption: 'Uniformed Butcher Team',
-    alt: 'Victoria Butcheries staff in branded coats cutting fresh orders inside the tiled prep room',
-    width: 900,
-    height: 1200,
-    objectPositionClass: 'object-[50%_34%]',
   },
   {
     id: 'butchery-building-exterior',
@@ -156,17 +179,15 @@ export const GALLERY_PHOTOS: GalleryPhotoItem[] = [
     height: 900,
     objectPositionClass: 'object-center',
   },
-  {
-    id: 'cold-chain-delivery-truck',
-    src: '/new-media/photos/shop/cold-chain-delivery-truck.jpg',
-    category: 'shop',
-    caption: 'Compartment Delivery Truck',
-    alt: 'Victoria Butcheries Limited white Mercedes compartment meat delivery truck ready for dispatch',
-    width: 1200,
-    height: 900,
-    objectPositionClass: 'object-center',
-  },
 ];
+
+/** Returns up to 5 featured highlight photos (first is the large feature). */
+export function getFeaturedHighlights(limit = 5): GalleryPhotoItem[] {
+  const flagged = GALLERY_PHOTOS.filter((item) => item.featuredHighlight);
+  if (flagged.length >= limit) return flagged.slice(0, limit);
+  const rest = GALLERY_PHOTOS.filter((item) => !item.featuredHighlight);
+  return [...flagged, ...rest].slice(0, limit);
+}
 
 export const GALLERY_VIDEOS: GalleryVideoItem[] = [
   {
@@ -214,4 +235,3 @@ export const GALLERY_VIDEOS: GalleryVideoItem[] = [
     height: 850,
   },
 ];
-
