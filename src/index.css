@@ -318,11 +318,9 @@
 @keyframes routeFadeIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -335,7 +333,7 @@
 }
 
 .animate-route-enter {
-  animation: routeFadeIn 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: routeFadeIn 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .site-container {
@@ -357,7 +355,7 @@
 
 .scroll-reveal.is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   will-change: auto;
 }
 

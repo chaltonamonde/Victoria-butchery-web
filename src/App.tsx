@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AboutSection } from './components/AboutSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import { BackToTopButton } from './components/BackToTopButton';
 import { BrandedLoader } from './components/BrandedLoader';
@@ -17,6 +16,7 @@ import { LiveChatWidget } from './components/LiveChatWidget';
 import { MobileStorefrontBottomBar } from './components/MobileStorefrontBottomBar';
 import { OrderCategoryPanel } from './components/OrderCategoryPanel';
 import { OrderSlipModal } from './components/OrderSlipModal';
+import { OurCraftSection } from './components/OurCraftSection';
 import { ProductsPage } from './components/ProductsPage';
 import { ProductsTeaser } from './components/ProductsTeaser';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
@@ -430,7 +430,10 @@ export function App() {
             onViewAllProducts={() => navigate('products')}
             onOpenOrderPanel={openOrderPanel}
           />
-          <AboutSection onOpenCatalogue={() => navigate('catalogue')} />
+          <OurCraftSection
+            onOpenCatalogue={() => navigate('catalogue')}
+            onOrderNow={() => navigate('products')}
+          />
           <WhoWeServeAndProcess
             onOrderNow={() => navigate('products')}
             onSelectClientType={(type) => setClientOrderType(type)}

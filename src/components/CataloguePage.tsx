@@ -6,9 +6,9 @@ import {
 } from '../data/galleryMedia';
 import { SITE_IMAGES } from '../lib/images';
 import type { AppRoute } from '../types';
-import { AboutLightboxModal } from './AboutLightboxModal';
 import { BrandEmblem } from './BrandEmblem';
 import { BrandSwoosh } from './BrandSwoosh';
+import { mapPhotosToViewerItems, MediaViewerPortal } from './MediaViewerPortal';
 
 interface CataloguePageProps {
   onNavigate: (route: AppRoute, sectionId?: string) => void;
@@ -41,6 +41,11 @@ export function CataloguePage({ onNavigate }: CataloguePageProps) {
     }
     return GALLERY_PHOTOS;
   }, [activeFilter]);
+
+  const viewerItems = useMemo(
+    () => mapPhotosToViewerItems(filteredPhotos),
+    [filteredPhotos]
+  );
 
   const filterTabs: { id: CatalogueFilterTab; label: string; count: number }[] = [
     { id: 'all', label: 'All Photos', count: GALLERY_PHOTOS.length },
@@ -178,10 +183,10 @@ export function CataloguePage({ onNavigate }: CataloguePageProps) {
           </div>
         </div>
 
-        {/* 2 Columns on Phone, 3 on Tablet, 4 on Desktop */}
+        {/* 2 Columns on Phone, 4 on Desktop */}
         <div
           data-testid="catalogue-photo-grid"
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"
         >
           {filteredPhotos.map((photo, idx) => {
             const hasFailed = Boolean(failedImages[photo.id]);
@@ -240,8 +245,8 @@ export function CataloguePage({ onNavigate }: CataloguePageProps) {
         </div>
       </section>
 
-      <AboutLightboxModal
-        photos={filteredPhotos}
+      <MediaViewerPortal
+        items={viewerItems}
         activeIndex={lightboxIndex}
         onChangeIndex={setLightboxIndex}
         onClose={() => setLightboxIndex(null)}
