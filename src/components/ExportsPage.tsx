@@ -284,9 +284,9 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
       <section className="relative overflow-hidden vb-dark-stage text-white py-7 sm:py-18 lg:py-20">
         <div className="absolute inset-0 overflow-hidden opacity-26" aria-hidden="true">
           <img
-            src={SITE_IMAGES.hero}
+            src={SITE_IMAGES.building}
             alt=""
-            className="w-full h-full object-cover object-center animate-ken-burns"
+            className="w-full h-full object-cover object-[42%_38%] animate-ken-burns"
           />
         </div>
         <div

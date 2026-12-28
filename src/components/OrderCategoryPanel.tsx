@@ -19,7 +19,7 @@ import {
   PRESET_WEIGHTS_KG,
   roundWeightKg,
 } from '../lib/butcheryLogic';
-import { SITE_IMAGES } from '../lib/images';
+import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
 import type { CartItem, Product } from '../types';
 
 interface OrderCategoryPanelProps {
@@ -285,9 +285,12 @@ export function OrderCategoryPanel({
             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
               <img
                 src={activeProduct.imageUrl || fallbackImage}
-                alt=""
+                alt={CATEGORY_PHOTO_META[activeProduct.category.toLowerCase() as ImageKey].alt}
                 referrerPolicy="no-referrer"
-                className="w-11 h-11 rounded-xl object-cover border border-[var(--brand-gold)]/45 shrink-0"
+                className={`w-11 h-11 rounded-xl object-cover ${
+                  CATEGORY_PHOTO_META[activeProduct.category.toLowerCase() as ImageKey]
+                    .objectPositionClass
+                } border border-[var(--brand-gold)]/45 shrink-0`}
               />
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">

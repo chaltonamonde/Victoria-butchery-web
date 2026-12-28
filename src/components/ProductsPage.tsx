@@ -18,7 +18,7 @@ import {
   formatKg,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
-import { SITE_IMAGES } from '../lib/images';
+import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
 import { BrandEmblem } from './BrandEmblem';
 import { BrandSwoosh } from './BrandSwoosh';
 import { ScrollReveal } from './ScrollReveal';
@@ -122,8 +122,8 @@ export function ProductsPage({
         <div className="absolute inset-0 overflow-hidden opacity-28">
           <img
             src={SITE_IMAGES.hero}
-            alt="Victoria Butcheries fresh cuts background"
-            className="w-full h-full object-cover animate-ken-burns"
+            alt="Fresh beef steaks and bone-in meat cuts inside the Victoria Butcheries Limited chilled display counter"
+            className="w-full h-full object-cover object-[50%_62%] animate-ken-burns"
           />
         </div>
         <div
@@ -304,10 +304,9 @@ export function ProductsPage({
               const category = product.category;
               const meta = CATEGORY_EDITORIAL_META[category];
               const canOrder = product.cuts.length > 0;
-              const fallbackImage =
-                SITE_IMAGES.categories[
-                  category.toLowerCase() as keyof typeof SITE_IMAGES.categories
-                ];
+              const imageKey = category.toLowerCase() as ImageKey;
+              const fallbackImage = SITE_IMAGES.categories[imageKey];
+              const photoMeta = CATEGORY_PHOTO_META[imageKey];
               const isExpanded = Boolean(expandedCuts[product.id]) || normalizedQuery.length > 0;
               const hasHiddenMobileCuts = product.cuts.length > 3 && normalizedQuery.length === 0;
 
@@ -322,11 +321,11 @@ export function ProductsPage({
                   >
                     <img
                       src={product.imageUrl || fallbackImage}
-                      alt={`Fresh ${category} cuts from Victoria Butcheries Limited`}
+                      alt={photoMeta.alt}
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       decoding="async"
-                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none"
+                      className={`absolute inset-0 w-full h-full object-cover ${photoMeta.objectPositionClass} transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none`}
                     />
 
                     <div

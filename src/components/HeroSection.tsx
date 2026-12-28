@@ -31,11 +31,11 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'prime-cuts',
     src: SITE_IMAGES.hero,
-    alt: 'Fresh marbled beef steaks and butcher cuts prepared at Victoria Butcheries Limited',
+    alt: 'Fresh beef steaks, bone-in ribs, and liver trays inside the Victoria Butcheries Limited chilled display counter',
     eyebrow: 'Signature Selection',
     title: 'Hand-Trimmed Prime Cuts',
     caption: 'Fresh beef, goat, and chicken portioned to your exact kilogram weight.',
-    objectPosition: 'object-center',
+    objectPosition: 'object-[50%_62%]',
   },
   {
     id: 'chilled-counters',
@@ -49,11 +49,11 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'chef-supply',
     src: SITE_IMAGES.serve.hotels,
-    alt: 'Chef inspecting fresh marbled meat cuts on a butcher block for hospitality service',
+    alt: 'Victoria Butcheries Limited butchers preparing and sawing fresh meat orders inside the white-tiled cutting room',
     eyebrow: 'Hospitality & Retail',
     title: 'Trusted by Chefs & Kitchens',
     caption: 'Consistent trim specifications for homes, hotels, restaurants, and supermarkets.',
-    objectPosition: 'object-center',
+    objectPosition: 'object-[50%_32%]',
   },
   {
     id: 'dispatch-fleet',

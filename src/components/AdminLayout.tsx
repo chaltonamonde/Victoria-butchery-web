@@ -32,12 +32,12 @@ const NAV_ITEMS: {
   label: string;
   icon: typeof LayoutDashboard;
 }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'orders', label: 'Orders', icon: ShoppingBag },
-  { id: 'messages', label: 'Messages', icon: MessageSquareText },
-  { id: 'customers', label: 'Customers', icon: Users },
-  { id: 'products', label: 'Products', icon: Package },
-];
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'orders', label: 'Orders', icon: ShoppingBag },
+    { id: 'messages', label: 'Messages', icon: MessageSquareText },
+    { id: 'customers', label: 'Customers', icon: Users },
+    { id: 'products', label: 'Products', icon: Package },
+  ];
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: 'Dashboard',
@@ -118,17 +118,15 @@ export function AdminLayout({
                 onClick={() => onSelectSection(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`admin-nav-${item.id}`}
-                className={`w-full min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/65 shadow-sm'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white border border-transparent'
-                }`}
+                className={`w-full min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${isActive
+                  ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/65 shadow-sm'
+                  : 'text-white/80 hover:bg-white/10 hover:text-white border border-transparent'
+                  }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? 'text-[var(--brand-gold-light)]' : 'text-white/70'
-                    }`}
+                    className={`w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-[var(--brand-gold-light)]' : 'text-white/70'
+                      }`}
                     aria-hidden="true"
                   />
                   <span className="truncate">{item.label}</span>
@@ -136,11 +134,10 @@ export function AdminLayout({
                 {badgeCount > 0 && (
                   <span
                     data-testid={`admin-badge-${item.id}`}
-                    className={`min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center ${
-                      isActive
-                        ? 'bg-[var(--brand-cream)] text-[var(--chrome-dark)]'
-                        : 'bg-[var(--brand-primary)] text-white'
-                    }`}
+                    className={`min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center ${isActive
+                      ? 'bg-[var(--brand-cream)] text-[var(--chrome-dark)]'
+                      : 'bg-[var(--brand-primary)] text-white'
+                      }`}
                   >
                     {badgeCount > 99 ? '99+' : badgeCount}
                   </span>
@@ -247,9 +244,8 @@ export function AdminLayout({
                   </p>
                 </div>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${
-                    profileMenuOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${profileMenuOpen ? 'rotate-180' : ''
+                    }`}
                   aria-hidden="true"
                 />
               </button>
@@ -334,16 +330,14 @@ export function AdminLayout({
                 onClick={() => onSelectSection(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`admin-mobile-nav-${item.id}`}
-                className={`relative min-h-[50px] px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55'
-                    : 'text-white/75 hover:text-white'
-                }`}
+                className={`relative min-h-[50px] px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${isActive
+                  ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55'
+                  : 'text-white/75 hover:text-white'
+                  }`}
               >
                 <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-[var(--brand-gold-light)]' : 'text-white/75'
-                  }`}
+                  className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--brand-gold-light)]' : 'text-white/75'
+                    }`}
                   aria-hidden="true"
                 />
                 <span className="leading-none truncate max-w-full">{item.label}</span>

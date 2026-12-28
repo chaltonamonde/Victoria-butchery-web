@@ -1,6 +1,6 @@
 import { ArrowRight, Plus, Sparkles } from 'lucide-react';
 import { CATEGORY_EDITORIAL_META } from '../data/fallbackCatalog';
-import { SITE_IMAGES } from '../lib/images';
+import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
 import { BrandSwoosh } from './BrandSwoosh';
 import { ScrollReveal } from './ScrollReveal';
 import type { Product } from '../types';
@@ -87,10 +87,9 @@ export function ProductsTeaser({
           >
             {products.map((product, idx) => {
               const meta = CATEGORY_EDITORIAL_META[product.category];
-              const fallbackImage =
-                SITE_IMAGES.categories[
-                  product.category.toLowerCase() as keyof typeof SITE_IMAGES.categories
-                ];
+              const imageKey = product.category.toLowerCase() as ImageKey;
+              const fallbackImage = SITE_IMAGES.categories[imageKey];
+              const photoMeta = CATEGORY_PHOTO_META[imageKey];
               const cardImage = product.imageUrl || fallbackImage;
               const previewCuts = product.cuts.slice(0, 4);
 
@@ -104,11 +103,11 @@ export function ProductsTeaser({
                   {/* Live Hover-Zoom Background Photography */}
                   <img
                     src={cardImage}
-                    alt={product.name || product.category}
+                    alt={photoMeta.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.07] motion-reduce:transform-none"
+                    className={`absolute inset-0 w-full h-full object-cover ${photoMeta.objectPositionClass} transition-transform duration-700 ease-out group-hover:scale-[1.07] motion-reduce:transform-none`}
                   />
 
                   {/* High-Contrast Vignette */}

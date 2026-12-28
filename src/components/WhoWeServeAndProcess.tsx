@@ -77,8 +77,8 @@ const AUDIENCE_TABS: AudienceTab[] = [
     ctaLabel: 'Order for home',
     image: SITE_IMAGES.serve.households,
     imageAlt:
-      'A Kenyan family preparing fresh beef and herbs together in a sunlit home kitchen',
-    imagePositionClass: 'object-[42%_38%]',
+      'Streetfront shop entrance and chilled glass counter window at Victoria Butcheries Limited welcoming home shoppers',
+    imagePositionClass: 'object-[50%_45%]',
   },
   {
     id: 'hotels',
@@ -107,8 +107,8 @@ const AUDIENCE_TABS: AudienceTab[] = [
     ctaLabel: 'Request a kitchen call',
     image: SITE_IMAGES.serve.hotels,
     imageAlt:
-      'A chef trimming fresh marbled steaks on a wooden butcher block in a warm hotel kitchen',
-    imagePositionClass: 'object-center',
+      'Victoria Butcheries Limited staff in branded coat and coveralls cutting fresh wholesale orders inside the tiled prep room',
+    imagePositionClass: 'object-[50%_32%]',
   },
   {
     id: 'supermarkets',
@@ -137,8 +137,8 @@ const AUDIENCE_TABS: AudienceTab[] = [
     ctaLabel: 'Discuss retail supply',
     image: SITE_IMAGES.serve.supermarkets,
     imageAlt:
-      'A clean supermarket butcher display counter stocked with neatly arranged beef, goat, and chicken cuts',
-    imagePositionClass: 'object-[82%_40%]',
+      'Wide chilled glass meat display counters and cut guides inside Victoria Butcheries Limited',
+    imagePositionClass: 'object-center',
   },
 ];
 

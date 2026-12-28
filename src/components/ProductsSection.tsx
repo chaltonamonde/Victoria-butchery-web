@@ -5,7 +5,7 @@ import {
   BUSINESS_INFO,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
-import { SITE_IMAGES } from '../lib/images';
+import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
 import { BrandSwoosh } from './BrandSwoosh';
 import { ScrollReveal } from './ScrollReveal';
 import type { MeatCategory, Product } from '../types';
@@ -152,10 +152,9 @@ export function ProductsSection({
             const category = product.category;
             const visibleCuts = product.cuts.slice(0, 5);
             const canOrder = product.cuts.length > 0;
-            const fallbackImage =
-              SITE_IMAGES.categories[
-              category.toLowerCase() as keyof typeof SITE_IMAGES.categories
-              ];
+            const imageKey = category.toLowerCase() as ImageKey;
+            const fallbackImage = SITE_IMAGES.categories[imageKey];
+            const photoMeta = CATEGORY_PHOTO_META[imageKey];
 
             return (
               <ScrollReveal key={product.id} delayMs={idx * 55} className="min-w-0">
@@ -166,11 +165,11 @@ export function ProductsSection({
                   {/* Full-Bleed Tall Background Image */}
                   <img
                     src={product.imageUrl || fallbackImage}
-                    alt={`Fresh ${category} cuts from Victoria Butcheries Limited`}
+                    alt={photoMeta.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none motion-reduce:transition-none"
+                    className={`absolute inset-0 w-full h-full object-cover ${photoMeta.objectPositionClass} transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none motion-reduce:transition-none`}
                   />
 
                   {/* Dark Bottom Fade Scrim for guaranteed white text contrast */}

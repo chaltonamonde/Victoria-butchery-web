@@ -191,11 +191,10 @@ export function AdminProductsPanel({
                       setIsNew(false);
                       setSelectedId(product.id);
                     }}
-                    className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm transition-colors cursor-pointer ${
-                      !isNew && selectedId === product.id
-                        ? 'border-[var(--brand-gold)] bg-[var(--brand-surface-tint)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--brand-gold)]'
-                    }`}
+                    className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm transition-colors cursor-pointer ${!isNew && selectedId === product.id
+                      ? 'border-[var(--brand-gold)] bg-[var(--brand-surface-tint)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--brand-gold)]'
+                      }`}
                   >
                     <span className="font-semibold text-[var(--text-primary)]">{product.name}</span>
                     <span className="inline-flex items-center gap-1 text-sm sm:text-xs text-[var(--text-secondary)]">
