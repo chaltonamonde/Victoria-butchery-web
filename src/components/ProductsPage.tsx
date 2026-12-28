@@ -18,7 +18,7 @@ import {
   formatKg,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
-import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
+import { CATEGORY_PHOTO_META, resolveSafeImageUrl, SITE_IMAGES, type ImageKey } from '../lib/images';
 import { BrandEmblem } from './BrandEmblem';
 import { BrandSwoosh } from './BrandSwoosh';
 import { ScrollReveal } from './ScrollReveal';
@@ -227,11 +227,10 @@ export function ProductsPage({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveFilter(tab)}
-                    className={`min-h-[44px] sm:min-h-[38px] px-4 py-2 sm:py-1.5 rounded-full text-sm sm:text-[13px] font-semibold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer border ${
-                      isActive
-                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-sm'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
-                    }`}
+                    className={`min-h-[44px] sm:min-h-[38px] px-4 py-2 sm:py-1.5 rounded-full text-sm sm:text-[13px] font-semibold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer border ${isActive
+                      ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-sm'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
+                      }`}
                   >
                     {tab}
                   </button>
@@ -315,12 +314,11 @@ export function ProductsPage({
                   <article
                     data-testid={`product-category-card-${category.toLowerCase()}`}
                     onClick={() => canOrder && onOpenOrderPanel(product)}
-                    className={`group relative h-full min-h-[310px] sm:min-h-[480px] w-full min-w-0 rounded-3xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] bg-[#121316] shadow-[var(--card-shadow)] transition-all duration-300 sm:hover:-translate-y-1 flex flex-col justify-between ${
-                      canOrder ? 'cursor-pointer' : ''
-                    }`}
+                    className={`group relative h-full min-h-[310px] sm:min-h-[480px] w-full min-w-0 rounded-3xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] bg-[#121316] shadow-[var(--card-shadow)] transition-all duration-300 sm:hover:-translate-y-1 flex flex-col justify-between ${canOrder ? 'cursor-pointer' : ''
+                      }`}
                   >
                     <img
-                      src={product.imageUrl || fallbackImage}
+                      src={resolveSafeImageUrl(product.imageUrl, fallbackImage)}
                       alt={photoMeta.alt}
                       referrerPolicy="no-referrer"
                       loading="lazy"
@@ -379,13 +377,11 @@ export function ProductsPage({
                                   key={cut}
                                   type="button"
                                   onClick={() => onOpenOrderPanel(product, cut)}
-                                  className={`${
-                                    hideOnCollapsedMobile ? 'hidden sm:inline-flex' : 'inline-flex'
-                                  } items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-full text-sm sm:text-xs font-medium transition-all duration-150 cursor-pointer border ${
-                                    isSearchMatch
+                                  className={`${hideOnCollapsedMobile ? 'hidden sm:inline-flex' : 'inline-flex'
+                                    } items-center gap-1 min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-full text-sm sm:text-xs font-medium transition-all duration-150 cursor-pointer border ${isSearchMatch
                                       ? 'bg-[#C8102E] text-white border-white ring-1 ring-white'
                                       : 'bg-white/[0.14] hover:bg-[#C8102E] text-white border-white/25 hover:border-[#C8102E]'
-                                  }`}
+                                    }`}
                                 >
                                   <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-[#FF8597] shrink-0" aria-hidden="true" />
                                   <span>{cut}</span>
@@ -407,9 +403,8 @@ export function ProductsPage({
                                   : `Show all ${product.cuts.length} cuts`}
                               </span>
                               <ChevronDown
-                                className={`w-4 h-4 transition-transform duration-200 ${
-                                  isExpanded ? 'rotate-180' : ''
-                                }`}
+                                className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''
+                                  }`}
                                 aria-hidden="true"
                               />
                             </button>

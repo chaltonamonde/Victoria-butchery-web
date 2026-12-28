@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getNextTabIndex, resolveHorizontalSwipe } from '../lib/butcheryLogic';
-import type { AboutGalleryPhoto } from '../data/aboutContent';
+import type { GalleryPhotoItem } from '../data/galleryMedia';
 
 interface AboutLightboxModalProps {
-  photos: AboutGalleryPhoto[];
+  photos: GalleryPhotoItem[];
   activeIndex: number | null;
   onChangeIndex: (nextIndex: number) => void;
   onClose: () => void;
@@ -64,6 +64,7 @@ export function AboutLightboxModal({
 
   const photo = photos[activeIndex];
   const hasMultiple = photos.length > 1;
+  const categoryLabel = photo.category === 'products' ? 'Products' : 'Our Shop';
 
   const goPrev = () => {
     onChangeIndex(getNextTabIndex(activeIndex, photos.length, 'prev'));
@@ -95,19 +96,24 @@ export function AboutLightboxModal({
       aria-modal="true"
       aria-label={`Gallery photo ${activeIndex + 1} of ${photos.length}: ${photo.caption}`}
       data-testid="about-lightbox"
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-[var(--chrome-dark)]/96 backdrop-blur-md text-white p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-black/95 backdrop-blur-md text-white p-3 sm:p-6"
       onClick={onClose}
     >
-      {/* Top Bar: Counter + Caption + Close */}
+      {/* Top Bar: Category Pill + Counter + Caption + Close */}
       <div
-        className="flex items-center justify-between gap-4 max-w-6xl w-full mx-auto z-10"
+        className="flex items-center justify-between gap-3 max-w-6xl w-full mx-auto z-10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="min-w-0">
-          <p className="font-mono tabular-nums text-xs font-semibold text-[var(--brand-gold-light)]">
-            {String(activeIndex + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}
-          </p>
-          <p className="text-sm sm:text-base font-semibold text-white truncate">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-full bg-[var(--brand-primary)] text-white text-[10px] font-bold uppercase tracking-wider">
+              {categoryLabel}
+            </span>
+            <p className="font-mono tabular-nums text-xs font-semibold text-[var(--brand-gold-light)]">
+              {String(activeIndex + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}
+            </p>
+          </div>
+          <p className="mt-0.5 text-sm sm:text-base font-semibold text-white truncate">
             {photo.caption}
           </p>
         </div>
@@ -124,9 +130,9 @@ export function AboutLightboxModal({
         </button>
       </div>
 
-      {/* Main Image Stage */}
+      {/* Main Uncropped Photo Stage (Shrink-Wrapped — Zero Excess Letterbox Frame) */}
       <div
-        className="relative flex-1 flex items-center justify-center min-h-0 my-3 sm:my-5 max-w-6xl w-full mx-auto touch-pan-y"
+        className="relative flex-1 flex items-center justify-center min-h-0 my-3 max-w-6xl w-full mx-auto touch-pan-y"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -143,17 +149,15 @@ export function AboutLightboxModal({
           </button>
         )}
 
-        <div className="relative w-full h-full max-h-[75vh] flex items-center justify-center overflow-hidden rounded-2xl bg-[var(--chrome-dark-elevated)]/80 border border-[var(--brand-gold)]/25">
-          <img
-            src={photo.src}
-            alt={photo.alt}
-            width={photo.width}
-            height={photo.height}
-            referrerPolicy="no-referrer"
-            decoding="async"
-            className="max-w-full max-h-[73vh] w-auto h-auto object-contain select-none"
-          />
-        </div>
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          width={photo.width}
+          height={photo.height}
+          referrerPolicy="no-referrer"
+          decoding="async"
+          className="max-w-full max-h-[75dvh] w-auto h-auto object-contain rounded-2xl border border-white/15 shadow-2xl select-none"
+        />
 
         {hasMultiple && (
           <button
@@ -173,7 +177,7 @@ export function AboutLightboxModal({
         className="max-w-3xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 z-10"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-xs sm:text-sm text-[var(--brand-cream)]/85 text-center sm:text-left">
+        <p className="text-xs sm:text-sm text-white/85 text-center sm:text-left">
           {photo.alt}
         </p>
 
@@ -183,7 +187,7 @@ export function AboutLightboxModal({
               type="button"
               onClick={goPrev}
               aria-label="Previous photo"
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-white/10 hover:bg-[var(--brand-primary)] text-white text-xs font-semibold border border-[var(--brand-gold)]/45 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)]"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-full bg-white/10 hover:bg-[var(--brand-primary)] text-white text-sm font-semibold border border-[var(--brand-gold)]/45 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               <span>Prev</span>
@@ -192,7 +196,7 @@ export function AboutLightboxModal({
               type="button"
               onClick={goNext}
               aria-label="Next photo"
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-white/10 hover:bg-[var(--brand-primary)] text-white text-xs font-semibold border border-[var(--brand-gold)]/45 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-gold-light)]"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-full bg-white/10 hover:bg-[var(--brand-primary)] text-white text-sm font-semibold border border-[var(--brand-gold)]/45 cursor-pointer"
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4" aria-hidden="true" />

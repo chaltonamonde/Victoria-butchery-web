@@ -19,7 +19,7 @@ import {
   PRESET_WEIGHTS_KG,
   roundWeightKg,
 } from '../lib/butcheryLogic';
-import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
+import { CATEGORY_PHOTO_META, resolveSafeImageUrl, SITE_IMAGES, type ImageKey } from '../lib/images';
 import type { CartItem, Product } from '../types';
 
 interface OrderCategoryPanelProps {
@@ -110,7 +110,7 @@ export function OrderCategoryPanel({
 
   const fallbackImage =
     SITE_IMAGES.categories[
-      activeProduct.category.toLowerCase() as keyof typeof SITE_IMAGES.categories
+    activeProduct.category.toLowerCase() as keyof typeof SITE_IMAGES.categories
     ];
 
   const getDraft = (prodId: string, cut: string): CutDraftConfig => {
@@ -284,13 +284,12 @@ export function OrderCategoryPanel({
           <div className="px-4 sm:px-6 pt-3.5 sm:pt-4 pb-2.5 sm:pb-3 flex items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
               <img
-                src={activeProduct.imageUrl || fallbackImage}
+                src={resolveSafeImageUrl(activeProduct.imageUrl, fallbackImage)}
                 alt={CATEGORY_PHOTO_META[activeProduct.category.toLowerCase() as ImageKey].alt}
                 referrerPolicy="no-referrer"
-                className={`w-11 h-11 rounded-xl object-cover ${
-                  CATEGORY_PHOTO_META[activeProduct.category.toLowerCase() as ImageKey]
-                    .objectPositionClass
-                } border border-[var(--brand-gold)]/45 shrink-0`}
+                className={`w-11 h-11 rounded-xl object-cover ${CATEGORY_PHOTO_META[activeProduct.category.toLowerCase() as ImageKey]
+                  .objectPositionClass
+                  } border border-[var(--brand-gold)]/45 shrink-0`}
               />
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
@@ -342,20 +341,18 @@ export function OrderCategoryPanel({
                       setActiveProductId(catProd.id);
                       setCustomError(null);
                     }}
-                    className={`min-h-[44px] sm:min-h-[34px] px-4 sm:px-3.5 py-2 sm:py-1.5 rounded-full text-sm sm:text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
-                      isActive
-                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)] shadow-xs'
-                        : 'bg-white/[0.06] text-[var(--brand-cream)]/80 border-white/12 hover:bg-white/10 hover:text-white'
-                    }`}
+                    className={`min-h-[44px] sm:min-h-[34px] px-4 sm:px-3.5 py-2 sm:py-1.5 rounded-full text-sm sm:text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer border ${isActive
+                      ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)] shadow-xs'
+                      : 'bg-white/[0.06] text-[var(--brand-cream)]/80 border-white/12 hover:bg-white/10 hover:text-white'
+                      }`}
                   >
                     <span>{catProd.category}</span>
                     {totalBadge > 0 && (
                       <span
-                        className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold inline-flex items-center justify-center ${
-                          isActive
-                            ? 'bg-black/35 text-[var(--brand-gold-light)]'
-                            : 'bg-[var(--brand-gold)]/25 text-[var(--brand-gold-light)]'
-                        }`}
+                        className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold inline-flex items-center justify-center ${isActive
+                          ? 'bg-black/35 text-[var(--brand-gold-light)]'
+                          : 'bg-[var(--brand-gold)]/25 text-[var(--brand-gold-light)]'
+                          }`}
                       >
                         {totalBadge}
                       </span>
@@ -399,13 +396,12 @@ export function OrderCategoryPanel({
             return (
               <div
                 key={cut}
-                className={`rounded-2xl border transition-all duration-150 ${
-                  isSelected
-                    ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] ring-1 ring-[var(--brand-gold)]/65 shadow-xs'
-                    : inCartKg > 0
+                className={`rounded-2xl border transition-all duration-150 ${isSelected
+                  ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] ring-1 ring-[var(--brand-gold)]/65 shadow-xs'
+                  : inCartKg > 0
                     ? 'bg-[var(--bg-surface)] border-emerald-600/45 dark:border-emerald-400/40'
                     : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-                }`}
+                  }`}
               >
                 {/* Top Cut Toggle Row */}
                 <div
@@ -423,11 +419,10 @@ export function OrderCategoryPanel({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`w-6 h-6 sm:w-5 sm:h-5 rounded-md border inline-flex items-center justify-center shrink-0 transition-colors ${
-                        isSelected
-                          ? 'bg-[var(--brand-primary)] border-[var(--brand-gold)] text-white'
-                          : 'bg-[var(--bg-input)] border-[var(--border-strong)]'
-                      }`}
+                      className={`w-6 h-6 sm:w-5 sm:h-5 rounded-md border inline-flex items-center justify-center shrink-0 transition-colors ${isSelected
+                        ? 'bg-[var(--brand-primary)] border-[var(--brand-gold)] text-white'
+                        : 'bg-[var(--bg-input)] border-[var(--border-strong)]'
+                        }`}
                     >
                       {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />}
                     </span>
@@ -476,11 +471,10 @@ export function OrderCategoryPanel({
                               key={kg}
                               type="button"
                               onClick={() => updateCutWeight(activeProduct.id, cut, String(kg))}
-                              className={`min-h-[44px] sm:min-h-[32px] px-2 sm:px-2.5 py-1 rounded-xl sm:rounded-full text-sm sm:text-xs font-mono tabular-nums font-semibold border transition-colors cursor-pointer ${
-                                activePreset
-                                  ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
-                                  : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
-                              }`}
+                              className={`min-h-[44px] sm:min-h-[32px] px-2 sm:px-2.5 py-1 rounded-xl sm:rounded-full text-sm sm:text-xs font-mono tabular-nums font-semibold border transition-colors cursor-pointer ${activePreset
+                                ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                                : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
+                                }`}
                             >
                               {kg} kg
                             </button>
@@ -616,13 +610,12 @@ export function OrderCategoryPanel({
                       required
                       value={customCutName}
                       onChange={(e) => setCustomCutName(e.target.value)}
-                      placeholder={`e.g. ${
-                        activeProduct.category === 'Beef'
-                          ? 'Ox Tail, Beef Liver, Matumbo'
-                          : activeProduct.category === 'Goat'
+                      placeholder={`e.g. ${activeProduct.category === 'Beef'
+                        ? 'Ox Tail, Beef Liver, Matumbo'
+                        : activeProduct.category === 'Goat'
                           ? 'Goat Ribs Rack, Goat Liver'
                           : 'Chicken Gizzards, Boneless Thighs'
-                      }`}
+                        }`}
                       className="vb-input w-full h-11 sm:h-10 px-3 text-sm sm:text-xs rounded-xl"
                     />
                   </div>

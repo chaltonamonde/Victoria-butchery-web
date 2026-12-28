@@ -5,7 +5,7 @@ import {
   BUSINESS_INFO,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
-import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
+import { CATEGORY_PHOTO_META, resolveSafeImageUrl, SITE_IMAGES, type ImageKey } from '../lib/images';
 import { BrandSwoosh } from './BrandSwoosh';
 import { ScrollReveal } from './ScrollReveal';
 import type { MeatCategory, Product } from '../types';
@@ -164,7 +164,7 @@ export function ProductsSection({
                 >
                   {/* Full-Bleed Tall Background Image */}
                   <img
-                    src={product.imageUrl || fallbackImage}
+                    src={resolveSafeImageUrl(product.imageUrl, fallbackImage)}
                     alt={photoMeta.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"

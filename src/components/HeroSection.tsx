@@ -39,7 +39,7 @@ const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: 'chilled-counters',
-    src: '/assets/aistudio/WhatsApp_Image_2026-12-14_at_12.24.51_PM_25bad9c8.jpeg',
+    src: SITE_IMAGES.countersWide,
     alt: 'Victoria Butcheries Limited chilled glass display counters and weighing station',
     eyebrow: 'Inside Our Butchery',
     title: 'Temperature-Controlled Counters',
@@ -57,7 +57,7 @@ const HERO_SLIDES: HeroSlide[] = [
   },
   {
     id: 'dispatch-fleet',
-    src: '/assets/aistudio/WhatsApp_Image_2026-12-14_at_12.24.52_PM__2__dbcc45eb.jpeg',
+    src: SITE_IMAGES.fleetTruck,
     alt: 'Victoria Butcheries Limited dedicated meat distribution fleet ready for dispatch',
     eyebrow: 'Nationwide Logistics',
     title: 'Direct Kenya-Wide Dispatch',

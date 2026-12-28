@@ -1,6 +1,6 @@
 import { ArrowRight, Plus, Sparkles } from 'lucide-react';
 import { CATEGORY_EDITORIAL_META } from '../data/fallbackCatalog';
-import { CATEGORY_PHOTO_META, SITE_IMAGES, type ImageKey } from '../lib/images';
+import { CATEGORY_PHOTO_META, resolveSafeImageUrl, SITE_IMAGES, type ImageKey } from '../lib/images';
 import { BrandSwoosh } from './BrandSwoosh';
 import { ScrollReveal } from './ScrollReveal';
 import type { Product } from '../types';
@@ -90,7 +90,7 @@ export function ProductsTeaser({
               const imageKey = product.category.toLowerCase() as ImageKey;
               const fallbackImage = SITE_IMAGES.categories[imageKey];
               const photoMeta = CATEGORY_PHOTO_META[imageKey];
-              const cardImage = product.imageUrl || fallbackImage;
+              const cardImage = resolveSafeImageUrl(product.imageUrl, fallbackImage);
               const previewCuts = product.cuts.slice(0, 4);
 
               return (
@@ -154,9 +154,8 @@ export function ProductsTeaser({
                             type="button"
                             onClick={() => onOpenOrderPanel(product, cut)}
                             title={`Order ${cut}`}
-                            className={`${
-                              cutIdx >= 2 ? 'hidden md:inline-flex' : 'inline-flex'
-                            } items-center gap-1 min-h-[44px] md:min-h-0 px-3 md:px-2.5 py-2 md:py-1 rounded-full bg-white/[0.14] hover:bg-[#C8102E] backdrop-blur-xs border border-white/25 hover:border-[#C8102E] text-sm md:text-[11px] font-medium text-white transition-all duration-150 cursor-pointer`}
+                            className={`${cutIdx >= 2 ? 'hidden md:inline-flex' : 'inline-flex'
+                              } items-center gap-1 min-h-[44px] md:min-h-0 px-3 md:px-2.5 py-2 md:py-1 rounded-full bg-white/[0.14] hover:bg-[#C8102E] backdrop-blur-xs border border-white/25 hover:border-[#C8102E] text-sm md:text-[11px] font-medium text-white transition-all duration-150 cursor-pointer`}
                           >
                             <Plus className="w-3.5 h-3.5 md:w-3 md:h-3 text-[#FF8597] group-hover:text-white shrink-0" aria-hidden="true" />
                             <span>{cut}</span>
