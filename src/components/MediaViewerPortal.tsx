@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Volume2, VolumeX, X } from 'lucide-react';
 import { getNextTabIndex, resolveHorizontalSwipe } from '../lib/butcheryLogic';
 import type { GalleryPhotoItem, GalleryVideoItem, VideoOrientation } from '../data/galleryMedia';
 
@@ -22,7 +22,10 @@ export type MediaViewerItem =
       title: string;
       subtitle: string;
       badge: string;
+      category?: string;
       orientation: VideoOrientation;
+      width?: number;
+      height?: number;
     };
 
 export function mapPhotosToViewerItems(photos: GalleryPhotoItem[]): MediaViewerItem[] {
@@ -45,8 +48,11 @@ export function mapVideosToViewerItems(videos: GalleryVideoItem[]): MediaViewerI
     posterSrc: video.posterSrc,
     title: video.title,
     subtitle: video.caption,
-    badge: `Video · ${video.durationLabel}`,
+    badge: `${video.category} · ${video.durationLabel}`,
+    category: video.category,
     orientation: video.orientation,
+    width: video.width,
+    height: video.height,
   }));
 }
 
@@ -70,11 +76,55 @@ export function MediaViewerPortal({
   const pushedHistoryRef = useRef(false);
   const onCloseRef = useRef(onClose);
 
+  const [isMuted, setIsMuted] = useState(false);
+  const [autoplayMutedFallback, setAutoplayMutedFallback] = useState(false);
+
   onCloseRef.current = onClose;
 
   const currentItem =
     activeIndex !== null ? items[activeIndex] ?? null : null;
   const isOpen = currentItem !== null;
+
+  // Attempt immediate unmuted playback whenever a video opens or switches;
+  // gracefully fall back to muted autoplay + clear unmute prompt if blocked by browser policy.
+  useEffect(() => {
+    if (!isOpen || !currentItem || currentItem.kind !== 'video') {
+      setAutoplayMutedFallback(false);
+      return;
+    }
+
+    const video = videoElRef.current;
+    if (!video) return;
+
+    let cancelled = false;
+    setAutoplayMutedFallback(false);
+    video.muted = isMuted;
+
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (cancelled || !videoElRef.current) return;
+        if (!videoElRef.current.muted) {
+          videoElRef.current.muted = true;
+          setIsMuted(true);
+          setAutoplayMutedFallback(true);
+          void videoElRef.current.play().catch(() => {});
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, currentItem?.id, currentItem?.kind]);
+
+  // Reset mute state back to sound ON when the viewer closes
+  useEffect(() => {
+    if (!isOpen) {
+      setIsMuted(false);
+      setAutoplayMutedFallback(false);
+    }
+  }, [isOpen]);
 
   // Scroll lock + exact scroll position restore + hardware back button integration
   useEffect(() => {
@@ -187,6 +237,18 @@ export function MediaViewerPortal({
     else if (dir === 'prev') goPrev();
   };
 
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    setAutoplayMutedFallback(false);
+    if (videoElRef.current) {
+      videoElRef.current.muted = nextMuted;
+      if (!nextMuted && videoElRef.current.paused) {
+        void videoElRef.current.play().catch(() => {});
+      }
+    }
+  };
+
   return createPortal(
     <div
       role="dialog"
@@ -194,7 +256,7 @@ export function MediaViewerPortal({
       aria-label={`${currentItem.badge} ${activeIndex + 1} of ${items.length}: ${currentItem.title}`}
       data-testid="fullscreen-media-viewer"
       onClick={() => onClose()}
-      className="fixed inset-0 z-[9999] h-[100dvh] w-full overflow-hidden bg-black/96 backdrop-blur-md text-white flex flex-col justify-between p-3 sm:p-6 select-none"
+      className="fixed inset-0 z-[9999] h-[100dvh] w-full overflow-hidden bg-black/96 backdrop-blur-md text-white flex flex-col justify-between p-3 sm:p-6 select-none animate-route-enter"
     >
       {/* Top Bar */}
       <div
@@ -215,19 +277,47 @@ export function MediaViewerPortal({
           </p>
         </div>
 
-        <button
-          ref={closeButtonRef}
-          type="button"
-          onClick={onClose}
-          data-testid="media-viewer-close"
-          aria-label="Close fullscreen viewer"
-          className="w-11 h-11 rounded-full bg-white/12 hover:bg-[var(--brand-primary)] border border-white/25 text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-        >
-          <X className="w-5 h-5" aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {currentItem.kind === 'video' && (
+            <button
+              type="button"
+              onClick={toggleMute}
+              data-testid="media-viewer-mute-toggle"
+              aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+              className={`h-11 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                autoplayMutedFallback
+                  ? 'bg-[var(--brand-primary)] border-white/40 text-white'
+                  : 'bg-white/12 hover:bg-[var(--brand-primary)] border-white/25 text-white'
+              }`}
+            >
+              {isMuted ? (
+                <>
+                  <VolumeX className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{autoplayMutedFallback ? 'Tap for sound' : 'Muted'}</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Sound on</span>
+                </>
+              )}
+            </button>
+          )}
+
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            data-testid="media-viewer-close"
+            aria-label="Close fullscreen viewer"
+            className="w-11 h-11 rounded-full bg-white/12 hover:bg-[var(--brand-primary)] border border-white/25 text-white inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {/* Centered Viewport-Fit Media Stage (Zero Scroll, Uncropped object-contain) */}
+      {/* Centered Viewport-Fit Media Stage (Zero Scroll, Uncropped Natural Aspect Ratio) */}
       <div
         className="relative flex-1 min-h-0 w-full max-w-6xl mx-auto my-2 sm:my-4 flex items-center justify-center overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -263,15 +353,25 @@ export function MediaViewerPortal({
               poster={currentItem.posterSrc}
               controls
               autoPlay
+              loop
               playsInline
-              muted={false}
+              muted={isMuted}
               preload="auto"
+              onVolumeChange={(e) => {
+                const el = e.currentTarget;
+                setIsMuted(el.muted || el.volume === 0);
+                if (!el.muted && el.volume > 0) setAutoplayMutedFallback(false);
+              }}
               aria-label={currentItem.title}
-              className={`max-w-full max-h-full w-auto h-auto object-contain rounded-xl bg-black shadow-2xl ${
-                currentItem.orientation === 'vertical'
-                  ? 'aspect-[9/16]'
-                  : 'aspect-video'
-              }`}
+              style={{
+                aspectRatio:
+                  currentItem.width && currentItem.height
+                    ? `${currentItem.width} / ${currentItem.height}`
+                    : currentItem.orientation === 'vertical'
+                      ? '9 / 16'
+                      : '16 / 9',
+              }}
+              className="max-w-full max-h-full w-auto h-auto object-contain rounded-2xl bg-black shadow-[0_24px_70px_-16px_rgba(0,0,0,0.95)]"
             />
           )}
         </div>

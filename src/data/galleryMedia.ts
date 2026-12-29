@@ -2,6 +2,15 @@ export type GalleryPhotoCategory = 'products' | 'shop';
 export type CatalogueFilterTab = 'all' | 'products' | 'shop';
 export type AboutSectionTab = 'photos' | 'videos';
 export type VideoOrientation = 'vertical' | 'landscape';
+export type GalleryVideoCategory = 'Counters' | 'Fresh Cuts' | 'Prep & Hygiene';
+
+export const GALLERY_VIDEO_CATEGORIES: readonly GalleryVideoCategory[] = [
+  'Counters',
+  'Fresh Cuts',
+  'Prep & Hygiene',
+];
+
+export const WALKTHROUGH_SHELF_LIMIT = 4;
 
 export interface GalleryPhotoItem {
   id: string;
@@ -24,9 +33,12 @@ export interface GalleryVideoItem {
   title: string;
   caption: string;
   durationLabel: string;
+  category: GalleryVideoCategory;
   orientation: VideoOrientation;
   width: number;
   height: number;
+  /** Pin this walkthrough first on the homepage shelf with a subtle Featured tag */
+  featured?: boolean;
 }
 
 /**
@@ -189,6 +201,13 @@ export function getFeaturedHighlights(limit = 5): GalleryPhotoItem[] {
   return [...flagged, ...rest].slice(0, limit);
 }
 
+/**
+ * HOW TO ADD NEW WALKTHROUGH VIDEOS LATER:
+ * 1. Drop your compressed MP4 into `public/new-media/videos/` and matching JPG poster into `public/new-media/posters/`.
+ * 2. Append one object to `GALLERY_VIDEOS` below with `category`, `orientation`, and optional `featured: true`.
+ *    - Up to 4 videos appear on the homepage Reels Shelf; extra videos automatically flow into the full-screen
+ *      swipe viewer ("Watch all") and unlock compact category filter pills once there are 5+ videos.
+ */
 export const GALLERY_VIDEOS: GalleryVideoItem[] = [
   {
     id: 'display-counter-showcase',
@@ -197,9 +216,11 @@ export const GALLERY_VIDEOS: GalleryVideoItem[] = [
     title: 'Inside Our Chilled Display Counter',
     caption: 'Walkthrough of freshly prepared mince, whole dressed chicken, liver, and prime beef trays.',
     durationLabel: '0:21',
+    category: 'Counters',
     orientation: 'vertical',
     width: 478,
     height: 850,
+    featured: true,
   },
   {
     id: 'fresh-steaks-ribs-tray',
@@ -208,6 +229,7 @@ export const GALLERY_VIDEOS: GalleryVideoItem[] = [
     title: 'T-Bone Steaks & Bone-In Cuts',
     caption: 'Close-up inspection of freshly trimmed beef steaks and bone-in cuts ready for custom orders.',
     durationLabel: '0:12',
+    category: 'Fresh Cuts',
     orientation: 'vertical',
     width: 478,
     height: 850,
@@ -219,6 +241,7 @@ export const GALLERY_VIDEOS: GalleryVideoItem[] = [
     title: 'Prep Room & Cold Storage Handling',
     caption: 'Our uniformed team packaging and storing fresh orders in the white-tiled cold storage room.',
     durationLabel: '0:19',
+    category: 'Prep & Hygiene',
     orientation: 'vertical',
     width: 478,
     height: 850,
@@ -230,8 +253,32 @@ export const GALLERY_VIDEOS: GalleryVideoItem[] = [
     title: 'Cutting Room & Weighing Desk Tour',
     caption: 'Step inside our enclosed cutting station, hanging rail, and stainless steel prep tables.',
     durationLabel: '0:25',
+    category: 'Prep & Hygiene',
     orientation: 'vertical',
     width: 478,
     height: 850,
   },
 ];
+
+/** Orders walkthrough videos with featured clip(s) pinned first, preserving relative order. */
+export function getOrderedGalleryVideos(
+  videos: readonly GalleryVideoItem[] = GALLERY_VIDEOS
+): GalleryVideoItem[] {
+  const featured = videos.filter((video) => video.featured);
+  const rest = videos.filter((video) => !video.featured);
+  return [...featured, ...rest];
+}
+
+/** Returns up to `limit` walkthrough videos for the homepage shelf (optionally filtered by category). */
+export function getShelfWalkthroughVideos(
+  videos: readonly GalleryVideoItem[] = GALLERY_VIDEOS,
+  limit = WALKTHROUGH_SHELF_LIMIT,
+  category: 'All' | GalleryVideoCategory = 'All'
+): GalleryVideoItem[] {
+  const ordered = getOrderedGalleryVideos(videos);
+  const filtered =
+    category === 'All'
+      ? ordered
+      : ordered.filter((video) => video.category === category);
+  return filtered.slice(0, limit);
+}

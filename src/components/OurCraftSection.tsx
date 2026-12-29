@@ -1,10 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Expand,
-  Film,
   Images,
   Phone,
   Play,
@@ -12,10 +9,14 @@ import {
 } from 'lucide-react';
 import {
   GALLERY_PHOTOS,
+  GALLERY_VIDEO_CATEGORIES,
   GALLERY_VIDEOS,
+  WALKTHROUGH_SHELF_LIMIT,
   getFeaturedHighlights,
+  getOrderedGalleryVideos,
+  type GalleryVideoCategory,
 } from '../data/galleryMedia';
-import { BUSINESS_INFO, getNextTabIndex } from '../lib/butcheryLogic';
+import { BUSINESS_INFO } from '../lib/butcheryLogic';
 import { SITE_IMAGES } from '../lib/images';
 import { BrandEmblem } from './BrandEmblem';
 import {
@@ -35,21 +36,34 @@ export function OurCraftSection({
 }: OurCraftSectionProps) {
   const [viewerMode, setViewerMode] = useState<'photos' | 'videos' | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const [featuredVideoIndex, setFeaturedVideoIndex] = useState(0);
+  const [activeVideoCategory, setActiveVideoCategory] = useState<'All' | GalleryVideoCategory>('All');
 
   const highlightPhotos = useMemo(() => getFeaturedHighlights(5), []);
   const leadPhoto = highlightPhotos[0];
   const secondaryPhotos = highlightPhotos.slice(1, 5);
 
-  const featuredVideo = GALLERY_VIDEOS[featuredVideoIndex] ?? GALLERY_VIDEOS[0];
+  const orderedVideos = useMemo(() => getOrderedGalleryVideos(GALLERY_VIDEOS), []);
+  const showVideoCategoryFilters = orderedVideos.length > WALKTHROUGH_SHELF_LIMIT;
+
+  const filteredVideos = useMemo(() => {
+    if (!showVideoCategoryFilters || activeVideoCategory === 'All') {
+      return orderedVideos;
+    }
+    return orderedVideos.filter((video) => video.category === activeVideoCategory);
+  }, [orderedVideos, showVideoCategoryFilters, activeVideoCategory]);
+
+  const shelfVideos = useMemo(
+    () => filteredVideos.slice(0, WALKTHROUGH_SHELF_LIMIT),
+    [filteredVideos]
+  );
 
   const photoViewerItems = useMemo(
     () => mapPhotosToViewerItems(highlightPhotos),
     [highlightPhotos]
   );
   const videoViewerItems = useMemo(
-    () => mapVideosToViewerItems(GALLERY_VIDEOS),
-    []
+    () => mapVideosToViewerItems(filteredVideos),
+    [filteredVideos]
   );
 
   const openPhotoViewer = (idx: number) => {
@@ -58,7 +72,6 @@ export function OurCraftSection({
   };
 
   const openVideoViewer = (idx: number) => {
-    setFeaturedVideoIndex(idx);
     setViewerMode('videos');
     setViewerIndex(idx);
   };
@@ -250,203 +263,138 @@ export function OurCraftSection({
           </div>
         </div>
 
-        {/* 3. Shop Walkthroughs — Symmetrical Ambient Stage + Full-Width Desktop / Swipeable Mobile Row */}
-        {featuredVideo && (
-          <div className="space-y-5 sm:space-y-6 pt-6 border-t border-white/10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-              <div>
+        {/* 3. Shop Walkthroughs — Single-Row Reels Shelf (Compact, Native 9:16, Zero Blurred Sidebars) */}
+        {orderedVideos.length > 0 && (
+          <div
+            data-testid="shop-walkthroughs-section"
+            className="space-y-4 sm:space-y-5 pt-6 border-t border-white/10"
+          >
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#FF8597]">
                   Shop Walkthroughs
                 </p>
-                <h3 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                <h3 className="mt-1 font-display text-xl sm:text-2xl lg:text-[1.75rem] font-bold text-white tracking-tight leading-tight">
                   Inside Our Chilled Counters &amp; Prep
                 </h3>
               </div>
-              <p className="text-sm text-white/70 inline-flex items-center gap-1.5">
-                <Film className="w-4 h-4 text-[#FF8597]" aria-hidden="true" />
-                <span>Tap any clip to play full screen with sound</span>
-              </p>
+
+              <button
+                type="button"
+                onClick={() => openVideoViewer(0)}
+                data-testid="craft-watch-all-videos"
+                className="shrink-0 min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-[#C8102E] border border-white/15 hover:border-[#C8102E] text-xs sm:text-[13px] font-semibold text-white/90 hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <span>
+                  Watch all{' '}
+                  <span className="font-mono tabular-nums text-white/75">
+                    ({filteredVideos.length})
+                  </span>
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
             </div>
 
-            {/* Balanced Architectural Featured Video Card */}
-            <div className="rounded-3xl bg-[#181A20] border border-white/15 overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]">
-              <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
-                {/* Ambient Cinema Poster Frame (Fills Column Smoothly With No Awkward Dead Space) */}
-                <div className="md:col-span-5 relative bg-[#0D0B0C] p-5 sm:p-6 flex items-center justify-center overflow-hidden border-b md:border-b-0 md:border-r border-white/10">
-                  <img
-                    src={featuredVideo.posterSrc}
-                    alt=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-28 blur-2xl scale-110"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/65"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => openVideoViewer(featuredVideoIndex)}
-                    data-testid="craft-featured-video-play"
-                    aria-label={`Play walkthrough video: ${featuredVideo.title}`}
-                    className={`group relative z-10 overflow-hidden rounded-2xl border border-white/25 hover:border-[#C8102E] bg-black shadow-2xl cursor-pointer transition-all duration-300 hover:shadow-[0_18px_40px_-14px_rgba(200,16,46,0.65)] ${
-                      featuredVideo.orientation === 'vertical'
-                        ? 'aspect-[9/16] h-[300px] sm:h-[360px] w-auto max-w-full'
-                        : 'aspect-video w-full max-w-md'
-                    }`}
-                  >
-                    <img
-                      src={featuredVideo.posterSrc}
-                      alt={featuredVideo.title}
-                      width={featuredVideo.width}
-                      height={featuredVideo.height}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/30"
-                    />
-                    <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-black/70 border border-white/20 text-[10px] font-bold uppercase tracking-wider text-[#FF8597]">
-                      Featured
-                    </span>
-                    <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-black/70 font-mono text-[11px] font-semibold text-white">
-                      {featuredVideo.durationLabel}
-                    </span>
-                    <span className="absolute inset-0 flex items-center justify-center">
-                      <span className="w-16 h-16 rounded-full bg-[#C8102E] group-hover:bg-[#9E0B22] text-white border border-white/65 shadow-2xl inline-flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                        <Play className="w-7 h-7 fill-white translate-x-0.5" aria-hidden="true" />
-                      </span>
-                    </span>
-                  </button>
-                </div>
-
-                {/* Editorial Details + Clean Clip Switcher */}
-                <div className="md:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
-                  <div className="space-y-3 text-center md:text-left">
-                    <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                      <span className="px-3 py-1 rounded-full bg-[#C8102E]/18 border border-[#C8102E]/45 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FF8597]">
-                        {featuredVideo.orientation === 'vertical' ? 'Shop Reel' : 'Widescreen Tour'} · {featuredVideo.durationLabel}
-                      </span>
-                      <span className="font-mono tabular-nums text-xs font-semibold text-white/60">
-                        Clip {String(featuredVideoIndex + 1).padStart(2, '0')} / {String(GALLERY_VIDEOS.length).padStart(2, '0')}
-                      </span>
-                    </div>
-
-                    <h4 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
-                      {featuredVideo.title}
-                    </h4>
-
-                    <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-xl mx-auto md:mx-0">
-                      {featuredVideo.caption}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-white/10">
+            {/* Compact category pills auto-activate once library grows beyond 4 videos */}
+            {showVideoCategoryFilters && (
+              <div
+                role="tablist"
+                aria-label="Filter shop walkthrough videos by category"
+                className="flex overflow-x-auto gap-2 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {(['All', ...GALLERY_VIDEO_CATEGORIES] as const).map((cat) => {
+                  const isActive = activeVideoCategory === cat;
+                  const count =
+                    cat === 'All'
+                      ? orderedVideos.length
+                      : orderedVideos.filter((v) => v.category === cat).length;
+                  if (cat !== 'All' && count === 0) return null;
+                  return (
                     <button
+                      key={cat}
                       type="button"
-                      onClick={() => openVideoViewer(featuredVideoIndex)}
-                      className="vb-btn-primary w-full sm:w-auto min-h-[46px] px-6 py-2.5 text-sm cursor-pointer shadow-lg"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveVideoCategory(cat)}
+                      className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#C8102E] text-white border-[#C8102E]'
+                          : 'bg-white/[0.05] text-white/75 border-white/12 hover:text-white hover:border-white/30'
+                      }`}
                     >
-                      <Play className="w-4 h-4 fill-white" aria-hidden="true" />
-                      <span>Watch Video Full Screen</span>
+                      {cat} ({count})
                     </button>
-
-                    {GALLERY_VIDEOS.length > 1 && (
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setFeaturedVideoIndex((prev) =>
-                              getNextTabIndex(prev, GALLERY_VIDEOS.length, 'prev')
-                            )
-                          }
-                          aria-label="Select previous walkthrough video"
-                          className="w-11 h-11 rounded-full bg-white/[0.07] hover:bg-[#C8102E] border border-white/15 text-white inline-flex items-center justify-center cursor-pointer transition-colors"
-                        >
-                          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setFeaturedVideoIndex((prev) =>
-                              getNextTabIndex(prev, GALLERY_VIDEOS.length, 'next')
-                            )
-                          }
-                          aria-label="Select next walkthrough video"
-                          className="w-11 h-11 rounded-full bg-white/[0.07] hover:bg-[#C8102E] border border-white/15 text-white inline-flex items-center justify-center cursor-pointer transition-colors"
-                        >
-                          <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                  );
+                })}
               </div>
-            </div>
+            )}
 
-            {/* Video Cards: Swipeable Horizontal Row on Mobile, Balanced 4-Column Row on Laptop */}
+            {/* Single-Row Reels Shelf: Swipeable ~2.2-up on Phone, Balanced 4-Column Row on Desktop */}
             <div
               data-testid="craft-video-swipe-row"
-              className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 md:pb-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 -mx-1 px-1 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {GALLERY_VIDEOS.map((vid, idx) => {
-                const isSelected = idx === featuredVideoIndex;
-                return (
-                  <button
-                    key={vid.id}
-                    type="button"
-                    onClick={() => openVideoViewer(idx)}
-                    data-testid={`craft-video-thumb-${vid.id}`}
-                    aria-label={`Play video: ${vid.title}`}
-                    className={`group w-[142px] shrink-0 snap-start md:w-full rounded-2xl overflow-hidden bg-[#181A20] text-left cursor-pointer border transition-all duration-300 hover:-translate-y-0.5 ${
-                      isSelected
-                        ? 'border-[#C8102E] ring-1 ring-[#C8102E] shadow-[0_14px_32px_-14px_rgba(200,16,46,0.7)]'
-                        : 'border-white/15 hover:border-white/40'
-                    }`}
+              {shelfVideos.map((vid, idx) => (
+                <button
+                  key={vid.id}
+                  type="button"
+                  onClick={() => openVideoViewer(idx)}
+                  data-testid={`craft-video-thumb-${vid.id}`}
+                  aria-label={`Play walkthrough video: ${vid.title} (${vid.durationLabel})`}
+                  className="group relative w-[43vw] min-w-[152px] max-w-[180px] md:w-full md:min-w-0 md:max-w-none shrink-0 snap-start aspect-[9/16] rounded-2xl overflow-hidden bg-[#181A20] border border-white/12 hover:border-[#C8102E]/75 text-left cursor-pointer shadow-[0_14px_34px_-18px_rgba(0,0,0,0.9)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-18px_rgba(200,16,46,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transform-none"
+                >
+                  <img
+                    src={vid.posterSrc}
+                    alt={vid.title}
+                    width={vid.width}
+                    height={vid.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
+                  />
+
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/88 via-black/18 to-black/25"
+                  />
+
+                  {/* Top Meta Row: Featured Dot Tag (clip #1 only) + Quiet Duration Pill */}
+                  <div className="pointer-events-none absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
+                    {vid.featured ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-semibold tracking-wide text-white">
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full bg-[#C8102E]"
+                        />
+                        <span>Featured</span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+
+                    <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/12 font-mono tabular-nums text-[10px] font-medium text-white/95">
+                      {vid.durationLabel}
+                    </span>
+                  </div>
+
+                  {/* Minimalist Frosted Glass Play Badge (Warms to Crimson on Hover) */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
                   >
-                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#0D0B0C]">
-                      {/* Subtle ambient backdrop behind vertical or landscape poster */}
-                      <img
-                        src={vid.posterSrc}
-                        alt=""
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-35 blur-md scale-110"
-                      />
-                      <img
-                        src={vid.posterSrc}
-                        alt={vid.title}
-                        width={vid.width}
-                        height={vid.height}
-                        loading="lazy"
-                        decoding="async"
-                        className="relative z-10 w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/90 via-black/15 to-black/30"
-                      />
-                      <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-bold uppercase tracking-wider text-white/90">
-                        {vid.orientation === 'vertical' ? 'Reel' : 'Wide'}
-                      </span>
-                      <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-full bg-black/70 font-mono text-[10px] font-semibold text-white">
-                        {vid.durationLabel}
-                      </span>
-                      <span className="absolute inset-0 z-20 flex items-center justify-center">
-                        <span className="w-11 h-11 rounded-full bg-[#C8102E]/95 group-hover:bg-[#C8102E] text-white border border-white/60 inline-flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-105">
-                          <Play className="w-4 h-4 fill-white translate-x-0.5" aria-hidden="true" />
-                        </span>
-                      </span>
-                      <div className="absolute inset-x-0 bottom-0 z-20 p-3">
-                        <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-snug">
-                          {vid.title}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+                    <span className="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full bg-black/42 backdrop-blur-md border border-white/35 text-white inline-flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-300 group-hover:bg-[#C8102E] group-hover:border-[#C8102E] group-hover:scale-105 motion-reduce:transform-none">
+                      <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-white translate-x-0.5" />
+                    </span>
+                  </span>
+
+                  {/* Crisp Title Over Soft Bottom Vignette */}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-4">
+                    <p className="text-[13px] sm:text-[15px] font-semibold text-white leading-snug line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
+                      {vid.title}
+                    </p>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         )}
