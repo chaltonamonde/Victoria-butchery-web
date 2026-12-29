@@ -23,10 +23,28 @@ import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { TickerStrip } from './components/TickerStrip';
 import { Toast } from './components/Toast';
 import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
-import { resolveDisplayProducts } from './data/fallbackCatalog';
-import { calculateCartTotals, formatKg, getVisibleProducts } from './lib/butcheryLogic';
+import {
+  findWebsiteCategoryForCut,
+  getWebsiteInquiryCatalogGroups,
+} from './data/websiteCatalog';
+import {
+  calculateCartTotals,
+  formatKg,
+  generateWebsiteEnquiryReference,
+  normalizeKenyanPhone,
+  roundWeightKg,
+} from './lib/butcheryLogic';
 import { useButcheryStore } from './store/useButcheryStore';
-import type { AppRoute, CheckoutFormInput, ClientType, Order, Product } from './types';
+import type {
+  AppRoute,
+  CheckoutFormInput,
+  ClientOrderInquiryInput,
+  ClientType,
+  Order,
+  OrderItem,
+  Product,
+  WebsiteCategory,
+} from './types';
 
 function getRouteFromPath(): AppRoute {
   const path = window.location.pathname;
@@ -58,8 +76,6 @@ export function App() {
     updateCartItemWeight,
     updateCartItemPrepNotes,
     removeFromCart,
-    placeOrder,
-    submitClientInquiryOrder,
     updateOrderStatus,
     updateOrderDetails,
     loadOrderInternalNotes,
@@ -79,12 +95,20 @@ export function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const visibleProducts = useMemo(() => getVisibleProducts(products), [products]);
-  const displayProducts = useMemo(
-    () => resolveDisplayProducts(visibleProducts, products.length),
-    [visibleProducts, products.length]
+  const websiteProducts = useMemo(() => getWebsiteInquiryCatalogGroups(), []);
+  const enrichedCart = useMemo(
+    () =>
+      cart.map((item) => {
+        const matchedGroup = websiteProducts.find((g) => g.id === item.productId);
+        const resolvedCat: WebsiteCategory | undefined =
+          item.displayCategory ??
+          matchedGroup?.websiteCategory ??
+          findWebsiteCategoryForCut(item.productName);
+        return { ...item, displayCategory: resolvedCat };
+      }),
+    [cart, websiteProducts]
   );
-  const cartTotals = useMemo(() => calculateCartTotals(cart), [cart]);
+  const cartTotals = useMemo(() => calculateCartTotals(enrichedCart), [enrichedCart]);
 
   const openOrderPanel = useCallback((product: Product, initialCut?: string) => {
     setOrderPanelSelection({ product, initialCut });
@@ -92,10 +116,10 @@ export function App() {
 
   const handleAddMoreCutsFromCart = useCallback(() => {
     setCartOpen(false);
-    if (displayProducts.length > 0) {
-      setOrderPanelSelection({ product: displayProducts[0] });
+    if (websiteProducts.length > 0) {
+      setOrderPanelSelection({ product: websiteProducts[0] });
     }
-  }, [displayProducts]);
+  }, [websiteProducts]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -154,19 +178,95 @@ export function App() {
   const handleAddToCart = useCallback(
     (product: Product, cut: string, weightKg: number, prepNotes: string) => {
       addToCart(product, cut, weightKg, prepNotes);
-      showToast(`Added ${formatKg(weightKg)} of ${cut} to your cart.`);
+      showToast(`Added ${formatKg(weightKg)} of ${cut} to your enquiry basket.`);
     },
     [addToCart, showToast]
   );
 
   const handleCheckoutSubmit = useCallback(
     async (form: CheckoutFormInput) => {
-      const createdOrder = await placeOrder(form);
+      const nowIso = new Date().toISOString();
+      const enquiryRef = generateWebsiteEnquiryReference();
+      const orderItems: OrderItem[] = enrichedCart.slice(0, 25).map((item) => ({
+        productId: item.productId,
+        productName: item.productName.trim().slice(0, 100),
+        category: item.category,
+        displayCategory: item.displayCategory,
+        weightKg: roundWeightKg(item.weightKg),
+        prepNotes: item.prepNotes.trim().slice(0, 160),
+      }));
+
+      const enquiryOrder: Order = {
+        id: enquiryRef,
+        orderNumber: enquiryRef,
+        sequence: 0,
+        orderYear: new Date().getUTCFullYear(),
+        source: 'inquiry',
+        clientType: form.clientType,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        customerName: form.customerName.trim().slice(0, 100),
+        customerPhone: form.customerPhone.trim().slice(0, 24),
+        customerPhoneNormalized: normalizeKenyanPhone(form.customerPhone),
+        county: form.county.trim().slice(0, 80),
+        area: form.deliveryAddress.trim().slice(0, 200),
+        deliveryZone: form.deliveryZone.trim().slice(0, 100),
+        deliveryAddress: form.deliveryAddress.trim().slice(0, 200),
+        deliveryInstructions: form.deliveryInstructions.trim().slice(0, 240),
+        deliveryDate: form.deliveryDate.trim().slice(0, 32),
+        deliverySlot: form.deliverySlot,
+        channel: form.channel,
+        items: orderItems,
+        orderNotes: form.orderNotes.trim().slice(0, 500),
+        internalNotes: '',
+        updatedByUid: 'public',
+        updatedByName: 'Website Enquiry',
+        status: 'New',
+      };
+
+      for (const item of cart) {
+        removeFromCart(item.id);
+      }
       setCartOpen(false);
-      setActiveSlipOrder(createdOrder);
-      showToast(`Order ${createdOrder.orderNumber} logged. Your Digital Order Slip is ready.`);
+      setActiveSlipOrder(enquiryOrder);
+      showToast(`Order enquiry ${enquiryRef} ready. Send via WhatsApp or Email below.`);
     },
-    [placeOrder, showToast]
+    [cart, enrichedCart, removeFromCart, showToast]
+  );
+
+  const handleClientInquirySubmit = useCallback(
+    async (input: ClientOrderInquiryInput): Promise<Order> => {
+      const nowIso = new Date().toISOString();
+      const enquiryRef = generateWebsiteEnquiryReference();
+      return {
+        id: enquiryRef,
+        orderNumber: enquiryRef,
+        sequence: 0,
+        orderYear: new Date().getUTCFullYear(),
+        source: 'inquiry',
+        clientType: input.clientType,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        customerName: input.contactName.trim().slice(0, 100),
+        customerPhone: input.phone.trim().slice(0, 24),
+        customerPhoneNormalized: normalizeKenyanPhone(input.phone),
+        county: input.county.trim().slice(0, 80),
+        area: input.locationDetails.trim().slice(0, 200),
+        deliveryZone: input.deliveryZone.trim().slice(0, 100),
+        deliveryAddress: input.locationDetails.trim().slice(0, 200),
+        deliveryInstructions: '',
+        deliveryDate: nowIso.slice(0, 10),
+        deliverySlot: 'ASAP (Confirmed on Call)',
+        channel: input.channel,
+        items: input.items ?? [],
+        orderNotes: input.orderNotes.trim().slice(0, 500),
+        internalNotes: '',
+        updatedByUid: 'public',
+        updatedByName: 'Website Enquiry',
+        status: 'New',
+      };
+    },
+    []
   );
 
   if (route === 'admin') {
@@ -239,9 +339,9 @@ export function App() {
 
           <OrderCategoryPanel
             product={orderPanelSelection?.product ?? null}
-            allProducts={displayProducts}
+            allProducts={websiteProducts}
             initialCut={orderPanelSelection?.initialCut}
-            cart={cart}
+            cart={enrichedCart}
             onClose={() => setOrderPanelSelection(null)}
             onAddToCart={handleAddToCart}
             onUpdateCartWeight={updateCartItemWeight}
@@ -251,7 +351,7 @@ export function App() {
 
           <CartCheckoutDrawer
             isOpen={cartOpen}
-            cart={cart}
+            cart={enrichedCart}
             onClose={() => setCartOpen(false)}
             onAddMoreCuts={handleAddMoreCutsFromCart}
             onUpdateWeight={updateCartItemWeight}
@@ -298,9 +398,9 @@ export function App() {
 
           <OrderCategoryPanel
             product={orderPanelSelection?.product ?? null}
-            allProducts={displayProducts}
+            allProducts={websiteProducts}
             initialCut={orderPanelSelection?.initialCut}
-            cart={cart}
+            cart={enrichedCart}
             onClose={() => setOrderPanelSelection(null)}
             onAddToCart={handleAddToCart}
             onUpdateCartWeight={updateCartItemWeight}
@@ -310,7 +410,7 @@ export function App() {
 
           <CartCheckoutDrawer
             isOpen={cartOpen}
-            cart={cart}
+            cart={enrichedCart}
             onClose={() => setCartOpen(false)}
             onAddMoreCuts={handleAddMoreCutsFromCart}
             onUpdateWeight={updateCartItemWeight}
@@ -345,10 +445,10 @@ export function App() {
 
         <main className="flex-1 animate-route-enter">
             <ProductsPage
-              products={displayProducts}
-              loading={productsLoading}
-              error={productsError}
-              cartCount={cart.length}
+              products={websiteProducts}
+              loading={false}
+              error={null}
+              cartCount={enrichedCart.length}
               cartTotalKg={cartTotals.totalWeightKg}
               onOpenOrderPanel={openOrderPanel}
               onOpenCart={() => setCartOpen(true)}
@@ -359,7 +459,7 @@ export function App() {
 
           <Footer onNavigate={navigate} />
 
-          <MobileStorefrontBottomBar onOrderNow={() => displayProducts[0] && openOrderPanel(displayProducts[0])} />
+          <MobileStorefrontBottomBar onOrderNow={() => websiteProducts[0] && openOrderPanel(websiteProducts[0])} />
 
           <BackToTopButton />
 
@@ -367,9 +467,9 @@ export function App() {
 
           <OrderCategoryPanel
             product={orderPanelSelection?.product ?? null}
-            allProducts={displayProducts}
+            allProducts={websiteProducts}
             initialCut={orderPanelSelection?.initialCut}
-            cart={cart}
+            cart={enrichedCart}
             onClose={() => setOrderPanelSelection(null)}
             onAddToCart={handleAddToCart}
             onUpdateCartWeight={updateCartItemWeight}
@@ -379,18 +479,18 @@ export function App() {
 
           <ClientOrderPanel
             clientType={clientOrderType}
-            products={displayProducts}
-            cartCount={cart.length}
+            products={websiteProducts}
+            cartCount={enrichedCart.length}
             onClose={() => setClientOrderType(null)}
             onOpenCart={() => setCartOpen(true)}
-            onOpenCatalogBuilder={() => displayProducts[0] && openOrderPanel(displayProducts[0])}
-            onSubmitInquiryOrder={submitClientInquiryOrder}
+            onOpenCatalogBuilder={() => websiteProducts[0] && openOrderPanel(websiteProducts[0])}
+            onSubmitInquiryOrder={handleClientInquirySubmit}
             onNotify={showToast}
           />
 
           <CartCheckoutDrawer
             isOpen={cartOpen}
-            cart={cart}
+            cart={enrichedCart}
             onClose={() => setCartOpen(false)}
             onAddMoreCuts={handleAddMoreCutsFromCart}
             onUpdateWeight={updateCartItemWeight}
@@ -426,7 +526,7 @@ export function App() {
           <HeroSection onOrderNow={() => navigate('products')} />
           <TickerStrip />
           <ProductsTeaser
-            products={displayProducts}
+            products={websiteProducts}
             onViewAllProducts={() => navigate('products')}
             onOpenOrderPanel={openOrderPanel}
           />
@@ -452,9 +552,9 @@ export function App() {
 
         <OrderCategoryPanel
           product={orderPanelSelection?.product ?? null}
-          allProducts={displayProducts}
+          allProducts={websiteProducts}
           initialCut={orderPanelSelection?.initialCut}
-          cart={cart}
+          cart={enrichedCart}
           onClose={() => setOrderPanelSelection(null)}
           onAddToCart={handleAddToCart}
           onUpdateCartWeight={updateCartItemWeight}
@@ -464,18 +564,18 @@ export function App() {
 
         <ClientOrderPanel
           clientType={clientOrderType}
-          products={displayProducts}
-          cartCount={cart.length}
+          products={websiteProducts}
+          cartCount={enrichedCart.length}
           onClose={() => setClientOrderType(null)}
           onOpenCart={() => setCartOpen(true)}
-          onOpenCatalogBuilder={() => displayProducts[0] && openOrderPanel(displayProducts[0])}
-          onSubmitInquiryOrder={submitClientInquiryOrder}
+          onOpenCatalogBuilder={() => websiteProducts[0] && openOrderPanel(websiteProducts[0])}
+          onSubmitInquiryOrder={handleClientInquirySubmit}
           onNotify={showToast}
         />
 
         <CartCheckoutDrawer
           isOpen={cartOpen}
-          cart={cart}
+          cart={enrichedCart}
           onClose={() => setCartOpen(false)}
           onAddMoreCuts={handleAddMoreCutsFromCart}
           onUpdateWeight={updateCartItemWeight}

@@ -149,9 +149,9 @@ export function CartCheckoutDrawer({
         {/* Drawer Header */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2.5 sm:gap-3 bg-[var(--bg-surface-muted)]">
           <div className="min-w-0">
-            <p className="vb-eyebrow">Order Summary</p>
+            <p className="vb-eyebrow">Enquiry Summary</p>
             <h2 id="cart-drawer-title" className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)] truncate">
-              Your Meat Order Cart
+              Your Order Enquiry Basket
             </h2>
             <p className="text-sm sm:text-xs text-[var(--text-secondary)] font-mono tabular-nums mt-0.5">
               {cart.length} {cart.length === 1 ? 'cut' : 'cuts'} · {formatKg(totals.totalWeightKg)} total
@@ -222,10 +222,10 @@ export function CartCheckoutDrawer({
             <div className="py-16 text-center">
               <ShoppingBag className="w-10 h-10 text-[var(--text-muted)] mx-auto" aria-hidden="true" />
               <p className="mt-4 text-base font-semibold text-[var(--text-primary)]">
-                Your meat cart is empty
+                Your enquiry basket is empty
               </p>
               <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                Select beef, goat, and chicken cuts to build your multi-item order.
+                Select Beef cuts, Offal and soup, Goat and mutton, Poultry, or Fish to build your enquiry.
               </p>
               <button
                 type="button"
@@ -233,7 +233,7 @@ export function CartCheckoutDrawer({
                 className="mt-6 vb-btn-primary px-6 py-2.5 min-h-[44px] text-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Select Cuts &amp; Build Order</span>
+                <span>Select Cuts &amp; Build Enquiry</span>
               </button>
             </div>
           ) : (
@@ -250,7 +250,7 @@ export function CartCheckoutDrawer({
                             <div className="min-w-0">
                               <p className="text-[15px] sm:text-sm font-bold text-[var(--text-primary)]">{item.productName}</p>
                               <p className="text-sm sm:text-xs text-[var(--text-muted)] mt-0.5">
-                                {item.category} · Cut fresh to order
+                                {item.displayCategory ?? item.category} · Prepared fresh to order
                               </p>
                             </div>
                             <button
@@ -348,7 +348,7 @@ export function CartCheckoutDrawer({
                       className="w-full min-h-[44px] sm:min-h-0 py-2.5 px-4 rounded-xl border border-dashed border-[var(--brand-gold)]/75 hover:border-[var(--brand-gold)] bg-[var(--bg-surface-muted)]/60 hover:bg-[var(--bg-surface-muted)] text-sm sm:text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Add More Cuts (Beef, Goat or Chicken)</span>
+                      <span>Add More Cuts (All 5 Categories)</span>
                     </button>
                   )}
                 </div>
@@ -362,7 +362,7 @@ export function CartCheckoutDrawer({
                     </span>
                   </div>
                   <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-between items-baseline">
-                    <span className="font-bold text-[var(--text-primary)]">Total Order Weight</span>
+                    <span className="font-bold text-[var(--text-primary)]">Total Enquiry Weight</span>
                     <span className="font-mono tabular-nums text-lg font-bold text-[var(--brand-red-ink)]">
                       {formatKg(totals.totalWeightKg)}
                     </span>
@@ -696,13 +696,13 @@ export function CartCheckoutDrawer({
                   className="vb-btn-primary flex-1 min-h-[48px] px-4 py-3 text-sm disabled:opacity-60 cursor-pointer text-center"
                 >
                   {submitting
-                    ? 'Sending Slip...'
-                    : `Place Order (${formatKg(totals.totalWeightKg)})`}
+                    ? 'Preparing Slip...'
+                    : `Submit Order Enquiry (${formatKg(totals.totalWeightKg)})`}
                 </button>
               </div>
             )}
 
-            {/* Desktop Single-Step CTA (Unchanged) */}
+            {/* Desktop Single-Step CTA */}
             <button
               type="submit"
               form="checkout-form"
@@ -711,10 +711,10 @@ export function CartCheckoutDrawer({
               className="hidden sm:inline-flex vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
             >
               {submitting
-                ? 'Generating Digital Order Slip...'
+                ? 'Generating Order Enquiry Slip...'
                 : channel === 'whatsapp'
-                ? `Place Order & Send via WhatsApp (${formatKg(totals.totalWeightKg)})`
-                : `Place Order & Send via Email (${formatKg(totals.totalWeightKg)})`}
+                ? `Submit Order Enquiry via WhatsApp (${formatKg(totals.totalWeightKg)})`
+                : `Submit Order Enquiry via Email (${formatKg(totals.totalWeightKg)})`}
             </button>
           </div>
         )}

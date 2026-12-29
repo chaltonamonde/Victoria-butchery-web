@@ -308,7 +308,8 @@ export function formatOrderSlipText(order: Order): string {
   );
 
   for (const item of order.items) {
-    lines.push(`• ${item.productName} (${item.category}) — ${formatKg(item.weightKg)}`);
+    const categoryLabel = item.displayCategory ?? item.category;
+    lines.push(`• ${item.productName} (${categoryLabel}) — ${formatKg(item.weightKg)}`);
     if (item.prepNotes.trim()) {
       lines.push(`   Prep: ${item.prepNotes.trim()}`);
     }
@@ -321,15 +322,21 @@ export function formatOrderSlipText(order: Order): string {
   lines.push(
     ``,
     totalWeightKg > 0
-      ? `*TOTAL WEIGHT: ${formatKg(totalWeightKg)}*`
+      ? `*TOTAL ENQUIRY WEIGHT: ${formatKg(totalWeightKg)}*`
       : `*QUANTITY: To be confirmed on call*`,
     `--------------------------------`,
-    `Our team will call to confirm your order and delivery details.`,
+    `Our team will call to confirm cut availability, preparation, and delivery details.`,
     `Dispatch Contacts: ${BUSINESS_INFO.primaryPhoneDisplay} / ${BUSINESS_INFO.secondaryPhoneDisplay}`,
     `Email: ${BUSINESS_INFO.email}`
   );
 
   return lines.join('\n');
+}
+
+export function generateWebsiteEnquiryReference(now: Date = new Date()): string {
+  const datePart = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  return `VBL-ENQ-${datePart}-${randomSuffix}`;
 }
 
 export function buildWhatsAppOrderUrl(order: Order, whatsappNumber: string = BUSINESS_INFO.primaryWhatsApp): string {
@@ -340,7 +347,7 @@ export function buildWhatsAppOrderUrl(order: Order, whatsappNumber: string = BUS
 export function buildEmailOrderUrl(order: Order): string {
   const totalWeightKg = calculateOrderTotalWeightKg(order.items);
   const weightSuffix = totalWeightKg > 0 ? ` (${formatKg(totalWeightKg)})` : '';
-  const subject = `New Meat Order ${order.orderNumber} — ${order.customerName}${weightSuffix}`;
+  const subject = `Order Enquiry ${order.orderNumber} — ${order.customerName}${weightSuffix}`;
   const body = formatOrderSlipText(order).replace(/\*/g, '');
   return `mailto:${BUSINESS_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -422,8 +429,8 @@ export function validateClientOrderInquiry(
 export function formatClientOrderInquiryText(input: ClientOrderInquiryInput): string {
   const hasStructuredItems = Array.isArray(input.items) && input.items.length > 0;
   const derivedCategories = hasStructuredItems
-    ? Array.from(new Set(input.items!.map((item) => item.category)))
-    : input.categories;
+    ? Array.from(new Set(input.items!.map((item) => item.displayCategory ?? item.category)))
+    : input.displayCategories ?? input.categories;
   const categoriesLabel =
     derivedCategories.length > 0 ? derivedCategories.join(', ') : 'To be confirmed on call';
 
@@ -437,14 +444,15 @@ export function formatClientOrderInquiryText(input: ClientOrderInquiryInput): st
     `County: ${input.county.trim()}`,
     `Region: ${input.deliveryZone}`,
     `Location: ${input.locationDetails.trim()}`,
-    `Meat Selection: ${categoriesLabel}`,
+    `Selection: ${categoriesLabel}`,
   ];
 
   if (hasStructuredItems) {
     const totalKg = calculateOrderTotalWeightKg(input.items!);
-    lines.push(``, `*ORDER ITEMS (${formatKg(totalKg)} total)*`);
+    lines.push(``, `*ENQUIRY ITEMS (${formatKg(totalKg)} total)*`);
     for (const item of input.items!) {
-      lines.push(`• ${item.productName} (${item.category}) — ${formatKg(item.weightKg)}`);
+      const catLabel = item.displayCategory ?? item.category;
+      lines.push(`• ${item.productName} (${catLabel}) — ${formatKg(item.weightKg)}`);
       if (item.prepNotes.trim()) {
         lines.push(`   Prep: ${item.prepNotes.trim()}`);
       }
@@ -743,7 +751,7 @@ export function formatExportInquiryText(
       ``,
       `*ESTIMATED EXTRA ONLINE / EXPORT DELIVERY CHARGES*`,
       input.deliveryEstimateSummary.trim(),
-      `(Note: Extra delivery, cold-chain packaging & export handling charges apply on top of base meat prices; final carrier rate confirmed prior to dispatch.)`
+      `(Note: Logistics, cold-chain packaging & export handling estimates exclude product quotes; formal terms confirmed upon enquiry.)`
     );
   }
 

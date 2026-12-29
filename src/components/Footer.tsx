@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, Mail, MessageCircle, Phone } from 'lucide-react';
 import { BUSINESS_INFO } from '../lib/butcheryLogic';
+import { WEBSITE_CATEGORIES } from '../data/websiteCatalog';
 import type { AppRoute } from '../types';
 import { BrandEmblem } from './BrandEmblem';
 
@@ -38,8 +39,23 @@ export function Footer({ onNavigate }: FooterProps) {
               </div>
             </div>
             <p className="text-sm md:text-[13px] text-[var(--brand-cream)]/75 leading-relaxed max-w-sm">
-              Fresh beef, goat, and chicken trimmed to your exact kilogram weight in our chilled butchery and delivered across Kenya.
+              Fresh beef cuts, offal &amp; soup, goat &amp; mutton, capon poultry, and fresh fish trimmed cleanly to your weight enquiry and delivered across Kenya.
             </p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {WEBSITE_CATEGORIES.map((category) => (
+                <a
+                  key={category}
+                  href="/products"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('products');
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-[var(--brand-primary)] border border-white/12 text-[11px] font-medium text-white/85 transition-colors"
+                >
+                  {category}
+                </a>
+              ))}
+            </div>
           </div>
 
           {/* Orders & Dispatch Desk — Collapsible Card on Mobile, Always Open on Desktop */}

@@ -1,12 +1,12 @@
 export function TickerStrip() {
   const items = [
-    'Fresh Beef',
-    'Prime Goat',
-    'Farm & Kienyeji Chicken',
-    'Delivered Across Kenya',
-    'Hand-Trimmed Cuts',
+    'Beef Cuts',
+    'Offal & Soup',
+    'Goat & Mutton',
+    'Capon Poultry',
+    'Fish Fillet & Whole Tilapia',
+    'Weight-Based Order Enquiries',
     'Chilled Clean Preparation',
-    'Quality You Can Trust',
   ];
 
   return (

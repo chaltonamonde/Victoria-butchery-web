@@ -19,6 +19,7 @@ import {
   ThermometerSnowflake,
   Truck,
 } from 'lucide-react';
+import { WEBSITE_CATEGORIES } from '../data/websiteCatalog';
 import {
   buildExportEmailUrl,
   buildExportWhatsAppUrl,
@@ -34,7 +35,6 @@ import {
   formatUsd,
   generateExportInquiryReference,
   INDICATIVE_KES_PER_USD,
-  MEAT_CATEGORIES,
   validateExportInquiry,
 } from '../lib/butcheryLogic';
 import { SITE_IMAGES } from '../lib/images';
@@ -47,7 +47,7 @@ import type {
   ExportInquiryValidationErrors,
   ExportPackagingType,
   ExportStorageState,
-  MeatCategory,
+  WebsiteCategory,
 } from '../types';
 import { BrandEmblem } from './BrandEmblem';
 import { BrandSwoosh } from './BrandSwoosh';
@@ -141,7 +141,10 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
   const [internationalPhone, setInternationalPhone] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
   const [destinationCityOrPort, setDestinationCityOrPort] = useState('');
-  const [categories, setCategories] = useState<MeatCategory[]>(['Goat', 'Beef']);
+  const [categories, setCategories] = useState<WebsiteCategory[]>([
+    'Goat and mutton',
+    'Beef cuts',
+  ]);
   const [packagingType, setPackagingType] = useState<ExportPackagingType>(
     EXPORT_PACKAGING_TYPES[0]
   );
@@ -183,7 +186,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
     [calcZoneId, parsedCalcWeight, calcStorage, calcPackaging, calcIncludeOnlineDoor]
   );
 
-  const toggleCategory = (cat: MeatCategory) => {
+  const toggleCategory = (cat: WebsiteCategory) => {
     setCategories((prev) =>
       prev.includes(cat) ? prev.filter((item) => item !== cat) : [...prev, cat]
     );
@@ -341,7 +344,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
             <BrandEmblem variant="badge" shimmer className="hidden sm:inline-flex" />
             <div>
               <h1 className="font-display text-[clamp(1.75rem,4.8vw,3.5rem)] font-bold text-white tracking-tight leading-[1.08]">
-                Kenyan Prime Beef, Goat &amp; Chicken for Global Markets
+                Kenyan Beef, Offal, Goat &amp; Mutton, Poultry &amp; Fish for Global Markets
               </h1>
             </div>
           </div>
@@ -416,7 +419,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     Extra Charges Apply for Online &amp; Export Deliveries
                   </h2>
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-3xl">
-                    All online orders and international export consignments carry <strong className="text-[var(--text-primary)]">additional delivery, insulated cold-chain packaging, documentation, and freight charges</strong> separate from base meat prices. Use the automatic calculator below for an instant transparent estimate before submitting your inquiry.
+                    All online orders and international export consignments carry <strong className="text-[var(--text-primary)]">additional delivery, insulated cold-chain packaging, documentation, and freight logistics charges</strong> confirmed alongside your formal consignment quotation. Use the automatic calculator below for an instant logistics estimate before submitting your inquiry.
                   </p>
                 </div>
               </div>
@@ -761,7 +764,7 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                   </button>
 
                   <p className="text-sm sm:text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    * Estimates cover extra online/export logistics, cold-chain packaging &amp; handling only. Base meat cut/carcass prices and live airline AWB rates are confirmed on your formal proforma quote.
+                    * Estimates cover extra online/export logistics, cold-chain packaging &amp; handling only. Formal consignment quotes and airline AWB schedules are provided directly upon enquiry.
                   </p>
                 </div>
               </div>
@@ -1332,13 +1335,13 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                     </div>
                   </div>
 
-                  {/* Balanced 3-Column Meat Lines Multi-Select (Beef, Goat, Chicken) */}
+                  {/* Multi-Select Across All 5 Website Categories */}
                   <fieldset className="pt-2 border-t border-[var(--border-subtle)]">
                     <legend className="text-sm sm:text-xs font-semibold text-[var(--text-primary)] mb-2">
-                      Meat Lines Required for Export (Select one or more)
+                      Product Categories Required for Export (Select one or more)
                     </legend>
-                    <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-                      {MEAT_CATEGORIES.map((cat) => {
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                      {WEBSITE_CATEGORIES.map((cat) => {
                         const checked = categories.includes(cat);
                         return (
                           <button
@@ -1346,13 +1349,13 @@ export function ExportsPage({ onNavigate, onNotify }: ExportsPageProps) {
                             type="button"
                             onClick={() => toggleCategory(cat)}
                             aria-pressed={checked}
-                            className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer ${checked
+                            className={`min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer ${checked
                                 ? 'bg-[#C8102E] text-white border-[#C8102E] shadow-xs'
                                 : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[#C8102E]'
                               }`}
                           >
                             {checked && <Check className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />}
-                            <span>{cat}</span>
+                            <span className="truncate">{cat}</span>
                           </button>
                         );
                       })}

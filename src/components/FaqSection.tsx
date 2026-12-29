@@ -12,33 +12,33 @@ interface FaqItem {
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-1',
-    question: 'How do I place an order?',
+    question: 'How do I send an order enquiry?',
     answer:
-      'You can browse our fresh cuts on the Products page, select your preferred cuts and exact weight in kilograms, and submit your order. Our dispatch team will call you promptly to confirm all details.',
+      'Browse our Products page across Beef cuts, Offal and soup, Goat and mutton, Poultry, and Fish, pick your preferred cuts and exact weights in kilograms, and submit your order enquiry. Our dispatch desk calls you promptly to confirm all details.',
   },
   {
     id: 'faq-2',
-    question: 'Is there a minimum order weight?',
+    question: 'Are prices listed on the website?',
     answer:
-      'We cater to both home kitchens (with small home portions from 0.5 kg up) and wholesale bulk buyers such as hotels and supermarkets.',
+      'No prices are displayed online. Submit your cut and weight enquiry via the website basket, WhatsApp, or phone call, and our butcher desk will confirm live availability and final quotation directly with you.',
   },
   {
     id: 'faq-3',
-    question: 'Where do you deliver?',
+    question: 'Is there a minimum enquiry weight?',
     answer:
-      'We coordinate reliable meat delivery across Kenya. Specific delivery zones and schedules are confirmed when our desk calls you.',
+      'We cater to both home kitchens (from 0.25 kg upward) and wholesale bulk buyers such as hotels, restaurants, and supermarkets.',
   },
   {
     id: 'faq-4',
-    question: 'How is my order confirmed and prepared?',
+    question: 'Where do you deliver?',
     answer:
-      'Every order is reviewed by our expert butchers and confirmed directly via phone call before cutting begins, ensuring your cuts and prep notes match your exact requirements.',
+      'We coordinate reliable chilled delivery across Kenya. Delivery zones, timing, and dispatch schedules are confirmed directly when our team calls you.',
   },
   {
     id: 'faq-5',
-    question: 'What payment methods are supported?',
+    question: 'How is my order prepared?',
     answer:
-      'We support convenient payment methods including Cash on Delivery and Mobile Money upon order confirmation and delivery.',
+      'Every enquiry is reviewed by our butchers and confirmed by phone before cutting begins, ensuring every cut and preparation note matches your kitchen requirements.',
   },
 ];
 

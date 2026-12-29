@@ -36,7 +36,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
         <div className="no-print px-4 sm:px-6 py-3 sm:py-4 bg-[var(--chrome-dark)] text-white border-b border-[var(--brand-gold)]/35 flex items-center justify-between gap-3 sm:gap-4 shrink-0">
           <div className="min-w-0">
             <h2 id="order-slip-title" className="text-base font-bold text-[var(--brand-cream)] truncate">
-              Digital Order Slip Generated
+              Digital Order Enquiry Slip
             </h2>
             <p className="text-sm sm:text-xs text-[var(--brand-cream)]/75 font-mono tabular-nums truncate">
               {order.orderNumber} · Confirmed by phone
@@ -140,7 +140,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
                       <td className="py-2.5 sm:py-3 pr-3">
                         <p className="font-semibold text-[var(--text-primary)]">{item.productName}</p>
                         <p className="text-sm sm:text-xs text-[var(--text-muted)]">
-                          {item.category}
+                          {item.displayCategory ?? item.category}
                           {item.prepNotes ? ` · Prep: ${item.prepNotes}` : ''}
                         </p>
                       </td>
@@ -163,7 +163,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
             {/* Weight & Confirmation Summary */}
             <div className="border-t border-[var(--text-primary)] pt-3.5 sm:pt-4 space-y-1.5 text-sm">
               <div className="flex justify-between items-baseline">
-                <span className="font-bold text-[var(--text-primary)] text-base">Total Order Weight</span>
+                <span className="font-bold text-[var(--text-primary)] text-base">Total Enquiry Weight</span>
                 <span className="font-mono tabular-nums text-xl font-bold text-[var(--brand-red-ink)]">
                   {totalWeightKg > 0 ? formatKg(totalWeightKg) : 'To confirm on call'}
                 </span>

@@ -31,10 +31,10 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'prime-cuts',
     src: SITE_IMAGES.hero,
-    alt: 'Fresh beef steaks, bone-in ribs, and liver trays inside the Victoria Butcheries Limited chilled display counter',
+    alt: 'Fresh beef cuts, T-bone, offal, and chilled trays inside Victoria Butcheries Limited',
     eyebrow: 'Signature Selection',
     title: 'Hand-Trimmed Prime Cuts',
-    caption: 'Fresh beef, goat, and chicken portioned to your exact kilogram weight.',
+    caption: 'Beef cuts, offal & soup, goat & mutton, capon poultry, and fish cut to exact weight.',
     objectPosition: 'object-[50%_62%]',
   },
   {
@@ -195,7 +195,7 @@ export function HeroSection({ onOrderNow, onExploreBelow }: HeroSectionProps) {
               </p>
 
               <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/82 leading-relaxed max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-                Order fresh beef, goat, and chicken by exact kilogram weight—hand-trimmed to your preparation notes in our chilled shop and delivered promptly.
+                Send an online order enquiry for fresh beef cuts, offal &amp; soup, goat &amp; mutton, capon poultry, or fresh fish trimmed cleanly to your preparation notes.
               </p>
 
               {/* Primary & Direct Desk CTAs */}

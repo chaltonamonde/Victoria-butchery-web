@@ -228,9 +228,10 @@ export async function downloadOrderSlipImage(order: Order): Promise<void> {
     y += 20;
     ctx.fillStyle = RECEIPT_PALETTE.textMuted;
     ctx.font = '400 13px -apple-system, BlinkMacSystemFont, sans-serif';
+    const catLabel = item.displayCategory ?? item.category;
     const noteText = item.prepNotes.trim()
-      ? `${item.category} · Prep: ${item.prepNotes.trim()}`
-      : `${item.category} · Standard butcher cut`;
+      ? `${catLabel} · Prep: ${item.prepNotes.trim()}`
+      : `${catLabel} · Standard butcher cut`;
     ctx.fillText(noteText.slice(0, 86), 48, y);
     y += 14;
   }
@@ -247,7 +248,7 @@ export async function downloadOrderSlipImage(order: Order): Promise<void> {
   y += 38;
   ctx.fillStyle = RECEIPT_PALETTE.charcoal;
   ctx.font = '700 19px -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillText('TOTAL ORDER WEIGHT', 48, y);
+  ctx.fillText('TOTAL ENQUIRY WEIGHT', 48, y);
   ctx.textAlign = 'right';
   ctx.fillStyle = RECEIPT_PALETTE.burgundy;
   ctx.font = '700 22px monospace';

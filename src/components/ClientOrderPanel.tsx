@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { WEBSITE_CATEGORIES } from '../data/websiteCatalog';
 import {
   buildClientOrderEmailUrl,
   buildClientOrderWhatsAppUrl,
@@ -20,7 +21,6 @@ import {
   DELIVERY_ZONES,
   formatKg,
   MAX_ORDER_LINE_ITEMS,
-  MEAT_CATEGORIES,
   roundWeightKg,
   validateClientOrderInquiry,
 } from '../lib/butcheryLogic';
@@ -29,10 +29,10 @@ import type {
   ClientOrderValidationErrors,
   ClientType,
   DispatchChannel,
-  MeatCategory,
   Order,
   OrderItem,
   Product,
+  WebsiteCategory,
 } from '../types';
 
 interface ClientOrderPanelProps {
@@ -48,7 +48,7 @@ interface ClientOrderPanelProps {
 
 interface LineItemDraft {
   id: string;
-  category: MeatCategory;
+  category: WebsiteCategory;
   cutChoice: string;
   customCut: string;
   weightInput: string;
@@ -69,39 +69,42 @@ const CLIENT_TYPE_COPY: Record<
   }
 > = {
   Household: {
-    heading: 'Order for Home',
+    heading: 'Enquiry for Home',
     subtitle:
       'Add as many cuts and kilogram weights as you need below. Our dispatch desk calls to confirm before cutting.',
     nameLabel: 'Full Name',
     namePlaceholder: 'Your full name',
     notesPlaceholder:
       'Optional delivery timing or extra instructions (e.g. deliver before 4 PM, pack in meal portions)',
-    submitLabel: 'Submit Home Order',
+    submitLabel: 'Submit Home Enquiry',
   },
   Hotel: {
-    heading: 'Hotel & Kitchen Supply Order',
+    heading: 'Hotel & Kitchen Supply Enquiry',
     subtitle:
       'List all your kitchen cuts, kilogram quantities, and chef trim notes below. Our desk calls directly to confirm dispatch.',
     nameLabel: 'Contact Name & Hotel / Restaurant Name',
     namePlaceholder: 'Your name and hotel or kitchen name',
     notesPlaceholder:
       'Optional restock schedule or receiving instructions (e.g. weekly Tuesday/Friday kitchen delivery)',
-    submitLabel: 'Submit Kitchen Order',
+    submitLabel: 'Submit Kitchen Enquiry',
   },
   Supermarket: {
-    heading: 'Supermarket & Counter Supply Order',
+    heading: 'Supermarket & Counter Supply Enquiry',
     subtitle:
       'Build your store counter cut list and volumes below, or share your restock schedule for wholesale coordination.',
     nameLabel: 'Contact Name & Supermarket / Outlet Name',
     namePlaceholder: 'Your name and retail outlet name',
     notesPlaceholder:
       'Optional counter schedule or wholesale notes (e.g. chilled morning restock days)',
-    submitLabel: 'Submit Supply Order',
+    submitLabel: 'Submit Supply Enquiry',
   },
 };
 
-function createNewLineDraft(products: Product[], category: MeatCategory = 'Beef'): LineItemDraft {
-  const prod = products.find((p) => p.category === category);
+function createNewLineDraft(
+  products: Product[],
+  category: WebsiteCategory = 'Beef cuts'
+): LineItemDraft {
+  const prod = products.find((p) => (p.websiteCategory ?? p.category) === category);
   const firstCut = prod?.cuts[0] ?? CUSTOM_CUT_VALUE;
   return {
     id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -151,7 +154,9 @@ export function ClientOrderPanel({
     setErrors({});
     setLineError(null);
     setSubmissionError(null);
-    setLineItems((prev) => (prev.length > 0 ? prev : [createNewLineDraft(products, 'Beef')]));
+    setLineItems((prev) =>
+      prev.length > 0 ? prev : [createNewLineDraft(products, 'Beef cuts')]
+    );
   }, [clientType, products]);
 
   useEffect(() => {
@@ -164,13 +169,18 @@ export function ClientOrderPanel({
   }, [clientType, onClose]);
 
   const cutsByCategory = useMemo(() => {
-    const map: Record<MeatCategory, string[]> = {
-      Beef: [],
-      Goat: [],
-      Chicken: [],
+    const map: Record<WebsiteCategory, string[]> = {
+      'Beef cuts': [],
+      'Offal and soup': [],
+      'Goat and mutton': [],
+      Poultry: [],
+      Fish: [],
     };
     for (const prod of products) {
-      map[prod.category] = prod.cuts;
+      const key = prod.websiteCategory;
+      if (key && map[key]) {
+        map[key] = prod.cuts;
+      }
     }
     return map;
   }, [products]);
@@ -196,7 +206,7 @@ export function ClientOrderPanel({
 
   const addAnotherLine = () => {
     if (lineItems.length >= MAX_ORDER_LINE_ITEMS) return;
-    const nextCategory = MEAT_CATEGORIES[lineItems.length % MEAT_CATEGORIES.length];
+    const nextCategory = WEBSITE_CATEGORIES[lineItems.length % WEBSITE_CATEGORIES.length];
     setLineItems((prev) => [...prev, createNewLineDraft(products, nextCategory)]);
   };
 
@@ -210,11 +220,14 @@ export function ClientOrderPanel({
         row.cutChoice === CUSTOM_CUT_VALUE ? row.customCut.trim() : row.cutChoice.trim();
       const parsedKg = parseFloat(row.weightInput);
       const weightKg = Number.isFinite(parsedKg) && parsedKg > 0 ? roundWeightKg(parsedKg) : 0;
-      const matchedProduct = products.find((p) => p.category === row.category);
+      const matchedProduct = products.find(
+        (p) => (p.websiteCategory ?? p.category) === row.category
+      );
       return {
-        productId: matchedProduct?.id ?? `custom-${row.category.toLowerCase()}-${idx}`,
+        productId: matchedProduct?.id ?? `custom-${row.category.toLowerCase().replace(/\s+/g, '-')}-${idx}`,
         productName: cutName,
-        category: row.category,
+        category: matchedProduct?.category ?? 'Beef',
+        displayCategory: row.category,
         weightKg,
         prepNotes: row.prepNotes.trim(),
       };
@@ -248,6 +261,13 @@ export function ClientOrderPanel({
     const derivedCategories = Array.from(
       new Set(resolvedOrderItems.map((item) => item.category))
     );
+    const derivedWebsiteCategories = Array.from(
+      new Set(
+        resolvedOrderItems.map(
+          (item) => (item.displayCategory ?? 'Beef cuts') as WebsiteCategory
+        )
+      )
+    );
 
     const payload: ClientOrderInquiryInput = {
       clientType: selectedType,
@@ -257,6 +277,8 @@ export function ClientOrderPanel({
       deliveryZone,
       locationDetails,
       categories: derivedCategories.length > 0 ? derivedCategories : ['Beef'],
+      displayCategories:
+        derivedWebsiteCategories.length > 0 ? derivedWebsiteCategories : ['Beef cuts'],
       items: resolvedOrderItems,
       orderNotes,
       channel,
@@ -657,11 +679,11 @@ export function ClientOrderPanel({
                               <select
                                 value={row.category}
                                 onChange={(e) =>
-                                  updateLine(row.id, { category: e.target.value as MeatCategory })
+                                  updateLine(row.id, { category: e.target.value as WebsiteCategory })
                                 }
                                 className="vb-input w-full h-11 sm:h-10 px-2.5 text-sm sm:text-xs rounded-lg"
                               >
-                                {MEAT_CATEGORIES.map((cat) => (
+                                {WEBSITE_CATEGORIES.map((cat) => (
                                   <option key={cat} value={cat}>
                                     {cat}
                                   </option>

@@ -57,7 +57,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
     eyebrow: 'Home Kitchens',
     title: 'Households',
     intro:
-      'Fresh beef, goat, and chicken trimmed cleanly for family meals, weekend choma, and weekly stocking.',
+      'Fresh beef cuts, offal and soup, goat and mutton, capon poultry, and fish prepared cleanly for family meals.',
     benefits: [
       {
         icon: Scale,
@@ -95,7 +95,7 @@ const AUDIENCE_TABS: AudienceTab[] = [
       },
       {
         icon: ClipboardList,
-        text: 'Wholesale beef, goat, and chicken',
+        text: 'Wholesale beef, offal, mutton, poultry & fish',
       },
       {
         icon: PhoneCall,

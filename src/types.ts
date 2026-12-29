@@ -1,5 +1,12 @@
 export type MeatCategory = 'Beef' | 'Goat' | 'Chicken';
 
+export type WebsiteCategory =
+  | 'Beef cuts'
+  | 'Offal and soup'
+  | 'Goat and mutton'
+  | 'Poultry'
+  | 'Fish';
+
 export type OrderStatus =
   | 'New'
   | 'Called'
@@ -28,6 +35,7 @@ export interface Product {
   id: string;
   name: string;
   category: MeatCategory;
+  websiteCategory?: WebsiteCategory;
   description: string;
   cuts: string[];
   imageUrl: string;
@@ -40,6 +48,7 @@ export interface CartItem {
   productId: string;
   productName: string;
   category: MeatCategory;
+  displayCategory?: WebsiteCategory;
   weightKg: number;
   prepNotes: string;
 }
@@ -48,6 +57,7 @@ export interface OrderItem {
   productId: string;
   productName: string;
   category: MeatCategory;
+  displayCategory?: WebsiteCategory;
   weightKg: number;
   prepNotes: string;
 }
@@ -139,6 +149,7 @@ export interface ClientOrderInquiryInput {
   deliveryZone: string;
   locationDetails: string;
   categories: MeatCategory[];
+  displayCategories?: WebsiteCategory[];
   items?: OrderItem[];
   orderNotes: string;
   channel: DispatchChannel;
@@ -225,7 +236,7 @@ export interface ExportInquiryInput {
   internationalPhone: string;
   destinationCountry: string;
   destinationCityOrPort: string;
-  categories: MeatCategory[];
+  categories: (MeatCategory | WebsiteCategory)[];
   packagingType: ExportPackagingType;
   storageState: ExportStorageState;
   estimatedVolume: string;

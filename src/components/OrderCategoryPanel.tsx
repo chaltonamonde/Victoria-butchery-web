@@ -20,6 +20,7 @@ import {
   roundWeightKg,
 } from '../lib/butcheryLogic';
 import { CATEGORY_PHOTO_META, resolveSafeImageUrl, SITE_IMAGES, type ImageKey } from '../lib/images';
+import { BrandEmblem } from './BrandEmblem';
 import type { CartItem, Product } from '../types';
 
 interface OrderCategoryPanelProps {
@@ -283,17 +284,21 @@ export function OrderCategoryPanel({
         <div className="border-b border-[var(--border-subtle)] bg-[#161212] text-[var(--brand-cream)]">
           <div className="px-4 sm:px-6 pt-3.5 sm:pt-4 pb-2.5 sm:pb-3 flex items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-              <img
-                src={resolveSafeImageUrl(activeProduct.imageUrl, fallbackImage)}
-                alt={CATEGORY_PHOTO_META[activeProduct.category.toLowerCase() as ImageKey].alt}
-                referrerPolicy="no-referrer"
-                className={`w-11 h-11 rounded-xl object-cover ${CATEGORY_PHOTO_META[activeProduct.category.toLowerCase() as ImageKey]
-                  .objectPositionClass
-                  } border border-[var(--brand-gold)]/45 shrink-0`}
-              />
+              {activeProduct.imageUrl ? (
+                <img
+                  src={resolveSafeImageUrl(activeProduct.imageUrl, fallbackImage)}
+                  alt={activeProduct.websiteCategory ?? activeProduct.category}
+                  referrerPolicy="no-referrer"
+                  className="w-11 h-11 rounded-xl object-cover object-center border border-[var(--brand-gold)]/45 shrink-0"
+                />
+              ) : (
+                <span className="w-11 h-11 rounded-xl bg-black/40 border border-[var(--brand-gold)]/45 inline-flex items-center justify-center shrink-0">
+                  <BrandEmblem variant="compact" />
+                </span>
+              )}
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--brand-gold-light)]">
-                  Multi-Item Order Builder
+                  Order Enquiry Builder
                 </p>
                 <h2
                   id="order-panel-title"
@@ -323,11 +328,14 @@ export function OrderCategoryPanel({
             >
               {catalog.map((catProd) => {
                 const isActive = catProd.id === activeProduct.id;
+                const catTitle = catProd.websiteCategory ?? catProd.category;
                 const draftCountForCat = catProd.cuts.filter(
                   (c) => drafts[makeDraftKey(catProd.id, c)]?.selected
                 ).length;
                 const cartCountForCat = cart.filter(
-                  (item) => item.category === catProd.category
+                  (item) =>
+                    (item.displayCategory ?? item.category) === catTitle ||
+                    item.productId === catProd.id
                 ).length;
                 const totalBadge = draftCountForCat + cartCountForCat;
 
@@ -346,7 +354,7 @@ export function OrderCategoryPanel({
                       : 'bg-white/[0.06] text-[var(--brand-cream)]/80 border-white/12 hover:bg-white/10 hover:text-white'
                       }`}
                   >
-                    <span>{catProd.category}</span>
+                    <span>{catTitle}</span>
                     {totalBadge > 0 && (
                       <span
                         className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold inline-flex items-center justify-center ${isActive
@@ -387,7 +395,11 @@ export function OrderCategoryPanel({
             const weightCheck = canOrderWeight(validWeight);
 
             const inCartItems = cart.filter(
-              (item) => item.category === activeProduct.category && item.productName === cut
+              (item) =>
+                (item.productId === activeProduct.id ||
+                  (item.displayCategory ?? item.category) ===
+                    (activeProduct.websiteCategory ?? activeProduct.category)) &&
+                item.productName === cut
             );
             const inCartKg = roundWeightKg(
               inCartItems.reduce((sum, item) => sum + item.weightKg, 0)
@@ -610,12 +622,17 @@ export function OrderCategoryPanel({
                       required
                       value={customCutName}
                       onChange={(e) => setCustomCutName(e.target.value)}
-                      placeholder={`e.g. ${activeProduct.category === 'Beef'
-                        ? 'Ox Tail, Beef Liver, Matumbo'
-                        : activeProduct.category === 'Goat'
-                          ? 'Goat Ribs Rack, Goat Liver'
-                          : 'Chicken Gizzards, Boneless Thighs'
-                        }`}
+                      placeholder={`e.g. ${
+                        activeProduct.websiteCategory === 'Beef cuts'
+                          ? 'Beef Fillet, Rib Eye, T-Bone'
+                          : activeProduct.websiteCategory === 'Offal and soup'
+                            ? 'Liver, Oxtail, Matumbo'
+                            : activeProduct.websiteCategory === 'Goat and mutton'
+                              ? 'Mutton / Goat Meat'
+                              : activeProduct.websiteCategory === 'Poultry'
+                                ? 'Capon'
+                                : 'Fish Fillet, Whole Tilapia'
+                      }`}
                       className="vb-input w-full h-11 sm:h-10 px-3 text-sm sm:text-xs rounded-xl"
                     />
                   </div>
@@ -700,7 +717,9 @@ export function OrderCategoryPanel({
                     <div className="min-w-0">
                       <p className="font-semibold text-[var(--text-primary)] truncate">
                         {item.productName}{' '}
-                        <span className="font-normal text-[var(--text-muted)]">({item.category})</span>
+                        <span className="font-normal text-[var(--text-muted)]">
+                          ({item.displayCategory ?? item.category})
+                        </span>
                       </p>
                       {item.prepNotes && (
                         <p className="text-xs sm:text-[11px] text-[var(--text-secondary)] truncate">
@@ -778,7 +797,7 @@ export function OrderCategoryPanel({
                 onClick={handleAddAndCheckout}
                 className="vb-btn-primary min-h-[46px] px-4 py-2.5 text-sm sm:text-[13px] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer text-center sm:whitespace-nowrap"
               >
-                <span>Add &amp; Checkout</span>
+                <span>Add &amp; Send Enquiry</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
@@ -789,7 +808,7 @@ export function OrderCategoryPanel({
               className="vb-btn-primary w-full min-h-[48px] px-4 sm:px-5 py-3 text-sm cursor-pointer text-center sm:whitespace-nowrap"
             >
               <span>
-                Proceed to Checkout ({cart.length} {cart.length === 1 ? 'item' : 'items'} ·{' '}
+                Review Order Enquiry ({cart.length} {cart.length === 1 ? 'item' : 'items'} ·{' '}
                 {formatKg(cartTotals.totalWeightKg)})
               </span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -800,7 +819,7 @@ export function OrderCategoryPanel({
               disabled
               className="vb-btn-primary w-full min-h-[46px] px-4 sm:px-5 py-3 text-sm opacity-45 cursor-not-allowed"
             >
-              <span>Check cuts above to build your order</span>
+              <span>Check cuts above to build your enquiry</span>
             </button>
           )}
         </div>
